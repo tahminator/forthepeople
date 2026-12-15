@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 import { NavLink } from "react-router";
 
+import { TAB_BAR_MODE } from "@/lib/tab-bar";
 import { cn } from "@/lib/utils";
 
 interface TabItemProps {
@@ -43,6 +44,10 @@ function TabItem({ to, label, icon, badge }: TabItemProps) {
 }
 
 export function TabBar() {
+  if (TAB_BAR_MODE === "hidden") {
+    return null;
+  }
+
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-6 pb-[max(calc(env(safe-area-inset-bottom)-0.5rem),1rem)]">
       <nav

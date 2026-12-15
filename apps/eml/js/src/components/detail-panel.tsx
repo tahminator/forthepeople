@@ -6,6 +6,8 @@ import type { To } from "react-router";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { useSwipeBack } from "@/lib/hooks/use-swipe-back";
+import { TAB_BAR_CLEARANCE } from "@/lib/tab-bar";
+import { cn } from "@/lib/utils";
 
 interface DetailPanelProps {
   title?: string;
@@ -53,7 +55,9 @@ export function DetailPanel({
           {trailing}
         </div>
       </header>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
+      <div
+        className={cn("mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-1", TAB_BAR_CLEARANCE)}
+      >
         {title === undefined ? null : <PageHeader title={title} actions={actions} />}
         {children}
       </div>
