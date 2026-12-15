@@ -25,6 +25,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
 	mux.HandleFunc("GET /mailboxes/google/start", h.Mailboxes.GoogleStart)
 	mux.HandleFunc("GET /mailboxes/google/callback", h.Mailboxes.GoogleCallback)
+	mux.HandleFunc("GET /mailboxes/google/finish", h.Mailboxes.GoogleFinish)
 
 	h.Version.Register(api)
 

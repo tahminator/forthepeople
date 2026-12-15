@@ -109,7 +109,7 @@ type Provider interface {
 
 `MailboxService`:
 
-- `StartGoogle(user)`: checks the limit unless the address is already connected, then builds the consent URL with state, nonce and PKCE in a short-lived `eml_mailbox_oauth` cookie (`SameSite=Lax`, like fin's `eml_oauth`, scoped to the path `/mailboxes/google/callback`). Uses the same Google client as sign-in with the redirect `<PUBLIC_URL>/mailboxes/google/callback`.
+- `StartGoogle(user)`: checks the limit unless the address is already connected, then builds the consent URL with state, nonce and PKCE in a short-lived `eml_mailbox_oauth` cookie (`SameSite=Lax`, like fin's `eml_oauth`, scoped to the path `/mailboxes/google/`). Uses the same Google client as sign-in with the redirect `<PUBLIC_URL>/mailboxes/google/callback`.
 - `FinishGoogle(user, code)`: exchanges the code, requires a verified email, a refresh token and all three Gmail scopes in the granted scope list, calls `Verify`, then creates or reconnects the mailbox. Missing scopes (the user unticked a box) answer `ErrNotAllowed` with "Allow eml to read, send and draft mail to add this mailbox." If saving fails, the new grant is revoked.
 - `Discover(email)`: §3.4.
 - `AddIMAP(user, settings)`: rate-limited by `RateLimitScope` `mailbox_test` (5 per 10 minutes per user), logs in to IMAP and SMTP (SMTP `AUTH` only, no send), then saves. A rejected login or an unreachable server answers `ErrInvalid` (422) with the server's reason.
@@ -127,7 +127,8 @@ Any provider call that answers `ErrReauthRequired` (Google `invalid_grant`, IMAP
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `GET /api/mailboxes`                          | `{ items, limit }`: the user's mailboxes in `position` order, with status, color and the default flag, and the limit so the UI can show "N of 10". Not paginated |
 | `GET /mailboxes/google/start`                 | Plain mux route, checks the limit and redirects to Google. Optional `mailbox` query to reconnect and `email` query for `login_hint` |
-| `GET /mailboxes/google/callback`              | Plain mux route, finishes and redirects to `/settings/mailboxes/<id>?added=1`, or to `/settings/mailboxes/new?error=<reason>` |
+| `GET /mailboxes/google/callback`              | Plain mux route Google redirects to. Reads no session: the `SameSite=Strict` session cookie is not sent on a navigation from Google's consent page, so it answers a page that navigates to `/mailboxes/google/finish` with `code`, `state` and `error` |
+| `GET /mailboxes/google/finish`                | Plain mux route, needs the session, finishes and redirects to `/settings/mailboxes/<id>?added=1`, or to `/settings/mailboxes/new?error=<reason>` |
 | `POST /api/mailboxes/discover`                | `{ email }` → suggested settings, or `{ provider: "google" }`                                     |
 | `POST /api/mailboxes/imap`                    | Verify and add a custom-domain mailbox                                                           |
 | `PATCH /api/mailboxes/{mailboxId}`            | Name, sender name, color, position; `isDefault: true` makes it the default                       |

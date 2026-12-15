@@ -3,6 +3,8 @@ package handler
 import (
 	"context"
 	"errors"
+	"html"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -17,7 +19,8 @@ import (
 
 const (
 	mailboxOAuthCookie     = "eml_mailbox_oauth"
-	mailboxOAuthCookiePath = "/mailboxes/google/callback"
+	mailboxOAuthCookiePath = "/mailboxes/google/"
+	googleFinishPath       = "/mailboxes/google/finish"
 	addMailboxPath         = "/settings/mailboxes/new"
 )
 
@@ -219,6 +222,27 @@ func (h *MailboxHandler) GoogleStart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *MailboxHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	forward := url.Values{}
+
+	for _, key := range []string{"code", "state", "error"} {
+		if value := query.Get(key); value != "" {
+			forward.Set(key, value)
+		}
+	}
+
+	next := html.EscapeString(googleFinishPath + "?" + forward.Encode())
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.WriteHeader(http.StatusOK)
+
+	_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=`+next+`">`+
+		`<title>Adding mailbox</title><p>Adding your mailbox. <a href="`+next+`">Continue</a></p>`)
+}
+
+func (h *MailboxHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, h.oauthCookie("", -1))
 
 	user, ok := h.user(w, r)
