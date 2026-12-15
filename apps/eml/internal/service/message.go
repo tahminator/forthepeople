@@ -27,6 +27,7 @@ type ThreadListRequest struct {
 	Query       string
 	Unread      bool
 	Starred     bool
+	Important   bool
 	Attachments bool
 	Cursor      string
 }
@@ -104,6 +105,10 @@ func (s *MessageService) ListThreads(ctx context.Context, user domain.User, requ
 
 	if request.Starred {
 		search.Starred = &yes
+	}
+
+	if request.Important {
+		search.Important = &yes
 	}
 
 	if request.Attachments {

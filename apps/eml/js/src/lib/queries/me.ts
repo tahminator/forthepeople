@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import { $api } from "@/lib/api/client";
+import { clearAllMailCaches } from "@/lib/mail-cache";
 import { refreshPushDevice, unsubscribeDevice } from "@/lib/pwa/push";
 import { useRemovePushDevice } from "@/lib/queries/push";
 
@@ -32,6 +33,7 @@ export function useLogout() {
     onMutate: () => removePushDevice().catch(() => null),
     onSuccess: async () => {
       queryClient.clear();
+      await clearAllMailCaches();
 
       await navigate("/login", { replace: true });
     },
@@ -48,6 +50,7 @@ export function useDeleteAccount() {
       await refreshPushDevice().catch(() => null);
 
       queryClient.clear();
+      await clearAllMailCaches();
 
       await navigate("/login", { replace: true });
     },

@@ -45,6 +45,7 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
           backLabel={scopeName(scope.mailbox)}
           onArchive={actions.archive}
           onTrash={actions.trash}
+          onPasteSearch={scope.setQuery}
         />
       ))}
       {paging.hasNext ? (

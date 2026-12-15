@@ -74,9 +74,10 @@ type CursorPageOutput[T any] struct {
 type ListThreadsInput struct {
 	Mailbox     string `query:"mailbox" default:"all" doc:"A mailbox ID, or all for every mailbox"`
 	Folder      string `query:"folder" default:"inbox" enum:"inbox,sent,archive,trash,spam,starred" doc:"Which folder to list"`
-	Q           string `query:"q" maxLength:"500" doc:"Search text; supports from:, to:, subject:, is:unread, is:starred, has:attachment, in:<folder>, before:YYYY-MM-DD and after:YYYY-MM-DD"`
+	Q           string `query:"q" maxLength:"500" doc:"Search text; supports from:, to:, cc:, subject:, contains:, filename:, is:unread, is:read, is:starred, is:important, has:, in:<folder>, before:YYYY-MM-DD, after:YYYY-MM-DD, newer_than:, older_than:, larger:, smaller: and - negation"`
 	Unread      bool   `query:"unread" doc:"Only threads with unread mail"`
 	Starred     bool   `query:"starred" doc:"Only starred threads"`
+	Important   bool   `query:"important" doc:"Only important threads"`
 	Attachments bool   `query:"attachments" doc:"Only threads with attachments"`
 	Cursor      string `query:"cursor" maxLength:"200"`
 }

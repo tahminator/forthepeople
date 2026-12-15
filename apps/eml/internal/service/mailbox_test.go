@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -43,6 +44,10 @@ func (m *memoryMailboxes) List(_ context.Context, userID uuid.UUID) ([]domain.Ma
 			mailboxes = append(mailboxes, m.withDefault(row))
 		}
 	}
+
+	slices.SortStableFunc(mailboxes, func(a, b domain.Mailbox) int {
+		return cmp.Compare(a.Position, b.Position)
+	})
 
 	return mailboxes, nil
 }
@@ -141,12 +146,37 @@ func (m *memoryMailboxes) Update(ctx context.Context, userID, id uuid.UUID, upda
 			row.Color = *update.Color
 		}
 
+		if update.Position != nil {
+			row.Position = *update.Position
+		}
+
 		m.rows[i] = row
 
 		return m.Find(ctx, userID, id)
 	}
 
 	return domain.Mailbox{}, domain.ErrNotFound
+}
+
+func (m *memoryMailboxes) Reorder(_ context.Context, userID uuid.UUID, ids []uuid.UUID) error {
+	positions := make(map[uuid.UUID]int, len(ids))
+
+	for index, id := range ids {
+		positions[id] = index
+	}
+
+	for index, row := range m.rows {
+		if row.UserID != userID {
+			continue
+		}
+
+		if pos, ok := positions[row.ID]; ok {
+			row.Position = pos
+			m.rows[index] = row
+		}
+	}
+
+	return nil
 }
 
 func (m *memoryMailboxes) SetDefault(ctx context.Context, userID uuid.UUID, id *uuid.UUID) error {
@@ -716,5 +746,57 @@ func TestUpdateSetsDefaultAndValidatesColor(t *testing.T) {
 
 	if _, err := f.service.Update(t.Context(), f.user, second, MailboxPatch{Color: new(domain.MailboxColor("red"))}); !errors.Is(err, domain.ErrInvalid) {
 		t.Fatalf("bad color: err = %v", err)
+	}
+}
+
+func TestReorderMailboxes(t *testing.T) {
+	f := newMailboxFixture(t)
+	f.fill(t, 3)
+
+	first, second, third := f.repo.rows[0].ID, f.repo.rows[1].ID, f.repo.rows[2].ID
+	wantOrder := []uuid.UUID{third, first, second}
+
+	reordered, err := f.service.Reorder(t.Context(), f.user, wantOrder)
+	if err != nil {
+		t.Fatalf("Reorder: %v", err)
+	}
+
+	if len(reordered) != 3 {
+		t.Fatalf("got %d mailboxes, want 3", len(reordered))
+	}
+
+	for index, wantID := range wantOrder {
+		if reordered[index].ID != wantID || reordered[index].Position != index {
+			t.Fatalf("index %d: got id=%s pos=%d, want id=%s pos=%d", index, reordered[index].ID, reordered[index].Position, wantID, index)
+		}
+	}
+}
+
+func TestReorderMailboxesRefusals(t *testing.T) {
+	f := newMailboxFixture(t)
+	f.fill(t, 2)
+
+	first, second := f.repo.rows[0].ID, f.repo.rows[1].ID
+	foreign := uuid.New()
+
+	f.repo.rows = append(f.repo.rows, domain.Mailbox{ID: foreign, UserID: uuid.New(), Kind: domain.MailboxKindIMAP, Email: "other@example.com"})
+
+	tests := []struct {
+		name string
+		ids  []uuid.UUID
+	}{
+		{name: "empty", ids: nil},
+		{name: "duplicate", ids: []uuid.UUID{first, first}},
+		{name: "missing", ids: []uuid.UUID{first}},
+		{name: "foreign", ids: []uuid.UUID{first, foreign}},
+		{name: "extra", ids: []uuid.UUID{first, second, uuid.New()}},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := f.service.Reorder(t.Context(), f.user, test.ids); !errors.Is(err, domain.ErrInvalid) {
+				t.Fatalf("err = %v, want ErrInvalid", err)
+			}
+		})
 	}
 }

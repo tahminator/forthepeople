@@ -24,6 +24,7 @@ This plan changes these sections of earlier plans:
 | Actions             | Optimistic in the UI. Read and star change eml's rows first, then call `Provider.Modify`; a provider failure restores each message's previous flags and returns the error. Moves (archive, trash, spam, inbox) update folder memberships only after the provider succeeded; sent and drafts memberships stay put | Feels instant; stays consistent                                                             |
 | HTML bodies         | Sanitized server-side with `bluemonday` (no scripts, forms, event handlers or `<style>` outside the body; `cid:` images rewritten to `/api/messages/{id}/attachments/{attachmentId}`; links get `target=_blank rel=noopener noreferrer`; only a small set of inline style properties survives, never `url()`), rendered in an `iframe sandbox="allow-popups allow-popups-to-escape-sandbox"` with a strict CSP | Mail is hostile input                                                                       |
 | Remote images       | Blocked by default with a **Load images** bar per message (`GET /api/messages/{id}/body?images=true`); "always for this sender" stored per user in `image_senders`. Allowed images are rewritten to `/api/image-proxy?url=&message=`, which fetches through the public-addresses-only dialer (10 s, 5 MB, http and https only, no cookies or referrer, images identified by sniffing, never SVG) and answers with `Cache-Control: private`. The service worker's remote image cache keeps proxied images only | Defeats tracking pixels                                                                     |
+| On-device cache     | Explicit IndexedDB store (`eml-mail-cache`) keyed by `userId` and React Query key for loaded thread lists (including infinite pages), thread details and message bodies, with per-kind `updatedAt` LRU caps (40 lists, 150 threads, 300 bodies). The service worker never caches API responses                                                                                       | Instant offline/reopen reads; user-isolated and bounded                                     |
 
 ## 2. Data
 
@@ -82,6 +83,12 @@ Threads are addressed by eml's own thread id so the frontend never handles provi
 ### 4.3 Tabs and toolbar
 
 Folders (Inbox, Starred, Sent, Drafts, Archive, Spam, Trash) are chosen in the mailbox switcher sheet and use the same list with `folder=`. Pull to refresh (on mobile) and the desktop-only Refresh button run `POST /api/sync` and then refetch. The toolbar pill gets fin's Refresh button on desktop and a Compose pencil; Settings stays on the right.
+
+### 4.4 On-device mail cache
+
+`src/lib/mail-cache.ts` persists loaded React Query entries (`["get", "/api/threads", ...]`, `["get", "/api/threads/{threadId}", ...]`, `["get", "/api/messages/{messageId}/body", ...]`) in IndexedDB (`eml-mail-cache`) instead of caching API traffic in the service worker. Records are namespaced by `userId` so users sharing a device stay isolated, and bounded per kind by `updatedAt` LRU eviction (40 list queries, 150 thread details, 300 message bodies).
+
+On authenticated app mount (`AppShell` via `useMailCache`), `hydrateMailCache` restores persisted entries with `setQueryData(key, data, { updatedAt })` so stale data renders immediately and revalidates in the background when online, and `subscribeMailCache` listens to query cache additions, updates (including optimistic read, star, and move updates and newly fetched infinite pages), and removals. `clearMailCache(userId)`, `clearAllMailCaches()`, and `getMailCacheStats(userId)` allow inspection and wiping; logout, account deletion, and 401 unauthorized resets wipe the on-device cache alongside `queryClient.clear()`.
 
 ## 5. Configuration
 

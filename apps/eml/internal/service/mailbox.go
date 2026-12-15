@@ -290,6 +290,49 @@ func (s *MailboxService) Update(ctx context.Context, user domain.User, id uuid.U
 	return s.mailboxes.Find(ctx, user.ID, id)
 }
 
+func (s *MailboxService) Reorder(ctx context.Context, user domain.User, ids []uuid.UUID) ([]domain.Mailbox, error) {
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("%w: provide at least one mailbox", domain.ErrInvalid)
+	}
+
+	seen := make(map[uuid.UUID]struct{}, len(ids))
+
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			return nil, fmt.Errorf("%w: duplicate mailbox id", domain.ErrInvalid)
+		}
+
+		seen[id] = struct{}{}
+	}
+
+	existing, err := s.mailboxes.List(ctx, user.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(ids) != len(existing) {
+		return nil, fmt.Errorf("%w: mailbox list must include every mailbox", domain.ErrInvalid)
+	}
+
+	owned := make(map[uuid.UUID]struct{}, len(existing))
+
+	for _, mailbox := range existing {
+		owned[mailbox.ID] = struct{}{}
+	}
+
+	for _, id := range ids {
+		if _, ok := owned[id]; !ok {
+			return nil, fmt.Errorf("%w: unknown mailbox id", domain.ErrInvalid)
+		}
+	}
+
+	if err := s.mailboxes.Reorder(ctx, user.ID, ids); err != nil {
+		return nil, err
+	}
+
+	return s.mailboxes.List(ctx, user.ID)
+}
+
 func (s *MailboxService) Remove(ctx context.Context, user domain.User, id uuid.UUID) error {
 	mailbox, err := s.mailboxes.Find(ctx, user.ID, id)
 	if err != nil {

@@ -14,6 +14,7 @@ type MailboxRepository interface {
 	FindByEmail(ctx context.Context, userID uuid.UUID, email string) (domain.Mailbox, error)
 	Create(ctx context.Context, userID uuid.UUID, mailbox domain.NewMailbox, limit int) (domain.Mailbox, error)
 	Update(ctx context.Context, userID, id uuid.UUID, update domain.MailboxUpdate) (domain.Mailbox, error)
+	Reorder(ctx context.Context, userID uuid.UUID, ids []uuid.UUID) error
 	Reconnect(ctx context.Context, userID, id uuid.UUID, credentials domain.MailboxCredentials) (domain.Mailbox, error)
 	SetDefault(ctx context.Context, userID uuid.UUID, id *uuid.UUID) error
 	Delete(ctx context.Context, userID, id uuid.UUID) error

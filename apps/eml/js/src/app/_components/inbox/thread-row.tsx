@@ -1,6 +1,7 @@
 import { ArchiveIcon, Trash2Icon } from "lucide-react";
 
 import { ThreadRowLink } from "@/app/_components/inbox/thread-row-link";
+import { EmailContextMenu } from "@/components/email-context-menu";
 import { ListRow } from "@/components/list-section";
 import { useSwipeRow } from "@/lib/hooks/use-swipe-row";
 import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
@@ -16,6 +17,7 @@ interface ThreadRowProps {
   backLabel: string;
   onArchive: ((thread: ThreadSummary) => void) | undefined;
   onTrash: ((thread: ThreadSummary) => void) | undefined;
+  onPasteSearch: (query: string) => void;
 }
 
 function SwipeBackdrop({ onRun }: { onRun: (direction: SwipeDirection) => void }) {
@@ -55,6 +57,7 @@ export function ThreadRow({
   backLabel,
   onArchive,
   onTrash,
+  onPasteSearch,
 }: ThreadRowProps) {
   const { rowRef, frameRef, run, handlers } = useSwipeRow({
     onRight:
@@ -77,18 +80,47 @@ export function ThreadRow({
       className="group/row touch-pan-y overflow-hidden p-0 not-first:before:left-8 not-first:before:z-10 not-first:before:scale-y-100 not-first:before:bg-foreground/10"
     >
       <SwipeBackdrop onRun={run} />
-      <div ref={rowRef} className="relative w-full bg-card" {...handlers}>
-        {mailbox === null ? null : (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "absolute inset-y-2 left-0 w-1 rounded-r-full",
-              mailboxColorClass[mailbox.color],
-            )}
-          />
-        )}
-        <ThreadRowLink thread={thread} folder={folder} now={now} backLabel={backLabel} />
-      </div>
+      <EmailContextMenu
+        target={{
+          threadId: thread.id,
+          messageId: thread.latestMessageId,
+          subject: thread.subject,
+          snippet: thread.snippet,
+          from: thread.from,
+          isStarred: thread.isStarred,
+          isUnread: thread.unreadCount > 0,
+          folder,
+          summary: thread,
+          backLabel,
+          showOpen: true,
+          onArchive:
+            onArchive === undefined
+              ? undefined
+              : () => {
+                  onArchive(thread);
+                },
+          onTrash:
+            onTrash === undefined
+              ? undefined
+              : () => {
+                  onTrash(thread);
+                },
+          onPaste: onPasteSearch,
+        }}
+      >
+        <div ref={rowRef} className="relative w-full bg-card" {...handlers}>
+          {mailbox === null ? null : (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "absolute inset-y-2 left-0 w-1 rounded-r-full",
+                mailboxColorClass[mailbox.color],
+              )}
+            />
+          )}
+          <ThreadRowLink thread={thread} folder={folder} now={now} backLabel={backLabel} />
+        </div>
+      </EmailContextMenu>
     </ListRow>
   );
 }

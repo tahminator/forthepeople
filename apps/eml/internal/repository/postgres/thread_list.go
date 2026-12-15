@@ -51,6 +51,11 @@ WITH latest AS (
       AND NOT EXISTS (
           SELECT 1
           FROM unnest($6::text[]) AS p (pattern)
+          WHERE m.from_email ILIKE p.pattern ESCAPE '\' OR COALESCE(m.from_name, '') ILIKE p.pattern ESCAPE '\'
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($7::text[]) AS p (pattern)
           WHERE NOT EXISTS (
               SELECT 1
               FROM jsonb_array_elements(m."to" || m.cc) AS a (recipient)
@@ -60,14 +65,185 @@ WITH latest AS (
       )
       AND NOT EXISTS (
           SELECT 1
-          FROM unnest($7::text[]) AS p (pattern)
+          FROM unnest($8::text[]) AS p (pattern)
+          WHERE EXISTS (
+              SELECT 1
+              FROM jsonb_array_elements(m."to" || m.cc) AS a (recipient)
+              WHERE a.recipient ->> 'email' ILIKE p.pattern ESCAPE '\'
+                 OR a.recipient ->> 'name' ILIKE p.pattern ESCAPE '\'
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($9::text[]) AS p (pattern)
+          WHERE NOT EXISTS (
+              SELECT 1
+              FROM jsonb_array_elements(m.cc) AS a (recipient)
+              WHERE a.recipient ->> 'email' ILIKE p.pattern ESCAPE '\'
+                 OR a.recipient ->> 'name' ILIKE p.pattern ESCAPE '\'
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($10::text[]) AS p (pattern)
+          WHERE EXISTS (
+              SELECT 1
+              FROM jsonb_array_elements(m.cc) AS a (recipient)
+              WHERE a.recipient ->> 'email' ILIKE p.pattern ESCAPE '\'
+                 OR a.recipient ->> 'name' ILIKE p.pattern ESCAPE '\'
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($11::text[]) AS p (pattern)
           WHERE NOT (m.subject ILIKE p.pattern ESCAPE '\')
       )
-      AND ($8::boolean IS NULL OR m.is_read <> $8::boolean)
-      AND ($9::boolean IS NULL OR m.is_starred = $9::boolean)
-      AND ($10::boolean IS NULL OR m.has_attachments = $10::boolean)
-      AND ($11::timestamptz IS NULL OR m.received_at >= $11::timestamptz)
-      AND ($12::timestamptz IS NULL OR m.received_at < $12::timestamptz)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($12::text[]) AS p (pattern)
+          WHERE m.subject ILIKE p.pattern ESCAPE '\'
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($13::text[]) AS p (pattern)
+          WHERE NOT EXISTS (
+              SELECT 1
+              FROM attachments AS att
+              WHERE att.message_id = m.id
+                AND att.filename ILIKE p.pattern ESCAPE '\'
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($14::text[]) AS p (pattern)
+          WHERE EXISTS (
+              SELECT 1
+              FROM attachments AS att
+              WHERE att.message_id = m.id
+                AND att.filename ILIKE p.pattern ESCAPE '\'
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($15::text[]) AS p (pattern)
+          WHERE NOT (
+              m.subject ILIKE p.pattern ESCAPE '\'
+              OR m.snippet ILIKE p.pattern ESCAPE '\'
+              OR COALESCE(m.from_name, '') ILIKE p.pattern ESCAPE '\'
+              OR m.from_email ILIKE p.pattern ESCAPE '\'
+              OR EXISTS (
+                  SELECT 1
+                  FROM attachments AS att
+                  WHERE att.message_id = m.id
+                    AND att.filename ILIKE p.pattern ESCAPE '\'
+              )
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($16::text[]) AS p (pattern)
+          WHERE m.subject ILIKE p.pattern ESCAPE '\'
+             OR m.snippet ILIKE p.pattern ESCAPE '\'
+             OR COALESCE(m.from_name, '') ILIKE p.pattern ESCAPE '\'
+             OR m.from_email ILIKE p.pattern ESCAPE '\'
+             OR EXISTS (
+                 SELECT 1
+                 FROM attachments AS att
+                 WHERE att.message_id = m.id
+                   AND att.filename ILIKE p.pattern ESCAPE '\'
+             )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($17::text[]) AS k (kind)
+          WHERE NOT EXISTS (
+              SELECT 1
+              FROM attachments AS att
+              WHERE att.message_id = m.id
+                AND (
+                    (k.kind = 'image' AND (att.mime_type ILIKE 'image/%' OR att.filename ~* '\.(png|jpe?g|gif|webp|bmp|svg|heic|heif|avif|tiff?)$'))
+                    OR (k.kind = 'pdf' AND (lower(att.mime_type) = 'application/pdf' OR att.filename ~* '\.pdf$'))
+                    OR (k.kind = 'video' AND (att.mime_type ILIKE 'video/%' OR att.filename ~* '\.(mp4|mov|m4v|avi|mkv|webm|wmv)$'))
+                    OR (k.kind = 'audio' AND (att.mime_type ILIKE 'audio/%' OR att.filename ~* '\.(mp3|wav|m4a|ogg|flac|aac|opus)$'))
+                    OR (k.kind = 'document' AND (
+                        lower(att.mime_type) IN (
+                            'application/pdf',
+                            'application/msword',
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            'application/vnd.oasis.opendocument.text',
+                            'application/rtf',
+                            'text/plain',
+                            'text/rtf'
+                        )
+                        OR att.filename ~* '\.(pdf|docx?|txt|rtf|odt)$'
+                    ))
+                )
+          )
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM unnest($18::text[]) AS k (kind)
+          WHERE EXISTS (
+              SELECT 1
+              FROM attachments AS att
+              WHERE att.message_id = m.id
+                AND (
+                    (k.kind = 'image' AND (att.mime_type ILIKE 'image/%' OR att.filename ~* '\.(png|jpe?g|gif|webp|bmp|svg|heic|heif|avif|tiff?)$'))
+                    OR (k.kind = 'pdf' AND (lower(att.mime_type) = 'application/pdf' OR att.filename ~* '\.pdf$'))
+                    OR (k.kind = 'video' AND (att.mime_type ILIKE 'video/%' OR att.filename ~* '\.(mp4|mov|m4v|avi|mkv|webm|wmv)$'))
+                    OR (k.kind = 'audio' AND (att.mime_type ILIKE 'audio/%' OR att.filename ~* '\.(mp3|wav|m4a|ogg|flac|aac|opus)$'))
+                    OR (k.kind = 'document' AND (
+                        lower(att.mime_type) IN (
+                            'application/pdf',
+                            'application/msword',
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            'application/vnd.oasis.opendocument.text',
+                            'application/rtf',
+                            'text/plain',
+                            'text/rtf'
+                        )
+                        OR att.filename ~* '\.(pdf|docx?|txt|rtf|odt)$'
+                    ))
+                )
+          )
+      )
+      AND ($19::boolean IS NULL OR m.is_read <> $19::boolean)
+      AND ($20::boolean IS NULL OR m.is_starred = $20::boolean)
+      AND (
+          $21::boolean IS NULL
+          OR (
+              m.is_starred
+              OR m.subject ~* '(verification|security alert|2fa|otp|one-time|password reset|receipt|invoice|urgent|action required)'
+              OR (
+                  m.from_email !~* '(no-?reply|noreply|newsletter|marketing|digest|notifications?@|updates?@|promo|bounce)'
+                  AND m.snippet !~* 'unsubscribe'
+                  AND (
+                      (
+                          jsonb_array_length(m."to") <= 4
+                          AND EXISTS (
+                              SELECT 1
+                              FROM mailboxes AS mb
+                              WHERE mb.id = m.mailbox_id
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM jsonb_array_elements(m."to") AS r (rec)
+                                    WHERE lower(r.rec ->> 'email') = lower(mb.email)
+                                )
+                          )
+                      )
+                      OR m.in_reply_to IS NOT NULL
+                      OR m.subject ~* '^re:'
+                      OR m.subject ~* '(urgent|important|action required|deadline|asap|invoice|receipt|payment|security|verification|code|otp|alert|interview|offer|flight|reservation|contract|meeting|invite)'
+                      OR m.snippet ~* '(urgent|action required|verification code|security alert|due date|invoice|flight)'
+                  )
+              )
+          ) = $21::boolean
+      )
+      AND ($22::boolean IS NULL OR m.has_attachments = $22::boolean)
+      AND ($23::bigint IS NULL OR m.size_bytes > $23::bigint)
+      AND ($24::bigint IS NULL OR m.size_bytes < $24::bigint)
+      AND ($25::timestamptz IS NULL OR m.received_at >= $25::timestamptz)
+      AND ($26::timestamptz IS NULL OR m.received_at < $26::timestamptz)
     ORDER BY m.thread_id, m.received_at DESC, m.id DESC
 )
 SELECT
@@ -100,10 +276,10 @@ SELECT
 FROM (
     SELECT c.*
     FROM latest AS c
-    WHERE $13::timestamptz IS NULL
-       OR (c.received_at, c.id) < ($13::timestamptz, $14::uuid)
+    WHERE $27::timestamptz IS NULL
+       OR (c.received_at, c.id) < ($27::timestamptz, $28::uuid)
     ORDER BY c.received_at DESC, c.id DESC
-    LIMIT $15
+    LIMIT $29
 ) AS l
 CROSS JOIN LATERAL (
     SELECT
@@ -166,13 +342,27 @@ func (r *ThreadRepository) List(ctx context.Context, query domain.ThreadQuery) (
 		query.UserID,
 		query.MailboxID,
 		string(role),
-		TextSearchQuery(query.Search.Text),
+		SearchTextQuery(query.Search.Text, query.Search.ExcludeText),
 		likePatterns(query.Search.From),
+		likePatterns(query.Search.ExcludeFrom),
 		likePatterns(query.Search.To),
+		likePatterns(query.Search.ExcludeTo),
+		likePatterns(query.Search.Cc),
+		likePatterns(query.Search.ExcludeCc),
 		likePatterns(query.Search.Subject),
+		likePatterns(query.Search.ExcludeSubject),
+		likePatterns(query.Search.Filename),
+		likePatterns(query.Search.ExcludeFilename),
+		likePatterns(query.Search.ContainsText),
+		likePatterns(query.Search.ExcludeContainsText),
+		attachmentKinds(query.Search.AttachmentKinds),
+		attachmentKinds(query.Search.ExcludeAttachmentKinds),
 		query.Search.Unread,
 		query.Search.Starred,
+		query.Search.Important,
 		query.Search.HasAttachment,
+		query.Search.MinSizeBytes,
+		query.Search.MaxSizeBytes,
 		query.Search.After,
 		query.Search.Before,
 		cursorAt,
@@ -220,24 +410,33 @@ func likePatterns(values []string) []string {
 	return patterns
 }
 
+func attachmentKinds(kinds []domain.AttachmentKind) []string {
+	values := make([]string, 0, len(kinds))
+
+	for _, kind := range kinds {
+		values = append(values, string(kind))
+	}
+
+	return values
+}
+
 func TextSearchQuery(phrases []string) *string {
-	groups := make([]string, 0, len(phrases))
+	return SearchTextQuery(phrases, nil)
+}
 
-	for _, phrase := range phrases {
-		var words []string
+func SearchTextQuery(include, exclude []string) *string {
+	groups := make([]string, 0, len(include)+len(exclude))
 
-		for _, field := range strings.Fields(phrase) {
-			if word := searchWord(field); word != "" {
-				words = append(words, "'"+word+"'")
-			}
+	for _, phrase := range include {
+		if group := phraseTSQuery(phrase); group != "" {
+			groups = append(groups, group)
 		}
+	}
 
-		if len(words) == 0 {
-			continue
+	for _, phrase := range exclude {
+		if group := phraseTSQuery(phrase); group != "" {
+			groups = append(groups, "!"+group)
 		}
-
-		words[len(words)-1] += ":*"
-		groups = append(groups, "("+strings.Join(words, " <-> ")+")")
 	}
 
 	if len(groups) == 0 {
@@ -247,6 +446,24 @@ func TextSearchQuery(phrases []string) *string {
 	query := strings.Join(groups, " & ")
 
 	return &query
+}
+
+func phraseTSQuery(phrase string) string {
+	var words []string
+
+	for _, field := range strings.Fields(phrase) {
+		if word := searchWord(field); word != "" {
+			words = append(words, "'"+word+"'")
+		}
+	}
+
+	if len(words) == 0 {
+		return ""
+	}
+
+	words[len(words)-1] += ":*"
+
+	return "(" + strings.Join(words, " <-> ") + ")"
 }
 
 func searchWord(field string) string {

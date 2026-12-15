@@ -79,6 +79,15 @@ func (h *MailboxHandler) Register(api huma.API) {
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "reorder-mailboxes",
+		Method:      http.MethodPut,
+		Path:        "/mailboxes/order",
+		Summary:     "Save the display order of the user's mailboxes",
+		Tags:        tags,
+		Security:    cookieAuth,
+	}, h.reorder)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "update-mailbox-password",
 		Method:      http.MethodPut,
 		Path:        "/mailboxes/{mailboxId}/password",
@@ -104,13 +113,26 @@ func (h *MailboxHandler) list(ctx context.Context, _ *struct{}) (*MailboxListOut
 		return nil, problem(ctx, err)
 	}
 
+	return mailboxListOutput(mailboxes), nil
+}
+
+func (h *MailboxHandler) reorder(ctx context.Context, input *ReorderMailboxesInput) (*MailboxListOutput, error) {
+	mailboxes, err := h.mailboxes.Reorder(ctx, UserFrom(ctx), input.Body.MailboxIDs)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return mailboxListOutput(mailboxes), nil
+}
+
+func mailboxListOutput(mailboxes []domain.Mailbox) *MailboxListOutput {
 	items := make([]Mailbox, 0, len(mailboxes))
 
 	for _, mailbox := range mailboxes {
 		items = append(items, newMailbox(mailbox))
 	}
 
-	return &MailboxListOutput{Body: MailboxList{Items: items, Limit: domain.MailboxLimit}}, nil
+	return &MailboxListOutput{Body: MailboxList{Items: items, Limit: domain.MailboxLimit}}
 }
 
 func (h *MailboxHandler) discover(ctx context.Context, input *DiscoverMailboxInput) (*MailboxDiscoveryOutput, error) {

@@ -114,6 +114,7 @@ func (h *ThreadHandler) list(ctx context.Context, input *ListThreadsInput) (*Cur
 		Query:       input.Q,
 		Unread:      input.Unread,
 		Starred:     input.Starred,
+		Important:   input.Important,
 		Attachments: input.Attachments,
 		Cursor:      input.Cursor,
 	})

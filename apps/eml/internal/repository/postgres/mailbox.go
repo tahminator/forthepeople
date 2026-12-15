@@ -225,6 +225,22 @@ func (r *MailboxRepository) Update(ctx context.Context, userID, id uuid.UUID, up
 	return r.Find(ctx, userID, id)
 }
 
+const reorderMailboxes = `
+UPDATE mailboxes AS m
+SET position = v.pos::integer - 1
+FROM unnest($2::uuid[]) WITH ORDINALITY AS v(id, pos)
+WHERE m.user_id = $1
+  AND m.id = v.id;
+`
+
+func (r *MailboxRepository) Reorder(ctx context.Context, userID uuid.UUID, ids []uuid.UUID) error {
+	if _, err := r.pool.Exec(ctx, reorderMailboxes, userID, ids); err != nil {
+		return fmt.Errorf("reorder mailboxes: %w", err)
+	}
+
+	return nil
+}
+
 const reconnectMailbox = `
 UPDATE mailboxes
 SET status                   = 'active',

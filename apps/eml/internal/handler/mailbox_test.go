@@ -1,10 +1,12 @@
 package handler_test
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +32,10 @@ func (s *mailboxStore) List(_ context.Context, userID uuid.UUID) ([]domain.Mailb
 			out = append(out, row)
 		}
 	}
+
+	slices.SortStableFunc(out, func(a, b domain.Mailbox) int {
+		return cmp.Compare(a.Position, b.Position)
+	})
 
 	return out, nil
 }
@@ -77,6 +83,27 @@ func (s *mailboxStore) Create(ctx context.Context, userID uuid.UUID, mailbox dom
 
 func (s *mailboxStore) Update(ctx context.Context, userID, id uuid.UUID, _ domain.MailboxUpdate) (domain.Mailbox, error) {
 	return s.Find(ctx, userID, id)
+}
+
+func (s *mailboxStore) Reorder(_ context.Context, userID uuid.UUID, ids []uuid.UUID) error {
+	positions := make(map[uuid.UUID]int, len(ids))
+
+	for index, id := range ids {
+		positions[id] = index
+	}
+
+	for index, row := range s.rows {
+		if row.UserID != userID {
+			continue
+		}
+
+		if pos, ok := positions[row.ID]; ok {
+			row.Position = pos
+			s.rows[index] = row
+		}
+	}
+
+	return nil
 }
 
 func (s *mailboxStore) Delete(_ context.Context, userID, id uuid.UUID) error {
@@ -320,5 +347,48 @@ func TestGoogleFinishRedirects(t *testing.T) {
 				t.Fatalf("redirect = %d %q, want %q", rec.Code, location, test.want)
 			}
 		})
+	}
+}
+
+func TestReorderMailboxes(t *testing.T) {
+	user := newUser()
+	other := newUser()
+	first, second, third := uuid.New(), uuid.New(), uuid.New()
+	foreign := uuid.New()
+	store := &mailboxStore{rows: []domain.Mailbox{
+		{ID: first, UserID: user.ID, Kind: domain.MailboxKindIMAP, Email: "a@custom.example", Position: 0},
+		{ID: second, UserID: user.ID, Kind: domain.MailboxKindIMAP, Email: "b@custom.example", Position: 1},
+		{ID: third, UserID: user.ID, Kind: domain.MailboxKindIMAP, Email: "c@custom.example", Position: 2},
+		{ID: foreign, UserID: other.ID, Kind: domain.MailboxKindIMAP, Email: "other@custom.example", Position: 0},
+	}}
+	api := newAPI(t, user, newMailboxHandler(store, user))
+
+	body := `{"mailboxIds":["` + third.String() + `","` + first.String() + `","` + second.String() + `"]}`
+
+	rec := api.Put("/api/mailboxes/order", strings.NewReader(body))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %s", rec.Code, rec.Body.String())
+	}
+
+	got := decode[handler.MailboxList](t, rec)
+	if len(got.Items) != 3 || got.Items[0].ID != third || got.Items[1].ID != first || got.Items[2].ID != second {
+		t.Fatalf("items = %+v", got.Items)
+	}
+
+	listed := decode[handler.MailboxList](t, api.Get("/api/mailboxes"))
+	if len(listed.Items) != 3 || listed.Items[0].ID != third || listed.Items[0].Position != 0 || listed.Items[2].Position != 2 {
+		t.Fatalf("listed = %+v", listed.Items)
+	}
+
+	for name, invalidBody := range map[string]string{
+		"empty":     `{"mailboxIds":[]}`,
+		"duplicate": `{"mailboxIds":["` + first.String() + `","` + first.String() + `","` + second.String() + `"]}`,
+		"missing":   `{"mailboxIds":["` + first.String() + `","` + second.String() + `"]}`,
+		"foreign":   `{"mailboxIds":["` + first.String() + `","` + second.String() + `","` + foreign.String() + `"]}`,
+	} {
+		invalid := api.Put("/api/mailboxes/order", strings.NewReader(invalidBody))
+		if invalid.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("%s: status = %d, want 422, body %s", name, invalid.Code, invalid.Body.String())
+		}
 	}
 }

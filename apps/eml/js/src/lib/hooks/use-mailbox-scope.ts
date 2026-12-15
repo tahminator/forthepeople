@@ -9,7 +9,7 @@ import type { Mailbox, ThreadFolder } from "@/lib/types/api";
 
 const allMailboxes = "all";
 
-export type FilterFlag = "unread" | "starred" | "attachments";
+export type FilterFlag = "unread" | "starred" | "important";
 
 const listeners = new Set<() => void>();
 
@@ -100,7 +100,7 @@ export function useMailboxScope(): MailboxScope {
   const q = params.get("q") ?? "";
   const unread = params.get("unread") === "1";
   const starred = params.get("starred") === "1";
-  const attachments = params.get("attachments") === "1";
+  const important = params.get("important") === "1";
 
   const selectMailbox = (mailboxId: string | null) => {
     remember(mailboxId);
@@ -121,9 +121,9 @@ export function useMailboxScope(): MailboxScope {
     q,
     unread,
     starred,
-    attachments,
+    important,
     searching: q !== "",
-    filtered: q !== "" || unread || starred || attachments,
+    filtered: q !== "" || unread || starred || important,
     selectMailbox,
     cycleMailbox: (step) => {
       const order = scopeOrder(items);

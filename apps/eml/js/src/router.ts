@@ -5,6 +5,7 @@ import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
 import { HomePage } from "@/app/home.Page";
 import { LoginPage } from "@/app/login.Page";
+import { clearAllMailCaches } from "@/lib/mail-cache";
 import { isServerPath, reachServer } from "@/lib/pwa/server-path";
 import { createQueryClient } from "@/lib/query-client";
 
@@ -14,6 +15,7 @@ export const queryClient = createQueryClient(() => {
   }
 
   queryClient.clear();
+  void clearAllMailCaches();
 
   void router.navigate("/login", { replace: true });
 });
@@ -51,6 +53,40 @@ export const router = createMemoryRouter(
                 return { Component: SettingsPage };
               },
               children: [
+                {
+                  path: "notifications",
+                  lazy: async () => {
+                    const { NotificationsPage } =
+                      await import("@/app/settings/notifications/notifications.Page");
+
+                    return { Component: NotificationsPage };
+                  },
+                },
+                {
+                  path: "appearance",
+                  lazy: async () => {
+                    const { AppearancePage } =
+                      await import("@/app/settings/appearance/appearance.Page");
+
+                    return { Component: AppearancePage };
+                  },
+                },
+                {
+                  path: "storage",
+                  lazy: async () => {
+                    const { StoragePage } = await import("@/app/settings/storage/storage.Page");
+
+                    return { Component: StoragePage };
+                  },
+                },
+                {
+                  path: "account",
+                  lazy: async () => {
+                    const { AccountPage } = await import("@/app/settings/account/account.Page");
+
+                    return { Component: AccountPage };
+                  },
+                },
                 {
                   path: "apps",
                   lazy: async () => {

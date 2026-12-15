@@ -155,3 +155,11 @@ type UpdateMailboxPasswordInput struct {
 	MailboxPathInput
 	Body MailboxPasswordBody
 }
+
+type ReorderMailboxesBody struct {
+	MailboxIDs []uuid.UUID `json:"mailboxIds" nullable:"false" minItems:"1" maxItems:"100"`
+}
+
+type ReorderMailboxesInput struct {
+	Body ReorderMailboxesBody
+}

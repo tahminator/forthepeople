@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { FilterFlag, MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel } from "@/lib/mail-folders";
 
-const flags: FilterFlag[] = ["unread", "starred", "attachments"];
+const flags: FilterFlag[] = ["unread", "starred", "important"];
 
 function ClearFilters({ scope }: { scope: MailboxScope }) {
   return (

@@ -27,7 +27,7 @@ export interface ThreadFilters {
   q: string;
   unread: boolean;
   starred: boolean;
-  attachments: boolean;
+  important: boolean;
 }
 
 export interface MoveThreadVariables {
@@ -42,7 +42,7 @@ const cachedQuery = z.object({
   q: z.string().optional(),
   unread: z.boolean().optional(),
   starred: z.boolean().optional(),
-  attachments: z.boolean().optional(),
+  important: z.boolean().optional(),
 });
 
 const listKeyParams = z.object({ params: z.object({ query: cachedQuery }) });
@@ -56,7 +56,7 @@ export function listQuery(filters: ThreadFilters): ThreadListQuery {
     ...(filters.q === "" ? {} : { q: filters.q }),
     ...(filters.unread ? { unread: true } : {}),
     ...(filters.starred ? { starred: true } : {}),
-    ...(filters.attachments ? { attachments: true } : {}),
+    ...(filters.important ? { important: true } : {}),
   };
 }
 
@@ -175,7 +175,7 @@ function acceptsMoved(query: CachedListQuery, summary: ThreadSummary, to: MoveTa
     query.q === undefined &&
     query.unread !== true &&
     query.starred !== true &&
-    query.attachments !== true;
+    query.important !== true;
   const inScope = query.mailbox === "all" || query.mailbox === summary.mailboxId;
 
   return query.folder === to && unfiltered && inScope;

@@ -1,10 +1,17 @@
-import { ChevronRightIcon, PlusIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronRightIcon,
+  GripVerticalIcon,
+  PlusIcon,
+} from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 import { Link } from "react-router";
 
 import { ListRow, ListRowLabel } from "@/components/list-section";
 import { MailboxDot } from "@/components/mailbox-dot";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { addMailboxPath, mailboxPath, mailboxTitle } from "@/lib/mailbox-links";
 import type { Mailbox } from "@/lib/types/api";
 import { cn } from "@/lib/utils";
@@ -47,6 +54,69 @@ export function MailboxRow({ mailbox }: { mailbox: Mailbox }) {
         <MailboxBadge mailbox={mailbox} />
         <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Link>
+    </ListRow>
+  );
+}
+
+interface ReorderMailboxRowProps {
+  mailbox: Mailbox;
+  index: number;
+  total: number;
+  drag: {
+    isDragging: boolean;
+    isOver: boolean;
+    handlers: ComponentProps<"li">;
+  };
+  onMove: (index: number, delta: -1 | 1) => void;
+}
+
+export function ReorderMailboxRow({ mailbox, index, total, drag, onMove }: ReorderMailboxRowProps) {
+  const title = mailboxTitle(mailbox);
+
+  return (
+    <ListRow
+      className={cn(
+        mailboxRowClassName,
+        "cursor-grab select-none active:cursor-grabbing",
+        drag.isDragging ? "opacity-50" : null,
+        drag.isOver ? "bg-fill/60" : null,
+      )}
+      {...drag.handlers}
+    >
+      <MailboxRowLeading>
+        <GripVerticalIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+      </MailboxRowLeading>
+      <MailboxDot color={mailbox.color} />
+      <ListRowLabel
+        title={title}
+        subtitle={mailbox.displayName === null ? undefined : mailbox.email}
+      />
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={index === 0}
+          aria-label={`Move ${title} up`}
+          onClick={() => {
+            onMove(index, -1);
+          }}
+        >
+          <ArrowUpIcon aria-hidden="true" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={index === total - 1}
+          aria-label={`Move ${title} down`}
+          onClick={() => {
+            onMove(index, 1);
+          }}
+        >
+          <ArrowDownIcon aria-hidden="true" />
+        </Button>
+      </div>
     </ListRow>
   );
 }

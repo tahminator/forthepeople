@@ -1,19 +1,19 @@
+import type { LucideIcon } from "lucide-react";
+import { MailOpenIcon, SparklesIcon, StarIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import type { FilterFlag, MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 
-const chips: { flag: FilterFlag; label: string }[] = [
-  { flag: "unread", label: "Unread" },
-  { flag: "starred", label: "Starred" },
-  { flag: "attachments", label: "Attachments" },
+const chips: { flag: FilterFlag; label: string; Icon: LucideIcon }[] = [
+  { flag: "unread", label: "Unread", Icon: MailOpenIcon },
+  { flag: "starred", label: "Starred", Icon: StarIcon },
+  { flag: "important", label: "Important", Icon: SparklesIcon },
 ];
 
 export function FilterChips({ scope }: { scope: MailboxScope }) {
   return (
-    <fieldset
-      aria-label="Filters"
-      className="-mx-4 -my-2 flex min-w-0 gap-2 overflow-x-auto border-0 p-0 px-4 py-2"
-    >
-      {chips.map(({ flag, label }) => {
+    <fieldset aria-label="Filters" className="grid w-full grid-cols-3 gap-2 border-0 p-0">
+      {chips.map(({ flag, label, Icon }) => {
         const active = scope[flag];
 
         return (
@@ -22,11 +22,12 @@ export function FilterChips({ scope }: { scope: MailboxScope }) {
             size="sm"
             variant={active ? "default" : "outline"}
             aria-pressed={active}
-            className="h-8 rounded-full px-3.5"
+            className="h-9 w-full flex-1 justify-center gap-1.5 rounded-full px-3"
             onClick={() => {
               scope.toggleFilter(flag);
             }}
           >
+            <Icon aria-hidden="true" />
             {label}
           </Button>
         );
