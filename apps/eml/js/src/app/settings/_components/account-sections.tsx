@@ -3,6 +3,7 @@ import {
   BotIcon,
   HardDriveIcon,
   PaletteIcon,
+  PenLineIcon,
   ShieldIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import {
   appearanceTerms,
   mcpTerms,
   notificationTerms,
+  signatureTerms,
   storageTerms,
 } from "@/app/settings/_hooks/use-settings-search";
 import type { SettingsMatchFn } from "@/app/settings/_hooks/use-settings-search";
@@ -58,8 +60,9 @@ export function PreferencesSection({ matches }: { matches?: SettingsMatchFn }) {
   const showNotifications = isMatch(notificationTerms);
   const showAppearance = isMatch(appearanceTerms);
   const showStorage = isMatch(storageTerms);
+  const showSignatures = isMatch(signatureTerms);
 
-  if (!showNotifications && !showAppearance && !showStorage) {
+  if (!showNotifications && !showAppearance && !showStorage && !showSignatures) {
     return null;
   }
 
@@ -83,6 +86,15 @@ export function PreferencesSection({ matches }: { matches?: SettingsMatchFn }) {
           title="Appearance & Text"
           subtitle="Theme and text size"
           value={appearanceSummary(theme.preference, textSize.preference)}
+        />
+      ) : null}
+      {showSignatures ? (
+        <SettingsLinkRow
+          to="/settings/signatures"
+          icon={<PenLineIcon />}
+          iconClassName="bg-chart-2/15 text-chart-2"
+          title="Signatures"
+          subtitle="Per-mailbox email signatures"
         />
       ) : null}
       {showStorage ? (

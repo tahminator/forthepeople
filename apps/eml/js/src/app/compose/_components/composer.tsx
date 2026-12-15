@@ -27,6 +27,7 @@ export function Composer({ draft }: { draft: Draft }) {
         status={editor.status}
         confirmDiscard={editor.hasContent(draft.attachments.length)}
         canSend={canSend}
+        sending={actions.sending}
         onKeep={() => {
           void actions.keep();
         }}
@@ -48,6 +49,7 @@ export function Composer({ draft }: { draft: Draft }) {
         <ComposeEditor
           key={editor.seed}
           initialHtml={editor.seedHtml}
+          signature={editor.signature}
           onChange={editor.setFields}
         />
         <AttachmentList

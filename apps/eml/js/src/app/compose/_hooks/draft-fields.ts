@@ -1,5 +1,6 @@
 import { fromAddresses, toAddresses } from "@/lib/recipients";
 import type { Recipient } from "@/lib/recipients";
+import { signatureText } from "@/lib/signatures";
 import type { Draft, SaveDraftBody } from "@/lib/types/api";
 
 export interface DraftFields {
@@ -24,13 +25,16 @@ export function initialFields(draft: Draft): DraftFields {
   };
 }
 
-export function isBlank(fields: DraftFields): boolean {
+export function isBlank(fields: DraftFields, signature = ""): boolean {
+  const sigText = signatureText(signature);
+  const text = sigText !== "" && fields.text.trim() === sigText ? "" : fields.text;
+
   return (
     fields.to.length === 0 &&
     fields.cc.length === 0 &&
     fields.bcc.length === 0 &&
     fields.subject.trim().length === 0 &&
-    fields.text.trim().length === 0
+    text.trim().length === 0
   );
 }
 

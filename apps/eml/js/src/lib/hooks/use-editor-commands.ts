@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import type { RefObject } from "react";
 
+import { appendSignature } from "@/lib/signatures";
+
 export type EditorCommand = "bold" | "italic" | "insertUnorderedList" | "insertOrderedList";
 
 interface LinkState {
@@ -98,6 +100,11 @@ export function useEditorCommands(editorRef: RefObject<HTMLElement | null>, onCh
       }
 
       execute("createLink", normalizeUrl(url));
+    },
+    insertSignature: (signature: string) => {
+      if (editorRef.current !== null) {
+        appendSignature(editorRef.current, signature);
+      }
     },
   };
 }

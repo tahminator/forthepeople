@@ -22,6 +22,15 @@ function copyElement(source: Element, target: Document, paste: boolean): Element
     element.setAttribute("href", href.trim());
   }
 
+  if (
+    !paste &&
+    source instanceof HTMLParagraphElement &&
+    element instanceof HTMLParagraphElement &&
+    source.dataset["emlSignature"] === "true"
+  ) {
+    element.dataset["emlSignature"] = "true";
+  }
+
   return element;
 }
 

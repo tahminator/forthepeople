@@ -80,6 +80,15 @@ export const router = createMemoryRouter(
                   },
                 },
                 {
+                  path: "signatures",
+                  lazy: async () => {
+                    const { SignaturesPage } =
+                      await import("@/app/settings/signatures/signatures.Page");
+
+                    return { Component: SignaturesPage };
+                  },
+                },
+                {
                   path: "account",
                   lazy: async () => {
                     const { AccountPage } = await import("@/app/settings/account/account.Page");

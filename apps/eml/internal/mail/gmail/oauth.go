@@ -12,6 +12,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 	gmailapi "google.golang.org/api/gmail/v1"
+	peopleapi "google.golang.org/api/people/v1"
 
 	"github.com/tahminator/eml/internal/mail"
 	"github.com/tahminator/eml/internal/secret"
@@ -40,13 +41,22 @@ func NewOAuth(ctx context.Context, httpClient *http.Client, clientID, clientSecr
 		return nil, fmt.Errorf("discover google oidc: %w", err)
 	}
 
+	scopes := []string{
+		oidc.ScopeOpenID,
+		"email",
+		"profile",
+		peopleapi.ContactsReadonlyScope,
+		peopleapi.ContactsOtherReadonlyScope,
+		peopleapi.DirectoryReadonlyScope,
+	}
+
 	return &OAuth{
 		oauth: &oauth2.Config{
 			ClientID:     clientID,
 			ClientSecret: clientSecret,
 			RedirectURL:  redirectURL,
 			Endpoint:     provider.Endpoint(),
-			Scopes:       append([]string{oidc.ScopeOpenID, "email", "profile"}, requiredScopes...),
+			Scopes:       append(scopes, requiredScopes...),
 		},
 		verifier:   provider.Verifier(&oidc.Config{ClientID: clientID}),
 		httpClient: httpClient,

@@ -38,6 +38,8 @@ export const storageTerms = [
   "shell",
 ] as const;
 
+export const signatureTerms = ["signatures", "signature", "sign", "footer", "compose"] as const;
+
 export const mcpTerms = [
   "mcp",
   "apps",
@@ -117,7 +119,10 @@ export function useSettingsSearch(): SettingsSearchState {
   ]);
   const showMailboxes = matches([...mailboxBaseTerms, ...mailboxTerms]);
   const showPreferences =
-    matches(notificationTerms) || matches(appearanceTerms) || matches(storageTerms);
+    matches(notificationTerms) ||
+    matches(appearanceTerms) ||
+    matches(storageTerms) ||
+    matches(signatureTerms);
   const showAccount = matches([...accountBaseTerms, me.data?.email ?? "", me.data?.name ?? ""]);
   const showWorkspace = matches(mcpTerms) || (me.data?.isAdmin === true && matches(adminTerms));
   const searching = tokens.length > 0;

@@ -31,6 +31,10 @@ type Provider interface {
 	Verify(ctx context.Context, account Account) (Identity, error)
 }
 
+type ContactFinder interface {
+	Contacts(ctx context.Context, account Account, query string, limit int) ([]domain.Contact, error)
+}
+
 type GoogleGrant struct {
 	Subject       string
 	Email         string

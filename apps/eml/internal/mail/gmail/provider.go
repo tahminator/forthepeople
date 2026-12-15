@@ -26,14 +26,18 @@ func NewProvider(oauth *OAuth) *Provider {
 	return &Provider{oauth: oauth, build: mime.Build}
 }
 
-func (p *Provider) service(ctx context.Context, account mail.Account) (*gmailapi.Service, error) {
+func (p *Provider) clientOptions(ctx context.Context, account mail.Account) []option.ClientOption {
 	var options []option.ClientOption
 
 	if p.oauth != nil {
 		options = append(options, option.WithTokenSource(p.oauth.tokenSource(ctx, account.RefreshToken)))
 	}
 
-	service, err := gmailapi.NewService(ctx, append(options, p.options...)...)
+	return append(options, p.options...)
+}
+
+func (p *Provider) service(ctx context.Context, account mail.Account) (*gmailapi.Service, error) {
+	service, err := gmailapi.NewService(ctx, p.clientOptions(ctx, account)...)
 	if err != nil {
 		return nil, fmt.Errorf("create gmail client: %w", err)
 	}

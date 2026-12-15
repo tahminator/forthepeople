@@ -12,6 +12,7 @@ export interface EditorContent {
 
 interface ComposeEditorProps {
   initialHtml: string;
+  signature?: string | undefined;
   onChange: (content: EditorContent) => void;
 }
 
@@ -21,7 +22,7 @@ function readContent(editor: HTMLElement): EditorContent {
   return { html: text.length === 0 ? "" : editor.innerHTML, text };
 }
 
-export function ComposeEditor({ initialHtml, onChange }: ComposeEditorProps) {
+export function ComposeEditor({ initialHtml, signature, onChange }: ComposeEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
 
   useEditorContent(editorRef, initialHtml);
@@ -33,6 +34,7 @@ export function ComposeEditor({ initialHtml, onChange }: ComposeEditorProps) {
   };
 
   const tools = useEditorCommands(editorRef, emit);
+  const trimmedSignature = signature?.trim() ?? "";
 
   return (
     <>
@@ -52,7 +54,16 @@ export function ComposeEditor({ initialHtml, onChange }: ComposeEditorProps) {
           }
         }}
       />
-      <EditorToolbar tools={tools} />
+      <EditorToolbar
+        tools={tools}
+        onInsertSignature={
+          trimmedSignature === ""
+            ? undefined
+            : () => {
+                tools.insertSignature(trimmedSignature);
+              }
+        }
+      />
     </>
   );
 }

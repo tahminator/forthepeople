@@ -901,3 +901,189 @@ func TestDraftCursorRoundTrip(t *testing.T) {
 		t.Errorf("err = %v, want invalid", err)
 	}
 }
+
+type fakeContactsRepo struct {
+	results []domain.Contact
+	err     error
+	queries []string
+	limits  []int
+}
+
+func (f *fakeContactsRepo) Search(_ context.Context, _ uuid.UUID, query string, limit int) ([]domain.Contact, error) {
+	f.queries = append(f.queries, query)
+	f.limits = append(f.limits, limit)
+
+	return f.results, f.err
+}
+
+type fakeContactProvider struct {
+	mail.MailProvider
+	contacts []domain.Contact
+	err      error
+	queries  []string
+	limits   []int
+}
+
+func (f *fakeContactProvider) Contacts(_ context.Context, _ mail.Account, query string, limit int) ([]domain.Contact, error) {
+	f.queries = append(f.queries, query)
+	f.limits = append(f.limits, limit)
+
+	return f.contacts, f.err
+}
+
+type routedOpener struct {
+	byID map[uuid.UUID]OpenMailbox
+}
+
+func (o routedOpener) Open(_ context.Context, _ domain.User, id uuid.UUID) (OpenMailbox, error) {
+	open, ok := o.byID[id]
+	if !ok {
+		return OpenMailbox{}, domain.ErrNotFound
+	}
+
+	return open, nil
+}
+
+func (o routedOpener) For(mailbox domain.Mailbox) (OpenMailbox, error) {
+	open, ok := o.byID[mailbox.ID]
+	if !ok {
+		return OpenMailbox{}, domain.ErrNotFound
+	}
+
+	return open, nil
+}
+
+func TestDraftContactsMergesAndDeduplicates(t *testing.T) {
+	user := domain.User{ID: uuid.New(), Email: "me@example.com"}
+
+	googleBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@company.com", Status: domain.MailboxStatusActive}
+	imapBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@custom.example", Status: domain.MailboxStatusActive}
+	reauthBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "stale@company.com", Status: domain.MailboxStatusNeedsReauth}
+
+	tests := []struct {
+		name      string
+		query     string
+		local     []domain.Contact
+		remote    []domain.Contact
+		remoteErr error
+		want      []domain.Contact
+	}{
+		{
+			name:  "fills missing local name and appends directory contacts",
+			query: "company",
+			local: []domain.Contact{
+				{Name: "", Email: "alice@company.com"},
+				{Name: "Bob Local", Email: "bob@company.com"},
+			},
+			remote: []domain.Contact{
+				{Name: "Alice Workspace", Email: "ALICE@company.com"},
+				{Name: "Bob Directory", Email: "bob@company.com"},
+				{Name: "Self User", Email: "me@company.com"},
+				{Name: "Carol Directory", Email: "carol@company.com"},
+			},
+			want: []domain.Contact{
+				{Name: "Alice Workspace", Email: "alice@company.com"},
+				{Name: "Bob Local", Email: "bob@company.com"},
+				{Name: "Self User", Email: "me@company.com"},
+				{Name: "Carol Directory", Email: "carol@company.com"},
+			},
+		},
+		{
+			name:  "empty query skips own mailbox email from provider",
+			query: "",
+			local: []domain.Contact{
+				{Name: "Alice", Email: "alice@company.com"},
+			},
+			remote: []domain.Contact{
+				{Name: "Self User", Email: "ME@company.com"},
+				{Name: "Carol", Email: "carol@company.com"},
+			},
+			want: []domain.Contact{
+				{Name: "Alice", Email: "alice@company.com"},
+				{Name: "Carol", Email: "carol@company.com"},
+			},
+		},
+		{
+			name:      "provider error still returns local contacts",
+			query:     "alice",
+			local:     []domain.Contact{{Name: "Alice", Email: "alice@company.com"}},
+			remoteErr: errors.New("people api down"),
+			want:      []domain.Contact{{Name: "Alice", Email: "alice@company.com"}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := &fakeContactsRepo{results: tt.local}
+			googleProvider := &fakeContactProvider{contacts: tt.remote, err: tt.remoteErr}
+			reauthProvider := &fakeContactProvider{contacts: []domain.Contact{{Name: "Stale", Email: "stale@example.com"}}}
+
+			svc := NewDraftService(DraftDependencies{
+				Contacts:  repo,
+				Mailboxes: &draftMemMailboxes{list: []domain.Mailbox{googleBox, imapBox, reauthBox}},
+				Access: routedOpener{byID: map[uuid.UUID]OpenMailbox{
+					googleBox.ID: {Mailbox: googleBox, Provider: googleProvider},
+					imapBox.ID:   {Mailbox: imapBox, Provider: &fakeMailProvider{}},
+					reauthBox.ID: {Mailbox: reauthBox, Provider: reauthProvider},
+				}},
+			})
+
+			got, err := svc.Contacts(context.Background(), user, tt.query)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !slices.Equal(got, tt.want) {
+				t.Fatalf("contacts = %+v, want %+v", got, tt.want)
+			}
+
+			if len(repo.limits) != 1 || repo.limits[0] != contactLimit {
+				t.Errorf("local limits = %v, want [%d]", repo.limits, contactLimit)
+			}
+
+			if len(googleProvider.queries) != 1 || googleProvider.queries[0] != strings.TrimSpace(tt.query) {
+				t.Errorf("provider queries = %v", googleProvider.queries)
+			}
+
+			if len(reauthProvider.queries) != 0 {
+				t.Errorf("inactive mailbox provider should not be called")
+			}
+		})
+	}
+}
+
+func TestDraftContactsCapsMergedAtLimit(t *testing.T) {
+	user := domain.User{ID: uuid.New(), Email: "me@example.com"}
+	googleBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@company.com", Status: domain.MailboxStatusActive}
+
+	local := make([]domain.Contact, 10)
+	for i := range local {
+		local[i] = domain.Contact{Name: "Local", Email: "local" + strconv.Itoa(i) + "@example.com"}
+	}
+
+	remote := make([]domain.Contact, 10)
+	for i := range remote {
+		remote[i] = domain.Contact{Name: "Remote", Email: "remote" + strconv.Itoa(i) + "@company.com"}
+	}
+
+	svc := NewDraftService(DraftDependencies{
+		Contacts:  &fakeContactsRepo{results: local},
+		Mailboxes: &draftMemMailboxes{list: []domain.Mailbox{googleBox}},
+		Access: routedOpener{byID: map[uuid.UUID]OpenMailbox{
+			googleBox.ID: {Mailbox: googleBox, Provider: &fakeContactProvider{contacts: remote}},
+		}},
+	})
+
+	got, err := svc.Contacts(context.Background(), user, "e")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != contactLimit {
+		t.Fatalf("len(contacts) = %d, want %d", len(got), contactLimit)
+	}
+
+	if got[0].Email != "local0@example.com" || got[14].Email != "remote4@company.com" {
+		t.Fatalf("unexpected order/cap: first=%+v last=%+v", got[0], got[14])
+	}
+}

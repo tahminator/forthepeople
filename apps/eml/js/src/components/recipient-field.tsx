@@ -41,12 +41,21 @@ interface SuggestionListProps {
   id: string;
   suggestions: Contact[];
   active: number;
+  searching: boolean;
   onPick: (contact: Contact) => void;
 }
 
-function SuggestionList({ id, suggestions, active, onPick }: SuggestionListProps) {
+function SuggestionList({ id, suggestions, active, searching, onPick }: SuggestionListProps) {
   return (
-    <div id={id} role="listbox" aria-label="Suggestions" className="flex flex-col">
+    <div
+      id={id}
+      role="listbox"
+      aria-label="Suggestions"
+      className="flex max-h-64 flex-col overflow-y-auto"
+    >
+      {suggestions.length === 0 && searching ? (
+        <div className="px-3 py-2 type-footnote text-muted-foreground">Searching contacts…</div>
+      ) : null}
       {suggestions.map((contact, index) => (
         <button
           key={contact.email}
@@ -59,6 +68,9 @@ function SuggestionList({ id, suggestions, active, onPick }: SuggestionListProps
             "flex min-h-11 w-full flex-col justify-center rounded-2xl px-3 py-1.5 text-left",
             index === active ? "bg-accent" : null,
           )}
+          onPointerDown={(event) => {
+            event.preventDefault();
+          }}
           onMouseDown={(event) => {
             event.preventDefault();
           }}
@@ -84,10 +96,11 @@ interface SuggestionPopoverProps {
   id: string;
   suggestions: Contact[];
   active: number;
+  searching: boolean;
   onPick: (contact: Contact) => void;
 }
 
-function SuggestionPopover({ id, suggestions, active, onPick }: SuggestionPopoverProps) {
+function SuggestionPopover({ id, suggestions, active, searching, onPick }: SuggestionPopoverProps) {
   return (
     <PopoverContent
       align="start"
@@ -102,7 +115,13 @@ function SuggestionPopover({ id, suggestions, active, onPick }: SuggestionPopove
         event.preventDefault();
       }}
     >
-      <SuggestionList id={id} suggestions={suggestions} active={active} onPick={onPick} />
+      <SuggestionList
+        id={id}
+        suggestions={suggestions}
+        active={active}
+        searching={searching}
+        onPick={onPick}
+      />
     </PopoverContent>
   );
 }
@@ -145,7 +164,7 @@ export function RecipientField({ label, recipients, onChange, action }: Recipien
             )}
             <input
               id={id}
-              type="email"
+              type="text"
               inputMode="email"
               autoComplete="off"
               autoCapitalize="none"
@@ -178,6 +197,7 @@ export function RecipientField({ label, recipients, onChange, action }: Recipien
         id={listId}
         suggestions={input.suggestions}
         active={input.active}
+        searching={input.searching}
         onPick={input.pick}
       />
     </Popover>

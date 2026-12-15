@@ -1,4 +1,11 @@
-import { BoldIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon } from "lucide-react";
+import {
+  BoldIcon,
+  ItalicIcon,
+  LinkIcon,
+  ListIcon,
+  ListOrderedIcon,
+  PenLineIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -57,7 +64,13 @@ function CommandButton({
   );
 }
 
-export function EditorToolbar({ tools }: { tools: ReturnType<typeof useEditorCommands> }) {
+export function EditorToolbar({
+  tools,
+  onInsertSignature,
+}: {
+  tools: ReturnType<typeof useEditorCommands>;
+  onInsertSignature?: (() => void) | undefined;
+}) {
   const inset = useKeyboardInset();
 
   return (
@@ -84,6 +97,11 @@ export function EditorToolbar({ tools }: { tools: ReturnType<typeof useEditorCom
             </ToolButton>
             <CommandButton command="insertUnorderedList" onRun={tools.run} />
             <CommandButton command="insertOrderedList" onRun={tools.run} />
+            {onInsertSignature === undefined ? null : (
+              <ToolButton label="Insert signature" onPress={onInsertSignature}>
+                <PenLineIcon />
+              </ToolButton>
+            )}
           </div>
         </PopoverAnchor>
         <PopoverContent side="top" align="center" className="w-72">

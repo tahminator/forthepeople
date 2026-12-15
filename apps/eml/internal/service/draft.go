@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -25,12 +26,13 @@ import (
 )
 
 const (
-	draftPageSize    = 30
-	contactLimit     = 8
-	maxContactQuery  = 100
-	syncAfterTimeout = 2 * time.Minute
-	fallbackFilename = "attachment"
-	fallbackMIMEType = "application/octet-stream"
+	draftPageSize        = 30
+	contactLimit         = 15
+	contactLookupTimeout = 2500 * time.Millisecond
+	maxContactQuery      = 100
+	syncAfterTimeout     = 2 * time.Minute
+	fallbackFilename     = "attachment"
+	fallbackMIMEType     = "application/octet-stream"
 )
 
 var sendLimit = domain.RateLimit{Scope: domain.RateLimitScopeSend, Max: 100, Window: time.Hour}
@@ -615,6 +617,11 @@ func cleanMIMEType(value string) string {
 	return mediaType
 }
 
+type mailboxContactBatch struct {
+	ownEmail string
+	contacts []domain.Contact
+}
+
 func (s *DraftService) Contacts(ctx context.Context, user domain.User, query string) ([]domain.Contact, error) {
 	query = strings.TrimSpace(query)
 
@@ -622,7 +629,135 @@ func (s *DraftService) Contacts(ctx context.Context, user domain.User, query str
 		return nil, fmt.Errorf("%w: the search is too long", domain.ErrInvalid)
 	}
 
-	return s.contacts.Search(ctx, user.ID, query, contactLimit)
+	local, err := s.contacts.Search(ctx, user.ID, query, contactLimit)
+	if err != nil {
+		return nil, err
+	}
+
+	if s.mailboxes == nil || s.access == nil {
+		return local, nil
+	}
+
+	mailboxes, err := s.mailboxes.List(ctx, user.ID)
+	if err != nil {
+		slog.WarnContext(ctx, "list mailboxes for contacts", "user_id", user.ID, "err", err)
+
+		return local, nil
+	}
+
+	remote := s.providerContacts(ctx, mailboxes, query)
+
+	return mergeContacts(local, remote, query, contactLimit), nil
+}
+
+func (s *DraftService) providerContacts(ctx context.Context, mailboxes []domain.Mailbox, query string) []mailboxContactBatch {
+	type target struct {
+		open   OpenMailbox
+		finder mail.ContactFinder
+	}
+
+	var targets []target
+
+	for _, mailbox := range mailboxes {
+		if mailbox.Status != domain.MailboxStatusActive {
+			continue
+		}
+
+		open, err := s.access.For(mailbox)
+		if err != nil {
+			slog.WarnContext(ctx, "open mailbox for contacts", "mailbox_id", mailbox.ID, "err", err)
+
+			continue
+		}
+
+		finder, ok := open.Provider.(mail.ContactFinder)
+		if !ok {
+			continue
+		}
+
+		targets = append(targets, target{open: open, finder: finder})
+	}
+
+	if len(targets) == 0 {
+		return nil
+	}
+
+	lookupCtx, cancel := context.WithTimeout(ctx, contactLookupTimeout)
+	defer cancel()
+
+	batches := make([]mailboxContactBatch, len(targets))
+
+	var wg sync.WaitGroup
+
+	for i, item := range targets {
+		wg.Add(1)
+
+		go func(idx int, tgt target) {
+			defer wg.Done()
+
+			contacts, err := tgt.finder.Contacts(lookupCtx, tgt.open.Account, query, contactLimit)
+			if err != nil {
+				slog.WarnContext(lookupCtx, "lookup provider contacts", "mailbox_id", tgt.open.Mailbox.ID, "err", err)
+
+				return
+			}
+
+			batches[idx] = mailboxContactBatch{
+				ownEmail: tgt.open.Mailbox.Email,
+				contacts: contacts,
+			}
+		}(i, item)
+	}
+
+	wg.Wait()
+
+	return batches
+}
+
+func mergeContacts(local []domain.Contact, batches []mailboxContactBatch, query string, limit int) []domain.Contact {
+	merged := make([]domain.Contact, 0, limit)
+	indexByEmail := make(map[string]int, limit)
+
+	add := func(contact domain.Contact) {
+		email := strings.TrimSpace(contact.Email)
+		name := strings.TrimSpace(contact.Name)
+		key := strings.ToLower(email)
+
+		if key == "" {
+			return
+		}
+
+		if idx, exists := indexByEmail[key]; exists {
+			if merged[idx].Name == "" && name != "" {
+				merged[idx].Name = name
+			}
+
+			return
+		}
+
+		if len(merged) >= limit {
+			return
+		}
+
+		indexByEmail[key] = len(merged)
+		merged = append(merged, domain.Contact{Name: name, Email: email})
+	}
+
+	for _, contact := range local {
+		add(contact)
+	}
+
+	for _, batch := range batches {
+		for _, contact := range batch.contacts {
+			if query == "" && strings.EqualFold(strings.TrimSpace(contact.Email), strings.TrimSpace(batch.ownEmail)) {
+				continue
+			}
+
+			add(contact)
+		}
+	}
+
+	return merged
 }
 
 func sendKind(mode domain.DraftMode) metrics.SendKind {

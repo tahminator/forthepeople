@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ClipboardEvent, KeyboardEvent } from "react";
+import type { ClipboardEvent, Dispatch, KeyboardEvent, SetStateAction } from "react";
 
 import { useContacts } from "@/lib/queries/drafts";
 import {
@@ -21,7 +21,7 @@ interface InputState {
 
 const idle: InputState = { text: "", active: -1, focused: false, dismissed: false };
 
-const maxSuggestions = 6;
+const maxSuggestions = 12;
 
 const pastedList = /[,;\n<]|\s/u;
 
@@ -43,14 +43,63 @@ function filterContacts(contacts: Contact[], taken: Set<string>): Contact[] {
     .slice(0, maxSuggestions);
 }
 
+function isPopoverOpen(state: InputState, suggestions: Contact[], searching: boolean): boolean {
+  const queryingName = searching && state.text.trim().length > 0 && !state.text.includes("@");
+
+  return state.focused && !state.dismissed && (suggestions.length > 0 || queryingName);
+}
+
+interface KeyHandlerOptions {
+  state: InputState;
+  open: boolean;
+  suggestions: Contact[];
+  recipients: Recipient[];
+  setState: Dispatch<SetStateAction<InputState>>;
+  onChange: (next: Recipient[]) => void;
+  pick: (contact: Contact) => void;
+  commit: (text: string, keepFocus: boolean) => void;
+}
+
+function handleRecipientKeyDown(
+  event: KeyboardEvent<HTMLInputElement>,
+  options: KeyHandlerOptions,
+) {
+  const { state, open, suggestions, recipients, setState, onChange, pick, commit } = options;
+  const chosen = suggestions[state.active];
+
+  if ((event.key === "ArrowDown" || event.key === "ArrowUp") && open && suggestions.length > 0) {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+
+    setState((current) => ({
+      ...current,
+      active: (current.active + step + suggestions.length) % suggestions.length,
+    }));
+  } else if (event.key === "Enter" && (chosen !== undefined || state.text.trim().length > 0)) {
+    event.preventDefault();
+
+    if (open && chosen !== undefined) {
+      pick(chosen);
+    } else {
+      commit(state.text, true);
+    }
+  } else if (event.key === "Escape" && open) {
+    event.preventDefault();
+    setState((current) => ({ ...current, dismissed: true }));
+  } else if (event.key === "Backspace" && state.text.length === 0 && recipients.length > 0) {
+    event.preventDefault();
+    onChange(recipients.slice(0, -1));
+  }
+}
+
 export function useRecipientInput(recipients: Recipient[], onChange: (next: Recipient[]) => void) {
   const [state, setState] = useState(idle);
   const contacts = useContacts(state.text, state.focused);
   const taken = new Set(recipients.map((recipient) => recipient.email.toLowerCase()));
 
   const suggestions = filterContacts(contacts.data ?? [], taken);
-
-  const open = state.focused && !state.dismissed && suggestions.length > 0;
+  const searching = contacts.isFetching;
+  const open = isPopoverOpen(state, suggestions, searching);
 
   const commit = (text: string, keepFocus: boolean) => {
     onChange(addRecipients(recipients, parseRecipients(text)));
@@ -62,49 +111,25 @@ export function useRecipientInput(recipients: Recipient[], onChange: (next: Reci
     setState((current) => ({ ...current, text: "", active: -1 }));
   };
 
-  const move = (event: KeyboardEvent, step: number) => {
-    event.preventDefault();
-    setState((current) => ({
-      ...current,
-      active: (current.active + step + suggestions.length) % suggestions.length,
-    }));
-  };
-
-  const accept = (event: KeyboardEvent, chosen: Contact | undefined) => {
-    event.preventDefault();
-
-    if (open && chosen !== undefined) {
-      pick(chosen);
-    } else {
-      commit(state.text, true);
-    }
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const chosen = suggestions[state.active];
-
-    if (event.key === "ArrowDown" && open) {
-      move(event, 1);
-    } else if (event.key === "ArrowUp" && open) {
-      move(event, -1);
-    } else if (event.key === "Enter" && (chosen !== undefined || state.text.trim().length > 0)) {
-      accept(event, chosen);
-    } else if (event.key === "Escape" && open) {
-      event.preventDefault();
-      setState((current) => ({ ...current, dismissed: true }));
-    } else if (event.key === "Backspace" && state.text.length === 0 && recipients.length > 0) {
-      event.preventDefault();
-      onChange(recipients.slice(0, -1));
-    }
-  };
-
   return {
     text: state.text,
     active: state.active,
     open,
+    searching,
     suggestions,
     pick,
-    onKeyDown,
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      handleRecipientKeyDown(event, {
+        state,
+        open,
+        suggestions,
+        recipients,
+        setState,
+        onChange,
+        pick,
+        commit,
+      });
+    },
     onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
       if (isPastedList(event)) {
         event.preventDefault();

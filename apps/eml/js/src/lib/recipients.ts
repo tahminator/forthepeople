@@ -124,7 +124,9 @@ export function parseRecipients(text: string): Recipient[] {
 }
 
 export function canCommitOnSpace(text: string): boolean {
-  return !text.includes("<") && !text.includes('"');
+  const trimmed = text.trim();
+
+  return trimmed.length > 0 && !text.includes("<") && !text.includes('"') && isValidEmail(trimmed);
 }
 
 export function isSettled(text: string): boolean {

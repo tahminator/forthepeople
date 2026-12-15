@@ -145,12 +145,24 @@ export function useRemoveDraftAttachment() {
   });
 }
 
+async function sendDraft(draftId: string) {
+  const { error } = await fetchClient.request("post", "/api/drafts/{draftId}/send", {
+    params: { path: { draftId } },
+    keepalive: true,
+  });
+
+  if (error !== undefined) {
+    throw new ProblemError(error, null);
+  }
+}
+
 export function useSendDraft() {
   const queryClient = useQueryClient();
 
-  return $api.useMutation("post", "/api/drafts/{draftId}/send", {
-    onSuccess: async (_result, variables) => {
-      queryClient.removeQueries(draftQueryOptions(variables.params.path.draftId));
+  return useMutation({
+    mutationFn: sendDraft,
+    onSuccess: async (_result, draftId) => {
+      queryClient.removeQueries(draftQueryOptions(draftId));
 
       await Promise.all([
         invalidateDraftList(queryClient),
@@ -168,7 +180,7 @@ export function useScheduleSend() {
   return (draftId: string) => {
     startPendingSend({
       draftId,
-      send: () => send.mutateAsync({ params: { path: { draftId } } }),
+      send: () => send.mutateAsync(draftId),
       openDraft: () => {
         void navigate(`/compose/${draftId}`);
       },

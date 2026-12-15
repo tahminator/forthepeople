@@ -8,12 +8,16 @@ import {
 import { Toaster as Sonner } from "sonner";
 import type { ToasterProps } from "sonner";
 
-const belowStatusBar = { top: "max(1rem, env(safe-area-inset-top))" };
+const belowStatusBar = {
+  top: "max(1rem, env(safe-area-inset-top))",
+  left: "1rem",
+  right: "1rem",
+};
 
 const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
   <Sonner
     theme={theme}
-    className="toaster group"
+    className="toaster group !inset-x-4 !z-50 !mx-auto !w-auto !max-w-sm !transform-none"
     offset={belowStatusBar}
     mobileOffset={belowStatusBar}
     icons={{
@@ -27,11 +31,11 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
       unstyled: true,
       classNames: {
         toast:
-          "flex w-full items-center gap-3 rounded-[24px] border border-border bg-popover/92 px-4 py-3 text-popover-foreground shadow-lg backdrop-blur-xl",
+          "flex !w-full items-center gap-3 rounded-[24px] border border-border bg-popover/96 px-4 py-3 text-popover-foreground shadow-lg backdrop-blur-2xl",
         title: "text-[length:calc(14*var(--type-unit))] font-medium leading-snug text-foreground",
         description: "text-[length:calc(13*var(--type-unit))] leading-snug text-muted-foreground",
         content: "flex min-w-0 flex-1 flex-col gap-0.5",
-        icon: "flex size-5 shrink-0 items-center justify-center",
+        icon: "relative flex size-5 shrink-0 items-center justify-center",
         actionButton:
           "relative inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[length:calc(13*var(--type-unit))] font-medium text-primary-foreground transition-opacity after:absolute after:-inset-1.5 active:opacity-80",
         cancelButton:

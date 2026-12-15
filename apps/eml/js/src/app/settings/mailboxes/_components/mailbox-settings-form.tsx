@@ -1,15 +1,12 @@
 import { toast } from "sonner";
 
-import { DefaultMailboxField } from "@/app/settings/mailboxes/_components/default-mailbox-field";
-import {
-  MailboxColorField,
-  readMailboxColor,
-} from "@/app/settings/mailboxes/_components/mailbox-color-picker";
-import { MailboxNameFields } from "@/app/settings/mailboxes/_components/mailbox-name-fields";
+import { readMailboxColor } from "@/app/settings/mailboxes/_components/mailbox-color-picker";
+import { MailboxSettingsFields } from "@/app/settings/mailboxes/_components/mailbox-settings-fields";
 import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { formText } from "@/lib/form-data";
+import { useSignatures } from "@/lib/hooks/use-signatures";
 import { useUpdateMailbox } from "@/lib/queries/mailboxes";
 import type { Mailbox, UpdateMailboxBody } from "@/lib/types/api";
 
@@ -24,6 +21,7 @@ function readBody(form: FormData, mailbox: Mailbox): UpdateMailboxBody {
 
 export function MailboxSettingsForm({ mailbox }: { mailbox: Mailbox }) {
   const update = useUpdateMailbox();
+  const { setSignature } = useSignatures();
 
   return (
     <form
@@ -31,22 +29,24 @@ export function MailboxSettingsForm({ mailbox }: { mailbox: Mailbox }) {
       onSubmit={(event) => {
         event.preventDefault();
 
+        const formData = new FormData(event.currentTarget);
+        const signature = formText(formData, "signature");
+
         update.mutate(
           {
             params: { path: { mailboxId: mailbox.id } },
-            body: readBody(new FormData(event.currentTarget), mailbox),
+            body: readBody(formData, mailbox),
           },
           {
             onSuccess: () => {
+              setSignature(mailbox.id, signature);
               toast.success("Mailbox saved");
             },
           },
         );
       }}
     >
-      <MailboxNameFields mailbox={mailbox} />
-      <MailboxColorField defaultValue={mailbox.color} />
-      <DefaultMailboxField isDefault={mailbox.isDefault} />
+      <MailboxSettingsFields mailbox={mailbox} />
       {update.isError ? (
         <FormError title="Couldn’t save this mailbox" error={update.error} />
       ) : null}
