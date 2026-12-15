@@ -5,6 +5,7 @@ import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
 import { HomePage } from "@/app/home.Page";
 import { LoginPage } from "@/app/login.Page";
+import { isServerPath, reachServer } from "@/lib/pwa/server-path";
 import { createQueryClient } from "@/lib/query-client";
 
 export const queryClient = createQueryClient(() => {
@@ -140,6 +141,21 @@ export const router = createMemoryRouter(
               },
             },
           ],
+        },
+        {
+          path: "*",
+          loader: async ({ request }) => {
+            const url = new URL(request.url);
+
+            if (!isServerPath(url.pathname)) {
+              return redirect("/");
+            }
+
+            await reachServer(url);
+
+            return null;
+          },
+          Component: () => null,
         },
       ],
     },
