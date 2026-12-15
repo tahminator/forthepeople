@@ -14,13 +14,15 @@ const (
 	RateLimitScopeSync        RateLimitScope = "sync"
 	RateLimitScopePushTest    RateLimitScope = "push_test"
 	RateLimitScopeMailboxTest RateLimitScope = "mailbox_test"
+	RateLimitScopeSend        RateLimitScope = "send"
 )
 
 func (s RateLimitScope) Valid() bool {
 	switch s {
 	case RateLimitScopeSync,
 		RateLimitScopePushTest,
-		RateLimitScopeMailboxTest:
+		RateLimitScopeMailboxTest,
+		RateLimitScopeSend:
 		return true
 	}
 

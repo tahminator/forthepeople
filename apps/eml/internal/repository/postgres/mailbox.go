@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -331,4 +332,46 @@ func (r *MailboxRepository) findOne(ctx context.Context, query string, args ...a
 	}
 
 	return mailbox, nil
+}
+
+const setMailboxSyncResult = `
+UPDATE mailboxes
+SET status         = $3,
+    last_error     = $4,
+    last_synced_at = COALESCE($5, last_synced_at)
+WHERE user_id = $1
+  AND id = $2;
+`
+
+func (r *MailboxRepository) SetSyncResult(ctx context.Context, userID, id uuid.UUID, result domain.SyncResult) error {
+	tag, err := r.pool.Exec(ctx, setMailboxSyncResult, userID, id, result.Status, result.LastError, result.SyncedAt)
+	if err != nil {
+		return fmt.Errorf("set mailbox sync result: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return domain.ErrNotFound
+	}
+
+	return nil
+}
+
+const listSyncableMailboxes = selectMailbox + `
+WHERE m.status <> 'needs_reauth'
+  AND u.terms_accepted_at >= $1
+ORDER BY m.user_id, m.position, m.created_at, m.id;
+`
+
+func (r *MailboxRepository) ListSyncable(ctx context.Context, termsAcceptedSince time.Time) ([]domain.Mailbox, error) {
+	rows, err := r.pool.Query(ctx, listSyncableMailboxes, termsAcceptedSince)
+	if err != nil {
+		return nil, fmt.Errorf("query syncable mailboxes: %w", err)
+	}
+
+	mailboxes, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Mailbox])
+	if err != nil {
+		return nil, fmt.Errorf("collect syncable mailboxes: %w", err)
+	}
+
+	return mailboxes, nil
 }

@@ -328,6 +328,29 @@ func TestFinishGoogleAddsEncryptedMailbox(t *testing.T) {
 	}
 }
 
+func TestFinishGoogleMapsVerifyErrors(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want error
+	}{
+		{name: "admin policy", err: mail.ErrAdminPolicy, want: ErrAdminPolicy},
+		{name: "unavailable", err: mail.ErrUnavailable, want: domain.ErrUnavailable},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			f := newMailboxFixture(t)
+			f.google.grant = validGrant("ada@company.com")
+			f.gmail.err = test.err
+
+			if _, err := f.service.FinishGoogle(t.Context(), f.user, googleCallback()); !errors.Is(err, test.want) {
+				t.Fatalf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}
+
 func TestFinishGoogleRefusals(t *testing.T) {
 	tests := []struct {
 		name    string

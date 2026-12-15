@@ -2,19 +2,30 @@ import { UNSAFE_LocationContext } from "react-router";
 
 import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
+import { useAppBadge } from "@/lib/hooks/use-app-badge";
 import { useBackgroundOutlet } from "@/lib/hooks/use-background-outlet";
 import { usePushResync } from "@/lib/hooks/use-push-resync";
+import { useUnreadCounts } from "@/lib/queries/threads";
 import { TAB_BAR_CLEARANCE } from "@/lib/tab-bar";
 import { cn } from "@/lib/utils";
 
 const LocationProvider = UNSAFE_LocationContext.Provider;
 
 function isOverlay(pathname: string): boolean {
-  return pathname === "/settings" || pathname.startsWith("/settings/");
+  return (
+    pathname === "/settings" ||
+    pathname.startsWith("/settings/") ||
+    pathname.startsWith("/threads/") ||
+    pathname.startsWith("/compose/")
+  );
 }
 
 export function AppShell() {
   usePushResync();
+
+  const unread = useUnreadCounts();
+
+  useAppBadge(unread.data?.total);
 
   const { background, overlay } = useBackgroundOutlet(isOverlay);
 

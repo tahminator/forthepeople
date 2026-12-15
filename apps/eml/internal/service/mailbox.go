@@ -29,6 +29,7 @@ var (
 
 	ErrGoogleScopes     = fmt.Errorf("%w: allow eml to read, send and draft mail to add this mailbox", domain.ErrNotAllowed)
 	ErrGoogleUnverified = fmt.Errorf("%w: google has not verified this email address", domain.ErrNotAllowed)
+	ErrAdminPolicy      = fmt.Errorf("%w: workspace admin blocks access", domain.ErrNotAllowed)
 	ErrKindMismatch     = fmt.Errorf("%w: this address is already connected another way; remove it first", domain.ErrConflict)
 )
 
@@ -163,7 +164,14 @@ func (s *MailboxService) FinishGoogle(ctx context.Context, user domain.User, cal
 	}
 
 	if _, err := s.providers.Google.Verify(ctx, mail.Account{Email: grant.Email, RefreshToken: grant.RefreshToken}); err != nil {
-		return domain.Mailbox{}, fmt.Errorf("verify gmail access: %w", err)
+		switch {
+		case errors.Is(err, mail.ErrAdminPolicy):
+			return domain.Mailbox{}, fmt.Errorf("%w: %w", ErrAdminPolicy, err)
+		case errors.Is(err, mail.ErrUnavailable):
+			return domain.Mailbox{}, fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+		default:
+			return domain.Mailbox{}, fmt.Errorf("verify gmail access: %w", err)
+		}
 	}
 
 	credentials := func(id uuid.UUID) domain.MailboxCredentials {

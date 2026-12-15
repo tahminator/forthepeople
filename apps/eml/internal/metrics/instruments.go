@@ -64,6 +64,51 @@ var (
 		[]string{"outcome"},
 		labelValues(allPushOutcomes()),
 	)
+
+	syncsTotal = newCounterVec(
+		"eml_syncs_total",
+		"Mailbox syncs, by trigger and outcome.",
+		[]string{"trigger", "outcome"},
+		labelValues(allSyncTriggers()),
+		labelValues(allSyncOutcomes()),
+	)
+
+	mailProviderRequestsTotal = newCounterVec(
+		"eml_mail_provider_requests_total",
+		"Mail provider calls, by mailbox kind, operation and outcome.",
+		[]string{"kind", "operation", "outcome"},
+		labelValues(allProviderKinds()),
+		labelValues(allProviderOperations()),
+		labelValues(allCallOutcomes()),
+	)
+
+	scheduledSyncLastRun = newGauge(
+		"eml_scheduled_sync_last_run_timestamp_seconds",
+		"Unix time the last scheduled sync run finished.",
+	)
+
+	scheduledSyncMailboxes = newGauge(
+		"eml_scheduled_sync_last_run_mailboxes",
+		"Mailboxes the last scheduled sync run covered.",
+	)
+
+	scheduledSyncFailures = newGauge(
+		"eml_scheduled_sync_last_run_failures",
+		"Mailboxes that failed in the last scheduled sync run.",
+	)
+
+	scheduledSyncDuration = newGauge(
+		"eml_scheduled_sync_last_run_duration_seconds",
+		"How long the last scheduled sync run took.",
+	)
+
+	messagesSentTotal = newCounterVec(
+		"eml_messages_sent_total",
+		"Messages sent, by kind and outcome.",
+		[]string{"kind", "outcome"},
+		labelValues(allSendKinds()),
+		labelValues(allSendOutcomes()),
+	)
 )
 
 func newRegistry() *prometheus.Registry {
@@ -99,6 +144,14 @@ func newHistogramVec(name, help string, labels []string, values ...[]string) *pr
 	registry.MustRegister(vec)
 
 	return vec
+}
+
+func newGauge(name, help string) prometheus.Gauge {
+	gauge := prometheus.NewGauge(prometheus.GaugeOpts{Name: name, Help: help})
+
+	registry.MustRegister(gauge)
+
+	return gauge
 }
 
 func newDynamicCounterVec(name, help string, labels []string) *prometheus.CounterVec {

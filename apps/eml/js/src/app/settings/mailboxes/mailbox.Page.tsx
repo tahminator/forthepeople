@@ -18,7 +18,7 @@ function MailboxDetails({ mailboxId }: { mailboxId: string }) {
   const mailbox = useMailbox(mailboxId);
 
   if (mailbox.isPending) {
-    return <DetailListSkeleton sections={[1, 1, 1, 1]} />;
+    return <DetailListSkeleton />;
   }
 
   if (mailbox.isError) {

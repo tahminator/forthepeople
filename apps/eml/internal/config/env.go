@@ -53,3 +53,14 @@ func (e *envReader) duration(key string, fallback time.Duration) time.Duration {
 
 	return value
 }
+
+func (e *envReader) integer(key string, fallback int) int {
+	raw := e.optional(key, strconv.Itoa(fallback))
+
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		e.errs = append(e.errs, fmt.Errorf("%s must be a whole number: %w", key, err))
+	}
+
+	return value
+}

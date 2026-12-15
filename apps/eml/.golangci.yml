@@ -32,6 +32,16 @@ linters:
               desc: handlers never reach a mail provider; go through MailboxService
             - pkg: github.com/tahminator/eml/internal/repository/postgres
               desc: handlers depend on repository interfaces, not the pgx implementation
+            - pkg: github.com/tahminator/eml/internal/sanitize
+              desc: handlers never sanitize mail; MessageService returns bodies that are already safe
+        bluemonday:
+          files:
+            - "**/internal/**"
+            - "!**/internal/sanitize/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/microcosm-cc/bluemonday
+              desc: only internal/sanitize builds HTML policies, so every sanitizer lives in one reviewed place
         repositories:
           files:
             - "**/internal/repository/**"

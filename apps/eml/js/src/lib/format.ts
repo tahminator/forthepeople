@@ -42,3 +42,17 @@ export function formatAge(timestamp: string, now: number): string {
 
   return `${Math.max(1, Math.floor(elapsed / minuteMs))}m`;
 }
+
+const byteUnits = ["B", "KB", "MB", "GB"];
+
+export function formatBytes(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+
+  while (value >= 1024 && unit < byteUnits.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+
+  return `${unit === 0 || value >= 10 ? Math.round(value) : value.toFixed(1)} ${byteUnits[unit]}`;
+}

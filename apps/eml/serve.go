@@ -33,6 +33,7 @@ const (
 	googleTimeout     = 30 * time.Second
 	mailTimeout       = 15 * time.Second
 	discoverTimeout   = 5 * time.Second
+	imageTimeout      = 10 * time.Second
 	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
@@ -73,6 +74,13 @@ func serve() error {
 	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
 	mailboxes := postgres.NewMailboxRepository(pool)
 	notifications := postgres.NewNotificationRepository(pool)
+	folders := postgres.NewFolderRepository(pool)
+	syncStates := postgres.NewSyncStateRepository(pool)
+	threads := postgres.NewThreadRepository(pool)
+	messages := postgres.NewMessageRepository(pool)
+	imageSenders := postgres.NewImageSenderRepository(pool)
+	drafts := postgres.NewDraftRepository(pool)
+	contacts := postgres.NewContactRepository(pool)
 	pinger := postgres.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
@@ -98,15 +106,21 @@ func serve() error {
 		addressPolicy = mail.AnyAddress
 	}
 
+	googleProvider := gmail.NewProvider(gmailOAuth)
+	imapProvider := imap.NewProvider(addressPolicy, mailTimeout)
+
+	mailAccess := service.NewMailAccess(
+		mailboxes,
+		sealer,
+		service.MailProviders{Google: googleProvider, IMAP: imapProvider},
+	)
+
 	rateLimiter := service.NewRateLimiter(rateLimits)
 	mailboxService := service.NewMailboxService(
 		mailboxes,
 		sealer,
 		gmailOAuth,
-		service.MailboxProviders{
-			Google: gmail.NewProvider(gmailOAuth),
-			IMAP:   imap.NewProvider(addressPolicy, mailTimeout),
-		},
+		service.MailboxProviders{Google: googleProvider, IMAP: imapProvider},
 		discover.New(net.DefaultResolver, discover.NewHTTPFetcher(addressPolicy, discoverTimeout)),
 		rateLimiter,
 	)
@@ -127,6 +141,42 @@ func serve() error {
 	)
 	notificationService := service.NewNotificationService(notifications, pushService)
 	userService := service.NewUserService(users, mailboxService)
+	messageService := service.NewMessageService(
+		mailboxes,
+		folders,
+		threads,
+		messages,
+		imageSenders,
+		mailAccess,
+		service.NewImageProxy(addressPolicy, imageTimeout),
+		recorder,
+	)
+	syncService := service.NewSyncService(
+		mailAccess,
+		mailboxes,
+		folders,
+		syncStates,
+		threads,
+		messages,
+		rateLimiter,
+		recorder,
+		service.SyncSettings{Cooldown: cfg.Sync.Cooldown, WindowDays: cfg.Sync.WindowDays, WindowMax: cfg.Sync.WindowMax},
+		time.Now,
+		notificationService,
+	)
+	syncScheduler := service.NewSyncScheduler(syncService, mailboxes, recorder, cfg.Sync.Cron, time.Now)
+	draftService := service.NewDraftService(service.DraftDependencies{
+		Access:    mailAccess,
+		Drafts:    drafts,
+		Contacts:  contacts,
+		Messages:  messages,
+		Threads:   threads,
+		Folders:   folders,
+		Mailboxes: mailboxes,
+		Syncer:    syncService,
+		Limiter:   rateLimiter,
+		Recorder:  recorder,
+	})
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	mux := http.NewServeMux()
@@ -141,6 +191,8 @@ func serve() error {
 		AdminUsers:     handler.NewAdminUserHandler(users, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
 		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
+		Threads:        handler.NewThreadHandler(messageService, syncService),
+		Drafts:         handler.NewDraftHandler(draftService),
 		RequireSession: server.RequireSession(api, authService),
 	}
 
@@ -156,7 +208,28 @@ func serve() error {
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
-	return runServer(ctx, logger, srv)
+	schedulerDone := runScheduler(ctx, logger, syncScheduler)
+
+	serveErr := runServer(ctx, logger, srv)
+
+	stop()
+	<-schedulerDone
+
+	return serveErr
+}
+
+func runScheduler(ctx context.Context, logger *slog.Logger, scheduler *service.SyncScheduler) <-chan struct{} {
+	done := make(chan struct{})
+
+	go func() {
+		defer close(done)
+
+		if err := scheduler.Run(ctx); err != nil {
+			logger.Error("sync scheduler stopped", "err", err)
+		}
+	}()
+
+	return done
 }
 
 func runServer(ctx context.Context, logger *slog.Logger, srv *http.Server) error {

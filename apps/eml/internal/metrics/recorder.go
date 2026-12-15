@@ -8,6 +8,10 @@ type Recorder interface {
 	QueryExecuted(method RepositoryMethod, outcome CallOutcome, elapsed time.Duration)
 	LoginAttempted(outcome LoginOutcome)
 	PushSent(outcome PushOutcome)
+	SyncFinished(trigger SyncTrigger, outcome SyncOutcome)
+	ScheduledSyncFinished(mailboxes, failures int, elapsed time.Duration)
+	MailProviderRequested(kind ProviderKind, operation ProviderOperation, outcome CallOutcome)
+	MessageSent(kind SendKind, outcome SendOutcome)
 }
 
 type Prometheus struct{}
@@ -35,6 +39,25 @@ func (Prometheus) PushSent(outcome PushOutcome) {
 	pushDeliveriesTotal.WithLabelValues(outcome.String()).Inc()
 }
 
+func (Prometheus) SyncFinished(trigger SyncTrigger, outcome SyncOutcome) {
+	syncsTotal.WithLabelValues(trigger.String(), outcome.String()).Inc()
+}
+
+func (Prometheus) ScheduledSyncFinished(mailboxes, failures int, elapsed time.Duration) {
+	scheduledSyncLastRun.SetToCurrentTime()
+	scheduledSyncMailboxes.Set(float64(mailboxes))
+	scheduledSyncFailures.Set(float64(failures))
+	scheduledSyncDuration.Set(elapsed.Seconds())
+}
+
+func (Prometheus) MailProviderRequested(kind ProviderKind, operation ProviderOperation, outcome CallOutcome) {
+	mailProviderRequestsTotal.WithLabelValues(kind.String(), operation.String(), outcome.String()).Inc()
+}
+
+func (Prometheus) MessageSent(kind SendKind, outcome SendOutcome) {
+	messagesSentTotal.WithLabelValues(kind.String(), outcome.String()).Inc()
+}
+
 type Noop struct{}
 
 func (Noop) HTTPRequestServed(RouteGroup, Method, int, time.Duration) {}
@@ -46,3 +69,11 @@ func (Noop) QueryExecuted(RepositoryMethod, CallOutcome, time.Duration) {}
 func (Noop) LoginAttempted(LoginOutcome) {}
 
 func (Noop) PushSent(PushOutcome) {}
+
+func (Noop) SyncFinished(SyncTrigger, SyncOutcome) {}
+
+func (Noop) ScheduledSyncFinished(int, int, time.Duration) {}
+
+func (Noop) MailProviderRequested(ProviderKind, ProviderOperation, CallOutcome) {}
+
+func (Noop) MessageSent(SendKind, SendOutcome) {}

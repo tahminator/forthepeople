@@ -108,6 +108,12 @@ type Mailbox struct {
 	IsDefault              bool                `db:"is_default"`
 }
 
+type SyncResult struct {
+	Status    MailboxStatus
+	LastError *string
+	SyncedAt  *time.Time
+}
+
 type ServerSettings struct {
 	Host     string
 	Port     int

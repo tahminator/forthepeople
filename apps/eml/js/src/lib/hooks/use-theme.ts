@@ -29,16 +29,21 @@ export function useThemeState() {
     };
   }, []);
 
+  const resolved: "light" | "dark" =
+    state.preference === "dark" || (state.preference === "system" && state.systemDark)
+      ? "dark"
+      : "light";
+
   useEffect(() => {
-    const isDark =
-      state.preference === "dark" || (state.preference === "system" && state.systemDark);
+    const isDark = resolved === "dark";
 
     globalThis.document.documentElement.classList.toggle("dark", isDark);
-    globalThis.document.documentElement.style.colorScheme = isDark ? "dark" : "light";
-  }, [state]);
+    globalThis.document.documentElement.style.colorScheme = resolved;
+  }, [resolved]);
 
   return {
     preference: state.preference,
+    resolved,
     setPreference: (preference: ThemePreference) => {
       globalThis.localStorage.setItem(storageKey, preference);
       setState((current) => ({ ...current, preference }));

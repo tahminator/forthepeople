@@ -5,9 +5,16 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/robfig/cron/v3"
 )
 
 type Environment string
+
+const (
+	SyncCronOff     = "off"
+	DefaultSyncCron = "*/5 * * * *"
+)
 
 const (
 	Development Environment = "development"
@@ -28,6 +35,18 @@ type Config struct {
 	SecretKey      []byte
 	Version        string
 	Push           PushConfig
+	Sync           SyncConfig
+}
+
+type SyncConfig struct {
+	Cron       string
+	Cooldown   time.Duration
+	WindowDays int
+	WindowMax  int
+}
+
+func (c SyncConfig) Scheduled() bool {
+	return c.Cron != SyncCronOff
 }
 
 type PushConfig struct {
@@ -61,6 +80,12 @@ func NewFromEnv() (Config, error) {
 			VAPIDPrivateKey: env.optional("VAPID_PRIVATE_KEY", ""),
 			VAPIDSubject:    env.optional("VAPID_SUBJECT", ""),
 		},
+		Sync: SyncConfig{
+			Cron:       env.optional("SYNC_CRON", DefaultSyncCron),
+			Cooldown:   env.duration("SYNC_COOLDOWN", 30*time.Second),
+			WindowDays: env.integer("SYNC_WINDOW_DAYS", 90),
+			WindowMax:  env.integer("SYNC_WINDOW_MAX", 2000),
+		},
 	}
 
 	env.errs = append(env.errs, cfg.validate()...)
@@ -84,6 +109,7 @@ func (c Config) validate() []error {
 	}
 
 	errs = append(errs, c.validatePush()...)
+	errs = append(errs, c.validateSync()...)
 
 	if c.AppEnv == Production && c.CookieDomain == "" {
 		errs = append(errs, errors.New("COOKIE_DOMAIN is required in production"))
@@ -91,6 +117,30 @@ func (c Config) validate() []error {
 
 	if c.AppEnv == Production && !c.CookieSecure {
 		errs = append(errs, errors.New("COOKIE_SECURE must be true in production"))
+	}
+
+	return errs
+}
+
+func (c Config) validateSync() []error {
+	var errs []error
+
+	if c.Sync.Cron != SyncCronOff {
+		if _, err := cron.ParseStandard(c.Sync.Cron); err != nil {
+			errs = append(errs, fmt.Errorf("SYNC_CRON must be a five-field cron expression or %q: %w", SyncCronOff, err))
+		}
+	}
+
+	if c.Sync.Cooldown < 0 {
+		errs = append(errs, errors.New("SYNC_COOLDOWN must not be negative"))
+	}
+
+	if c.Sync.WindowDays < 1 {
+		errs = append(errs, errors.New("SYNC_WINDOW_DAYS must be at least 1"))
+	}
+
+	if c.Sync.WindowMax < 1 {
+		errs = append(errs, errors.New("SYNC_WINDOW_MAX must be at least 1"))
 	}
 
 	return errs

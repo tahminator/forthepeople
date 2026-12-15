@@ -8,16 +8,27 @@ interface SelectFieldProps {
   label: string;
   name: string;
   defaultValue: string;
+  onValueChange?: (value: string) => void;
   children: ReactNode;
 }
 
-export function SelectField({ label, name, defaultValue, children }: SelectFieldProps) {
+export function SelectField({
+  label,
+  name,
+  defaultValue,
+  onValueChange,
+  children,
+}: SelectFieldProps) {
   const id = useId();
 
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Select name={name} defaultValue={defaultValue}>
+      <Select
+        name={name}
+        defaultValue={defaultValue}
+        {...(onValueChange === undefined ? {} : { onValueChange })}
+      >
         <SelectTrigger id={id}>
           <SelectValue />
         </SelectTrigger>

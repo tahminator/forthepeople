@@ -351,6 +351,10 @@ func googleFailureReason(ctx context.Context, err error) string {
 		reason = "unverified"
 	case errors.Is(err, service.ErrKindMismatch):
 		reason = "exists"
+	case errors.Is(err, service.ErrAdminPolicy):
+		reason = "admin_policy"
+	case errors.Is(err, domain.ErrUnavailable):
+		reason = "unavailable"
 	case errors.Is(err, domain.ErrNotFound):
 		reason = "not_found"
 	}

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 	"uuid"
 
 	"github.com/tahminator/eml/internal/domain"
@@ -16,4 +17,6 @@ type MailboxRepository interface {
 	Reconnect(ctx context.Context, userID, id uuid.UUID, credentials domain.MailboxCredentials) (domain.Mailbox, error)
 	SetDefault(ctx context.Context, userID uuid.UUID, id *uuid.UUID) error
 	Delete(ctx context.Context, userID, id uuid.UUID) error
+	SetSyncResult(ctx context.Context, userID, id uuid.UUID, result domain.SyncResult) error
+	ListSyncable(ctx context.Context, termsAcceptedSince time.Time) ([]domain.Mailbox, error)
 }

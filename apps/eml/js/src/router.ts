@@ -68,6 +68,49 @@ export const router = createMemoryRouter(
               ],
             },
             {
+              path: "/threads/:threadId",
+              lazy: async () => {
+                const { ThreadPage } = await import("@/app/threads/thread.Page");
+
+                return { Component: ThreadPage };
+              },
+            },
+            {
+              path: "/compose",
+              lazy: async () => {
+                const { ComposePage } = await import("@/app/compose/compose.Page");
+
+                return { Component: ComposePage };
+              },
+              children: [
+                { index: true, loader: () => redirect("/compose/new") },
+                {
+                  path: "new",
+                  lazy: async () => {
+                    const { NewDraftPage } = await import("@/app/compose/new.Page");
+
+                    return { Component: NewDraftPage };
+                  },
+                },
+                {
+                  path: ":draftId",
+                  lazy: async () => {
+                    const { DraftPage } = await import("@/app/compose/draft.Page");
+
+                    return { Component: DraftPage };
+                  },
+                },
+              ],
+            },
+            {
+              path: "/drafts",
+              lazy: async () => {
+                const { DraftsPage } = await import("@/app/drafts/drafts.Page");
+
+                return { Component: DraftsPage };
+              },
+            },
+            {
               path: "/terms",
               lazy: async () => {
                 const { TermsPage } = await import("@/app/terms/terms.Page");

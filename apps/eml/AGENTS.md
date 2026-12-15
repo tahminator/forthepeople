@@ -10,6 +10,7 @@ eml is a PWA email client for Google and custom-domain mailboxes: a Go backend (
   - [ci-cd.md](agents/plan/ci-cd.md): the CI/CD contract and PR slash commands, carried over from fin.
   - [mailboxes.md](agents/plan/mailboxes.md): adding Google (personal and Workspace) and custom-domain IMAP/SMTP mailboxes, credential encryption and re-auth.
   - [reading.md](agents/plan/reading.md): mail sync, the Inbox, the mailbox switcher and All inboxes, threads, safe message bodies, read, star, archive and trash.
+  - [search.md](agents/plan/search.md): the query syntax and execution for searching and filtering lists.
   - [compose.md](agents/plan/compose.md): compose, reply, reply all and forward with To, Cc and Bcc, the From picker, sending, and drafts.
   - [notifications.md](agents/plan/notifications.md): Web Push for new mail, per mailbox.
   - [mcp.md](agents/plan/mcp.md): bringing fin's MCP server back with mail read and draft tools.

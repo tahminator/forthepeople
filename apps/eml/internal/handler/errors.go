@@ -28,6 +28,8 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrUnsupported))
 	case errors.Is(err, domain.ErrInvalid):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalid))
+	case errors.Is(err, domain.ErrReauthRequired):
+		return huma.Error409Conflict("this mailbox needs to be reconnected")
 	case errors.Is(err, domain.ErrNotConfirmed):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrNotConfirmed))
 	case errors.Is(err, domain.ErrThrottled):

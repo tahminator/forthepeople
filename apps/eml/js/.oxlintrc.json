@@ -35,6 +35,9 @@
     "eml/route-private-imports": "error",
     "eml/no-effects-outside-hooks": "error",
     "eml/max-one-use-state": "error",
+    "eml/no-dangerous-html": "error",
+    "eml/safe-iframe": "error",
+    "eml/no-contenteditable-outside-editor": "error",
     "no-restricted-imports": [
       "error",
       {
@@ -87,6 +90,7 @@
         "case": "kebabCase"
       }
     ],
+    "id-length": ["error", { "min": 2, "exceptions": ["q"] }],
     "eqeqeq": "error",
     "no-console": "error",
     "no-underscore-dangle": ["error", { "allow": ["__WB_MANIFEST"] }],
@@ -161,6 +165,18 @@
       "files": ["src/app/**/*.Page.tsx"],
       "rules": {
         "unicorn/filename-case": "off"
+      }
+    },
+    {
+      "files": ["src/components/recipient-field.tsx", "src/components/compose-editor.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": ["src/lib/hooks/use-editor-commands.ts"],
+      "rules": {
+        "typescript/no-deprecated": "off"
       }
     },
     {

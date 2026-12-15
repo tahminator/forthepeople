@@ -17,6 +17,8 @@ type Handlers struct {
 	AdminUsers     *handler.AdminUserHandler
 	Deletion       *handler.AccountDeletionHandler
 	Mailboxes      *handler.MailboxHandler
+	Threads        *handler.ThreadHandler
+	Drafts         *handler.DraftHandler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
 }
@@ -41,6 +43,8 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Push.Register(authed)
 	h.Notifications.Register(authed)
 	h.Mailboxes.Register(authed)
+	h.Threads.Register(authed)
+	h.Drafts.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")
 	admin.UseMiddleware(RequireAdmin(api))

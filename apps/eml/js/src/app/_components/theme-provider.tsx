@@ -8,6 +8,7 @@ import { useThemeState } from "@/lib/hooks/use-theme";
 
 interface ThemeContextValue {
   preference: "dark" | "light" | "system";
+  resolved: "dark" | "light";
   setPreference: (preference: "dark" | "light" | "system") => void;
 }
 
@@ -19,7 +20,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
-function useTheme() {
+export function useTheme() {
   const theme = useContext(ThemeContext);
 
   if (theme === null) {

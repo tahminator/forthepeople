@@ -10,6 +10,7 @@ import (
 
 var (
 	ErrReauthRequired = errors.New("mailbox sign-in rejected")
+	ErrAdminPolicy    = errors.New("workspace admin policy blocks access")
 	ErrUnavailable    = errors.New("mail server unavailable")
 )
 

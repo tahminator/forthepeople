@@ -12,6 +12,8 @@ const reasonMessages: Partial<Record<string, string>> = {
   exists:
     "This address is already connected another way. Remove that mailbox first, then add it again.",
   not_found: "We couldn’t find that mailbox anymore. Try adding it again.",
+  unavailable:
+    "Google temporarily rejected or rate-limited the connection. Wait a moment and try again.",
 };
 
 const fallbackMessage = "Something went wrong while connecting to Google. Try again.";

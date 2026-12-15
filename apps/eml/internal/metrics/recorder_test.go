@@ -76,3 +76,41 @@ func TestQueryExecutedIncrementsMethodAndOutcome(t *testing.T) {
 
 	assertDeltas(t, target, other)
 }
+
+func TestSyncFinishedIncrementsTriggerAndOutcome(t *testing.T) {
+	target := watch(`syncs{trigger="scheduled",outcome="needs_reauth"}`, syncsTotal.WithLabelValues("scheduled", "needs_reauth"), 1)
+	other := watch(`syncs{trigger="manual",outcome="needs_reauth"}`, syncsTotal.WithLabelValues("manual", "needs_reauth"), 0)
+
+	Prometheus{}.SyncFinished(SyncTriggerScheduled, SyncNeedsReauth)
+
+	assertDeltas(t, target, other)
+}
+
+func TestMailProviderRequestedIncrementsKindOperationAndOutcome(t *testing.T) {
+	target := watch(`provider{kind="imap",operation="modify",outcome="error"}`, mailProviderRequestsTotal.WithLabelValues("imap", "modify", "error"), 1)
+	other := watch(`provider{kind="google",operation="modify",outcome="error"}`, mailProviderRequestsTotal.WithLabelValues("google", "modify", "error"), 0)
+
+	Prometheus{}.MailProviderRequested(ProviderKindIMAP, ProviderOperationModify, CallError)
+
+	assertDeltas(t, target, other)
+}
+
+func TestScheduledSyncFinishedSetsGauges(t *testing.T) {
+	Prometheus{}.ScheduledSyncFinished(7, 2, 1500*time.Millisecond)
+
+	if got := testutil.ToFloat64(scheduledSyncMailboxes); got != 7 {
+		t.Errorf("mailboxes: got %v, want 7", got)
+	}
+
+	if got := testutil.ToFloat64(scheduledSyncFailures); got != 2 {
+		t.Errorf("failures: got %v, want 2", got)
+	}
+
+	if got := testutil.ToFloat64(scheduledSyncDuration); got != 1.5 {
+		t.Errorf("duration: got %v, want 1.5", got)
+	}
+
+	if got := testutil.ToFloat64(scheduledSyncLastRun); got == 0 {
+		t.Error("last run timestamp not set")
+	}
+}

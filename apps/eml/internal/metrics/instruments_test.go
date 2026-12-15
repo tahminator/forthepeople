@@ -29,6 +29,12 @@ func snapshotSeries() map[string]seriesSnapshot {
 		httpRequestDuration,
 		loginsTotal,
 		pushDeliveriesTotal,
+		syncsTotal,
+		mailProviderRequestsTotal,
+		scheduledSyncLastRun,
+		scheduledSyncMailboxes,
+		scheduledSyncFailures,
+		scheduledSyncDuration,
 	)
 
 	families, err := r.Gather()
@@ -62,6 +68,12 @@ var expectedSeries = []struct {
 	{name: "eml_http_request_duration_seconds", collector: httpRequestDuration, count: 24},
 	{name: "eml_logins_total", collector: loginsTotal, count: 4},
 	{name: "eml_push_deliveries_total", collector: pushDeliveriesTotal, count: 3},
+	{name: "eml_syncs_total", collector: syncsTotal, count: 10},
+	{name: "eml_mail_provider_requests_total", collector: mailProviderRequestsTotal, count: 16},
+	{name: "eml_scheduled_sync_last_run_timestamp_seconds", collector: scheduledSyncLastRun, count: 1},
+	{name: "eml_scheduled_sync_last_run_mailboxes", collector: scheduledSyncMailboxes, count: 1},
+	{name: "eml_scheduled_sync_last_run_failures", collector: scheduledSyncFailures, count: 1},
+	{name: "eml_scheduled_sync_last_run_duration_seconds", collector: scheduledSyncDuration, count: 1},
 }
 
 func TestEveryLabelCombinationIsPreInitializedToZero(t *testing.T) {
