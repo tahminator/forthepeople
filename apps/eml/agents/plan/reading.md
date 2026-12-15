@@ -77,7 +77,7 @@ Threads are addressed by eml's own thread id so the frontend never handles provi
 
 ### 4.2 Thread view
 
-`/threads/:threadId` opens as a detail panel over the list with a back label from the scope. Messages stack as cards; all but the newest unread collapse to sender and snippet. Each expanded card shows From, To, Cc (collapsed to "to me and 3 others" until tapped), date, the sandboxed body frame sized to its content, attachments as rows with type icons, and actions: Reply, Reply all, Forward (from [compose.md](compose.md)), Star, Archive, Trash, Mark unread. Opening a thread marks it read.
+`/threads/:threadId` opens as a detail panel over the list with a back label from the scope. Messages stack as cards; all but the newest unread collapse to sender and snippet. Each expanded card shows From, To, Cc (collapsed to "to me and 3 others" until tapped), date, the sandboxed body frame sized to its content and scaled down to the card width when the mail is wider (wide newsletters shrink to fit instead of scrolling sideways), attachments as rows with type icons, and actions: Reply, Reply all, Forward (from [compose.md](compose.md)), Star, Archive, Trash, Mark unread. Opening a thread marks it read.
 
 ### 4.3 Tabs and toolbar
 

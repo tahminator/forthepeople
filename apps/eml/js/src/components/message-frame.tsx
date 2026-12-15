@@ -1,4 +1,4 @@
-import { useFrameHeight } from "@/lib/hooks/use-frame-height";
+import { useFrameFit } from "@/lib/hooks/use-frame-fit";
 import { useIsDark } from "@/lib/hooks/use-is-dark";
 
 const csp =
@@ -31,7 +31,7 @@ function baseStyles(dark: boolean): string {
 
   return `
     :root { color-scheme: ${dark ? "dark" : "light"}; }
-    html { overflow-x: auto; overflow-y: hidden; }
+    html { overflow: hidden; }
     body {
       margin: 0;
       padding: 0;
@@ -44,7 +44,8 @@ function baseStyles(dark: boolean): string {
     }
     a { color: ${link}; }
     img { max-width: 100%; height: auto; }
-    pre.plain { margin: 0; font: inherit; white-space: pre-wrap; word-break: break-word; }
+    pre { white-space: pre-wrap; }
+    pre.plain { margin: 0; font: inherit; word-break: break-word; }
     blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid rgba(128, 128, 128, 0.4); }
   `;
 }
@@ -63,7 +64,7 @@ interface MessageFrameProps {
 
 export function MessageFrame({ html, text, title }: MessageFrameProps) {
   const dark = useIsDark();
-  const { ref, height, onLoad } = useFrameHeight();
+  const { ref, height, onLoad } = useFrameFit();
 
   return (
     <iframe
