@@ -1,6 +1,6 @@
 import { Navigate, useParams } from "react-router";
 
-import { ThreadDetail } from "@/app/threads/_components/thread-detail";
+import { ThreadDetail, ThreadDetailToolbar } from "@/app/threads/_components/thread-detail";
 import { DetailPanel } from "@/components/detail-panel";
 import { ErrorState } from "@/components/error-state";
 import { ThreadDetailSkeleton } from "@/components/skeletons";
@@ -11,21 +11,21 @@ function ThreadView({ threadId }: { threadId: string }) {
   const backLabel = useBackLabel("Inbox");
   const thread = useThread(threadId);
 
-  if (thread.isSuccess) {
-    return <ThreadDetail thread={thread.data} backLabel={backLabel} />;
-  }
-
   return (
-    <DetailPanel backLabel={backLabel} backTo="/">
+    <DetailPanel
+      backLabel={backLabel}
+      backTo="/"
+      trailing={thread.isSuccess ? <ThreadDetailToolbar thread={thread.data} /> : null}
+    >
+      {thread.isSuccess ? <ThreadDetail thread={thread.data} /> : null}
       {thread.isError ? (
         <ErrorState
           title="Couldn’t load this conversation"
           error={thread.error}
           onRetry={thread.refetch}
         />
-      ) : (
-        <ThreadDetailSkeleton />
-      )}
+      ) : null}
+      {thread.isPending ? <ThreadDetailSkeleton /> : null}
     </DetailPanel>
   );
 }

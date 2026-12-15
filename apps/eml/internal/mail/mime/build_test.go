@@ -270,10 +270,16 @@ func headerMentions(header message.Header, needles []string) []string {
 	fields := header.Fields()
 
 	for fields.Next() {
-		text := strings.ToLower(fields.Key() + ": " + fields.Value())
+		if strings.EqualFold(fields.Key(), "Bcc") {
+			found = append(found, fields.Key())
+
+			continue
+		}
+
+		value := strings.ToLower(fields.Value())
 
 		for _, needle := range needles {
-			if strings.Contains(text, strings.ToLower(needle)) {
+			if strings.Contains(value, strings.ToLower(needle)) {
 				found = append(found, fields.Key())
 			}
 		}
@@ -285,7 +291,7 @@ func headerMentions(header message.Header, needles []string) []string {
 func TestBuildBcc(t *testing.T) {
 	message := outgoing()
 	message.Attachments = []mail.OutgoingAttachment{{Filename: "a.txt", MIMEType: "text/plain", Content: []byte("a")}}
-	needles := []string{"Bcc", "sam@hidden.example", "eve@hidden.example", "Secret Sam"}
+	needles := []string{"sam@hidden.example", "eve@hidden.example", "Secret Sam"}
 
 	t.Run("absent from every header without BccHeader", func(t *testing.T) {
 		raw, err := Build(message, Options{})
@@ -305,7 +311,7 @@ func TestBuildBcc(t *testing.T) {
 			}
 		}
 
-		for _, needle := range needles[1:] {
+		for _, needle := range needles {
 			if bytes.Contains(bytes.ToLower(raw), bytes.ToLower([]byte(needle))) {
 				t.Errorf("raw message contains %q", needle)
 			}

@@ -51,6 +51,27 @@ export function useThread(threadId: string) {
   return $api.useQuery("get", "/api/threads/{threadId}", { params: { path: { threadId } } });
 }
 
+export function usePrefetchThread() {
+  const queryClient = useQueryClient();
+
+  return (summary: { id: string; latestMessageId: string }) => {
+    void queryClient
+      .query(
+        $api.queryOptions("get", "/api/threads/{threadId}", {
+          params: { path: { threadId: summary.id } },
+        }),
+      )
+      .catch(() => null);
+    void queryClient
+      .query(
+        $api.queryOptions("get", "/api/messages/{messageId}/body", {
+          params: { path: { messageId: summary.latestMessageId }, query: { images: false } },
+        }),
+      )
+      .catch(() => null);
+  };
+}
+
 export function useMessageBody(messageId: string, images: boolean) {
   return $api.useQuery(
     "get",
