@@ -119,7 +119,7 @@ function pushServiceUnavailable(): string {
     return "Brave blocks its push service by default. Turn on “Use Google services for push messaging” in Settings › Privacy and security, restart Brave, then try again.";
   }
 
-  return "This browser couldn’t reach its push service. Check that a VPN or firewall isn’t blocking it and try again. Browsers built without Google services, such as Helium or ungoogled Chromium, can’t receive notifications.";
+  return "This browser couldn’t reach its push service. In Helium, turn on Helium services and “Allow receiving push notifications” in Settings. Otherwise check that a VPN or firewall isn’t blocking it and try again.";
 }
 
 export async function unsubscribeDevice(): Promise<string | null> {
