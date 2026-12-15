@@ -1,0 +1,31 @@
+import { CircleCheckIcon } from "lucide-react";
+import { Link } from "react-router";
+
+import { EmptyState } from "@/components/empty-state";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+
+export function MailboxAddedAlert() {
+  return (
+    <Alert className="*:[svg]:text-success">
+      <CircleCheckIcon />
+      <AlertTitle>Mailbox added</AlertTitle>
+    </Alert>
+  );
+}
+
+export function MailboxNotFound() {
+  return (
+    <EmptyState
+      title="Mailbox not found"
+      description="It may have been removed."
+      action={
+        <Button asChild variant="outline">
+          <Link to="/settings" replace>
+            Back to Settings
+          </Link>
+        </Button>
+      }
+    />
+  );
+}

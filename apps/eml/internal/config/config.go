@@ -122,6 +122,10 @@ func (c Config) validatePush() []error {
 	return errs
 }
 
+func (c Config) GoogleMailboxRedirectURL() string {
+	return c.PublicURL + "/mailboxes/google/callback"
+}
+
 func (c Config) GoogleRedirectURL() string {
 	return c.PublicURL + "/auth/google/callback"
 }

@@ -102,7 +102,7 @@ func routeGroupOf(path string) metrics.RouteGroup {
 	switch {
 	case path == "/api" || strings.HasPrefix(path, "/api/") || path == "/version":
 		return metrics.RouteGroupAPI
-	case strings.HasPrefix(path, "/auth/"):
+	case strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/mailboxes/"):
 		return metrics.RouteGroupAuth
 	case strings.HasPrefix(path, "/openapi") || path == "/swagger" || strings.HasPrefix(path, "/swagger/"):
 		return metrics.RouteGroupDocs

@@ -11,14 +11,16 @@ var ErrThrottled = errors.New("throttled")
 type RateLimitScope string
 
 const (
-	RateLimitScopeSync     RateLimitScope = "sync"
-	RateLimitScopePushTest RateLimitScope = "push_test"
+	RateLimitScopeSync        RateLimitScope = "sync"
+	RateLimitScopePushTest    RateLimitScope = "push_test"
+	RateLimitScopeMailboxTest RateLimitScope = "mailbox_test"
 )
 
 func (s RateLimitScope) Valid() bool {
 	switch s {
 	case RateLimitScopeSync,
-		RateLimitScopePushTest:
+		RateLimitScopePushTest,
+		RateLimitScopeMailboxTest:
 		return true
 	}
 

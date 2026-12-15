@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"uuid"
 
@@ -12,12 +13,17 @@ import (
 
 const AccountDeletionPhrase = "I want to delete my account"
 
-type UserService struct {
-	users repository.UserRepository
+type MailboxRevoker interface {
+	RevokeAll(ctx context.Context, userID uuid.UUID) error
 }
 
-func NewUserService(users repository.UserRepository) *UserService {
-	return &UserService{users: users}
+type UserService struct {
+	users     repository.UserRepository
+	mailboxes MailboxRevoker
+}
+
+func NewUserService(users repository.UserRepository, mailboxes MailboxRevoker) *UserService {
+	return &UserService{users: users, mailboxes: mailboxes}
 }
 
 func (s *UserService) Create(ctx context.Context, email string, isAdmin bool) (domain.User, error) {
@@ -52,7 +58,7 @@ func (s *UserService) Delete(ctx context.Context, actor domain.User, id uuid.UUI
 		return err
 	}
 
-	return s.users.Delete(ctx, id)
+	return s.delete(ctx, id)
 }
 
 func (s *UserService) DeleteAccount(ctx context.Context, user domain.User, confirmation string) error {
@@ -71,7 +77,15 @@ func (s *UserService) DeleteAccount(ctx context.Context, user domain.User, confi
 		}
 	}
 
-	return s.users.Delete(ctx, user.ID)
+	return s.delete(ctx, user.ID)
+}
+
+func (s *UserService) delete(ctx context.Context, id uuid.UUID) error {
+	if err := s.mailboxes.RevokeAll(ctx, id); err != nil {
+		slog.WarnContext(ctx, "revoke mailboxes before deleting user", "user", id, "err", err)
+	}
+
+	return s.users.Delete(ctx, id)
 }
 
 func (s *UserService) AcceptTerms(ctx context.Context, actor domain.User) (domain.User, error) {

@@ -1,0 +1,19 @@
+package repository
+
+import (
+	"context"
+	"uuid"
+
+	"github.com/tahminator/eml/internal/domain"
+)
+
+type MailboxRepository interface {
+	List(ctx context.Context, userID uuid.UUID) ([]domain.Mailbox, error)
+	Find(ctx context.Context, userID, id uuid.UUID) (domain.Mailbox, error)
+	FindByEmail(ctx context.Context, userID uuid.UUID, email string) (domain.Mailbox, error)
+	Create(ctx context.Context, userID uuid.UUID, mailbox domain.NewMailbox, limit int) (domain.Mailbox, error)
+	Update(ctx context.Context, userID, id uuid.UUID, update domain.MailboxUpdate) (domain.Mailbox, error)
+	Reconnect(ctx context.Context, userID, id uuid.UUID, credentials domain.MailboxCredentials) (domain.Mailbox, error)
+	SetDefault(ctx context.Context, userID uuid.UUID, id *uuid.UUID) error
+	Delete(ctx context.Context, userID, id uuid.UUID) error
+}

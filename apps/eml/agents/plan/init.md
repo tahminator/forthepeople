@@ -44,7 +44,7 @@ Before CD can run, the prerequisites in [ci-cd.md](ci-cd.md) §12.8 must exist f
 | Auth, sessions, allow-list, admin       | `AuthService`, `AuthHandler`, session cookie (`eml_session`), OAuth state cookie (`eml_oauth`), `RequireSession`, `RequireAdmin`, the Admin page API. Users no longer carry Plaid, Alpaca or connection counts |
 | Terms                                   | `TermsUpdatedAt`, `PUT /api/me/terms`, `RequireTerms`. The text was rewritten for mail                                                                                                              |
 | Account deletion                        | `DELETE /api/me` with the confirmation phrase and the last-admin rule. It now answers `204` with no body, since there are no Plaid items to report                                                   |
-| `internal/encryption`                   | AES-256-GCM `Cipher` with bound additional data. Unused until [mailboxes.md](mailboxes.md) stores refresh tokens and passwords                                                                     |
+| `internal/encryption`                   | AES-256-GCM `Cipher` with bound additional data. [mailboxes.md](mailboxes.md) uses it for refresh tokens and passwords                                                                              |
 | `internal/push`, push service and API   | Web Push with VAPID, device subscriptions, the test notification (now titled eml, opening `/settings`)                                                                                             |
 | Rate limits                             | `rate_limits` table, `RateLimiter`, `ThrottledError`. Scopes kept: `sync`, `push_test`. The OAuth and MCP scopes left with MCP                                                                      |
 | `internal/metrics`                      | `Recorder`, HTTP, route, DB query, login and push metrics, the DB snapshot collector (users, sessions, push devices). Every series is prefixed `eml_`. Provider, sync, OAuth, MCP and budget series were removed |
@@ -111,12 +111,14 @@ All of fin's plans were removed. None of them describe eml.
 
 Each milestone ships as a DB-only PR (when it has migrations) followed by an app PR, as AGENTS.md requires.
 
+M1 and the mailbox-adding part of M3 shipped together, at the requester's ask: one app PR adds Google and custom-domain mailboxes. Reading custom-domain mail through the same screens stays with M2 and the rest of M3.
+
 | #   | Milestone                     | Done when                                                                                                          |
 | --- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | M0  | Bootstrap (this PR)           | eml builds, lints, tests and deploys with sign-in, terms, settings, admin, push and account deletion               |
-| M1  | Google mailboxes              | A user adds and removes a Gmail or Workspace mailbox; tokens are encrypted; re-auth is detected                    |
+| M1  | Google mailboxes              | A user adds and removes a Gmail or Workspace mailbox; tokens are encrypted; re-auth is detected. Shipped with M3's adding |
 | M2  | Reading                       | Inbox, mailbox switcher and All inboxes, thread view, read, star, archive, trash, manual and scheduled sync        |
-| M3  | Custom domains                | IMAP and SMTP mailboxes with discovery, tested before saving, reading through the same screens                     |
+| M3  | Custom domains                | IMAP and SMTP mailboxes with discovery, tested before saving (shipped with M1), reading through the same screens   |
 | M4  | Sending                       | Compose, reply, reply all, forward, To, Cc, Bcc, From picker, sent mail appears in Sent                            |
 | M5  | Drafts                        | Autosaved drafts in eml and in the provider's Drafts, a Drafts tab, resume and discard                              |
 | M6  | Push                          | New-mail notifications per mailbox                                                                                 |

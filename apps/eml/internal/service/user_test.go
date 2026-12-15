@@ -79,7 +79,7 @@ func TestUpdateAllowedUser(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			users := &allowList{users: map[uuid.UUID]domain.User{admin.ID: admin, signedIn.ID: signedIn, invited.ID: invited}}
 
-			_, err := NewUserService(users).Update(t.Context(), admin, tt.id, domain.UserUpdate{Email: tt.email, IsAdmin: tt.isAdmin})
+			_, err := NewUserService(users, &revoker{}).Update(t.Context(), admin, tt.id, domain.UserUpdate{Email: tt.email, IsAdmin: tt.isAdmin})
 
 			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
@@ -120,7 +120,7 @@ func TestDeleteAllowedUser(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			users := &allowList{users: map[uuid.UUID]domain.User{admin.ID: admin, other.ID: other}}
 
-			err := NewUserService(users).Delete(t.Context(), admin, tt.id)
+			err := NewUserService(users, &revoker{}).Delete(t.Context(), admin, tt.id)
 
 			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
@@ -161,15 +161,17 @@ func TestDeleteAccount(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			users := &allowList{users: map[uuid.UUID]domain.User{admin.ID: admin, member.ID: member}, admins: tt.admins}
 
-			err := NewUserService(users).DeleteAccount(t.Context(), tt.user, tt.confirmation)
+			mailboxes := &revoker{}
+
+			err := NewUserService(users, mailboxes).DeleteAccount(t.Context(), tt.user, tt.confirmation)
 
 			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
 			}
 
 			if tt.wantErr != nil {
-				if len(users.deleted) != 0 {
-					t.Fatalf("deleted %v after error", users.deleted)
+				if len(users.deleted) != 0 || len(mailboxes.revoked) != 0 {
+					t.Fatalf("deleted %v and revoked %v after error", users.deleted, mailboxes.revoked)
 				}
 
 				return
@@ -178,6 +180,20 @@ func TestDeleteAccount(t *testing.T) {
 			if len(users.deleted) != 1 || users.deleted[0] != tt.user.ID {
 				t.Fatalf("deleted %v, want %v", users.deleted, tt.user.ID)
 			}
+
+			if len(mailboxes.revoked) != 1 || mailboxes.revoked[0] != tt.user.ID {
+				t.Fatalf("revoked %v, want %v", mailboxes.revoked, tt.user.ID)
+			}
 		})
 	}
+}
+
+type revoker struct {
+	revoked []uuid.UUID
+}
+
+func (r *revoker) RevokeAll(_ context.Context, userID uuid.UUID) error {
+	r.revoked = append(r.revoked, userID)
+
+	return nil
 }

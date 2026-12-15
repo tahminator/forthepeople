@@ -9,3 +9,19 @@ export type AllowedUser = Schemas["AllowedUser"];
 export type AllowedUserBody = Schemas["AllowedUserBody"];
 
 export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];
+
+export type Mailbox = Schemas["Mailbox"];
+
+export type MailboxList = Schemas["MailboxList"];
+
+export type MailboxColor = Mailbox["color"];
+
+export type MailboxDiscovery = Schemas["MailboxDiscovery"];
+
+export type ServerSettings = Schemas["ServerSettings"];
+
+export type ServerSecurity = ServerSettings["security"];
+
+export type AddImapMailboxBody = Schemas["AddIMAPMailboxBody"];
+
+export type UpdateMailboxBody = Schemas["UpdateMailboxBody"];

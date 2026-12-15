@@ -4,7 +4,7 @@ eml is a PWA email client for Google and custom-domain mailboxes: a Go backend (
 
 ## Read first
 
-- [STYLEGUIDE.md](STYLEGUIDE.md): engineering conventions and hard rules (no comments, natural blank lines, layering, lint, tests). Follow it for every change.
+- [STYLEGUIDE.md](STYLEGUIDE.md): engineering conventions and hard rules (no comments, natural blank lines, layering, secret handling, lint, tests). Follow it for every change.
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
   - [init.md](agents/plan/init.md): the base application, what was kept and changed from fin, what is new, milestones and manual verification.
   - [ci-cd.md](agents/plan/ci-cd.md): the CI/CD contract and PR slash commands, carried over from fin.

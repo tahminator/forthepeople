@@ -70,3 +70,9 @@ type fakePinger struct {
 func (f fakePinger) Ping(context.Context) error {
 	return f.err
 }
+
+type noRevoker struct{}
+
+func (noRevoker) RevokeAll(context.Context, uuid.UUID) error {
+	return nil
+}

@@ -1,4 +1,4 @@
-import { createMemoryRouter, createPath } from "react-router";
+import { createMemoryRouter, createPath, redirect } from "react-router";
 import type { Location } from "react-router";
 
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
@@ -43,6 +43,26 @@ export const router = createMemoryRouter(
                     const { AdminPage } = await import("@/app/settings/admin/admin.Page");
 
                     return { Component: AdminPage };
+                  },
+                },
+                {
+                  path: "mailboxes",
+                  loader: () => redirect("/settings"),
+                },
+                {
+                  path: "mailboxes/new",
+                  lazy: async () => {
+                    const { AddMailboxPage } = await import("@/app/settings/mailboxes/new.Page");
+
+                    return { Component: AddMailboxPage };
+                  },
+                },
+                {
+                  path: "mailboxes/:mailboxId",
+                  lazy: async () => {
+                    const { MailboxPage } = await import("@/app/settings/mailboxes/mailbox.Page");
+
+                    return { Component: MailboxPage };
                   },
                 },
               ],

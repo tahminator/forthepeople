@@ -30,7 +30,7 @@ func newDeletionAPI(t *testing.T, users *deletableUsers) (humatest.TestAPI, uuid
 
 	user := newUser()
 	deletion := handler.NewAccountDeletionHandler(
-		service.NewUserService(users),
+		service.NewUserService(users, noRevoker{}),
 		handler.CookieConfig{Domain: "eml.example.com", Secure: true},
 	)
 

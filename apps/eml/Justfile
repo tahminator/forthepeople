@@ -82,10 +82,11 @@ dev *flags:
 [doc("Lint everything")]
 lint: lint-go lint-js
 
-[doc("Lint Go with golangci-lint and the no-comments check")]
+[doc("Lint Go with golangci-lint, the no-comments check and the secret handling check")]
 lint-go:
     golangci-lint run ./...
     go run ./tools/nocomments .
+    go run ./tools/secretguard .
 
 [doc("Typecheck, oxlint and oxfmt --check the frontend")]
 lint-js: gen

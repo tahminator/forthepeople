@@ -26,6 +26,8 @@ func problem(ctx context.Context, err error) error {
 		return huma.Error409Conflict(detailOf(err, domain.ErrConflict))
 	case errors.Is(err, domain.ErrUnsupported):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrUnsupported))
+	case errors.Is(err, domain.ErrInvalid):
+		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrInvalid))
 	case errors.Is(err, domain.ErrNotConfirmed):
 		return huma.Error422UnprocessableEntity(detailOf(err, domain.ErrNotConfirmed))
 	case errors.Is(err, domain.ErrThrottled):

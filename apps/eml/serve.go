@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -14,8 +15,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/eml/internal/config"
+	"github.com/tahminator/eml/internal/encryption"
 	"github.com/tahminator/eml/internal/handler"
 	"github.com/tahminator/eml/internal/identity"
+	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/eml/internal/mail/discover"
+	"github.com/tahminator/eml/internal/mail/gmail"
+	"github.com/tahminator/eml/internal/mail/imap"
 	"github.com/tahminator/eml/internal/metrics"
 	"github.com/tahminator/eml/internal/push"
 	"github.com/tahminator/eml/internal/repository/postgres"
@@ -25,6 +31,8 @@ import (
 
 const (
 	googleTimeout     = 30 * time.Second
+	mailTimeout       = 15 * time.Second
+	discoverTimeout   = 5 * time.Second
 	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
@@ -63,6 +71,7 @@ func serve() error {
 	metricsRepo := postgres.NewMetricsRepository(pool)
 	rateLimits := postgres.NewRateLimitRepository(pool)
 	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
+	mailboxes := postgres.NewMailboxRepository(pool)
 	pinger := postgres.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
@@ -72,7 +81,34 @@ func serve() error {
 		return err
 	}
 
+	gmailOAuth, err := gmail.NewOAuth(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleMailboxRedirectURL())
+	if err != nil {
+		return err
+	}
+
+	sealer, err := encryption.New(cfg.SecretKey)
+	if err != nil {
+		return err
+	}
+
+	addressPolicy := mail.PublicAddressesOnly
+
+	if cfg.AppEnv == config.Development {
+		addressPolicy = mail.AnyAddress
+	}
+
 	rateLimiter := service.NewRateLimiter(rateLimits)
+	mailboxService := service.NewMailboxService(
+		mailboxes,
+		sealer,
+		gmailOAuth,
+		service.MailboxProviders{
+			Google: gmail.NewProvider(gmailOAuth),
+			IMAP:   imap.NewProvider(addressPolicy, mailTimeout),
+		},
+		discover.New(net.DefaultResolver, discover.NewHTTPFetcher(addressPolicy, discoverTimeout)),
+		rateLimiter,
+	)
 	authService := service.NewAuthService(users, sessions, google, recorder, cfg.SessionTTL)
 
 	var pushSender service.PushSender = push.Disabled{}
@@ -88,7 +124,7 @@ func serve() error {
 		rateLimiter,
 		recorder,
 	)
-	userService := service.NewUserService(users)
+	userService := service.NewUserService(users, mailboxService)
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	mux := http.NewServeMux()
@@ -101,6 +137,7 @@ func serve() error {
 		Terms:          handler.NewTermsHandler(userService),
 		AdminUsers:     handler.NewAdminUserHandler(users, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
+		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
 		RequireSession: server.RequireSession(api, authService),
 	}
 

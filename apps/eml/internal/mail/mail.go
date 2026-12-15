@@ -1,0 +1,47 @@
+package mail
+
+import (
+	"context"
+	"errors"
+
+	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/eml/internal/secret"
+)
+
+var (
+	ErrReauthRequired = errors.New("mailbox sign-in rejected")
+	ErrUnavailable    = errors.New("mail server unavailable")
+)
+
+type Account struct {
+	Email        string
+	RefreshToken secret.String
+	Username     string
+	Password     secret.String
+	IMAP         domain.ServerSettings
+	SMTP         domain.ServerSettings
+}
+
+type Identity struct {
+	Email string
+}
+
+type Provider interface {
+	Verify(ctx context.Context, account Account) (Identity, error)
+}
+
+type GoogleGrant struct {
+	Subject       string
+	Email         string
+	EmailVerified bool
+	HostedDomain  *string
+	RefreshToken  secret.String
+	Scopes        []string
+}
+
+type GoogleAuthorizer interface {
+	AuthCodeURL(state, nonce, verifier, loginHint string) string
+	Exchange(ctx context.Context, code, verifier, nonce string) (GoogleGrant, error)
+	Revoke(ctx context.Context, refreshToken secret.String) error
+	RequiredScopes() []string
+}

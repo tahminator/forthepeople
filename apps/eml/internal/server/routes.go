@@ -15,6 +15,7 @@ type Handlers struct {
 	Terms          *handler.TermsHandler
 	AdminUsers     *handler.AdminUserHandler
 	Deletion       *handler.AccountDeletionHandler
+	Mailboxes      *handler.MailboxHandler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
 }
@@ -22,6 +23,8 @@ type Handlers struct {
 func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/login", h.Auth.Login)
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
+	mux.HandleFunc("GET /mailboxes/google/start", h.Mailboxes.GoogleStart)
+	mux.HandleFunc("GET /mailboxes/google/callback", h.Mailboxes.GoogleCallback)
 
 	h.Version.Register(api)
 
@@ -34,6 +37,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	authed := huma.NewGroup(session)
 	authed.UseMiddleware(RequireTerms(api))
 	h.Push.Register(authed)
+	h.Mailboxes.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")
 	admin.UseMiddleware(RequireAdmin(api))
