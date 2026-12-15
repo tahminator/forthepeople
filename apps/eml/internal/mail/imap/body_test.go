@@ -134,3 +134,39 @@ func TestSyncListsAttachments(t *testing.T) {
 		t.Fatalf("snippet %q", sink.messages[0].Snippet)
 	}
 }
+
+func TestBodyCalendarICS(t *testing.T) {
+	const ics = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nSUMMARY:Weekly Sync\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+
+	raw := "Message-ID: <cal@example.org>\r\n" +
+		"From: Alice <alice@example.org>\r\n" +
+		"Subject: Invitation: Weekly Sync\r\n" +
+		"MIME-Version: 1.0\r\n" +
+		"Content-Type: multipart/mixed; boundary=calmix\r\n\r\n" +
+		"--calmix\r\n" +
+		"Content-Type: text/plain; charset=utf-8\r\n\r\n" +
+		"You are invited.\r\n" +
+		"--calmix\r\n" +
+		"Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n" +
+		"Content-Disposition: attachment; filename=\"invite.ics\"\r\n\r\n" +
+		ics +
+		"--calmix--\r\n"
+
+	h := newHarness(t)
+	h.add(t, "INBOX", raw, base)
+
+	ref := mail.MessageRef{ExternalID: "cal@example.org", Folders: []mail.FolderMembership{membership("INBOX", 1)}}
+
+	body, err := h.provider.Body(context.Background(), h.account, ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if body.CalendarICS == nil || strings.TrimSpace(*body.CalendarICS) != strings.TrimSpace(ics) {
+		t.Fatalf("calendarICS = %v", body.CalendarICS)
+	}
+
+	if len(body.Attachments) != 1 || body.Attachments[0].Filename != "invite.ics" || body.Attachments[0].SizeBytes != int64(len(ics)-2) {
+		t.Fatalf("attachments = %+v", body.Attachments)
+	}
+}

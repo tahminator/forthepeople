@@ -5,7 +5,6 @@ import { ThreadToolbar } from "@/app/threads/_components/thread-toolbar";
 import { useThreadActions } from "@/app/threads/_hooks/use-thread-actions";
 import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
 import { useOnceWhen } from "@/lib/hooks/use-once-when";
-import { useMailboxes } from "@/lib/queries/mailboxes";
 import type { Thread } from "@/lib/types/api";
 
 export function ThreadDetailToolbar({ thread }: { thread: Thread }) {
@@ -26,10 +25,8 @@ export function ThreadDetailToolbar({ thread }: { thread: Thread }) {
 }
 
 export function ThreadDetail({ thread }: { thread: Thread }) {
-  const mailboxes = useMailboxes();
   const actions = useThreadActions(thread);
   const [confirmingTrash, setConfirmingTrash] = useState(false);
-  const mine = new Set(mailboxes.data?.items.map((mailbox) => mailbox.email.toLowerCase()));
 
   return (
     <>
@@ -42,7 +39,6 @@ export function ThreadDetail({ thread }: { thread: Thread }) {
           thread={thread}
           message={message}
           latest={index === thread.messages.length - 1}
-          mine={mine}
           onStar={actions.toggleStar}
           onArchive={actions.archive}
           onTrash={() => {

@@ -242,6 +242,10 @@ func (s *MessageService) Body(ctx context.Context, user domain.User, messageID u
 		body.HasRemoteImages = result.HasRemoteImages()
 	}
 
+	if remote.CalendarICS != nil {
+		body.CalendarEvent = ParseCalendarEvent(*remote.CalendarICS)
+	}
+
 	return body, nil
 }
 

@@ -221,12 +221,32 @@ func TestApproveRequiresReadAndOnlyRequestedScopes(t *testing.T) {
 
 	for name, scopes := range map[string][]domain.Scope{
 		"without read":       {domain.ScopeDraft},
+		"send without read":  {domain.ScopeSend},
 		"wider than request": {domain.ScopeRead, domain.ScopeDraft},
+		"wider send request": {domain.ScopeRead, domain.ScopeSend},
 	} {
 		_, err := f.service.Approve(t.Context(), f.user.ID, f.authorize(t, "eml:read"), scopes)
 		if !errors.Is(err, domain.ErrConflict) {
 			t.Errorf("%s: err = %v, want ErrConflict", name, err)
 		}
+	}
+}
+
+func TestApproveIndependentSendScope(t *testing.T) {
+	f := newOAuthFixture(t)
+	tokens := f.exchangeCode(t, f.approve(t, f.authorize(t, "eml:read eml:draft eml:send"), domain.ScopeRead, domain.ScopeSend))
+
+	if tokens.Scope != "eml:read eml:send" {
+		t.Fatalf("scope = %q, want eml:read eml:send", tokens.Scope)
+	}
+
+	grant, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken)
+	if err != nil {
+		t.Fatalf("VerifyAccessToken: %v", err)
+	}
+
+	if !grant.Has(domain.ScopeRead) || grant.Has(domain.ScopeDraft) || !grant.Has(domain.ScopeSend) {
+		t.Errorf("grant = %+v", grant)
 	}
 }
 

@@ -20,6 +20,32 @@ function returnToApp(redirectTo: string) {
   globalThis.location.assign(redirectTo);
 }
 
+function initialAllowed(requested: OAuthScope[]): OptionalScope[] {
+  return requested.filter(
+    (scope): scope is OptionalScope => scope !== "eml:read" && scope !== "eml:send",
+  );
+}
+
+function toggleScope(allowed: OptionalScope[], scope: OptionalScope, allow: boolean) {
+  const others = allowed.filter((item) => item !== scope);
+
+  return allow ? [...others, scope] : others;
+}
+
+function limitsText(allowed: OptionalScope[]): string {
+  const drafts = allowed.includes("eml:draft");
+
+  if (allowed.includes("eml:send")) {
+    return drafts
+      ? "It can create drafts and send email as you, but it can never delete or move mail."
+      : "It can send email as you, but it can never delete or move mail.";
+  }
+
+  return drafts
+    ? "It can leave drafts for you to review, but it can never send or delete mail."
+    : "It can only read. It cannot send, delete or change any mail.";
+}
+
 function showFailure(title: string) {
   return (error: unknown) => {
     toast.error(title, { description: errorMessage(error) });
@@ -27,16 +53,12 @@ function showFailure(title: string) {
 }
 
 export function ConsentView({ request, authorization }: ConsentViewProps) {
-  const [allowed, setAllowed] = useState<OptionalScope[]>(() =>
-    authorization.scopes.filter((scope): scope is OptionalScope => scope !== "eml:read"),
-  );
+  const [allowed, setAllowed] = useState(() => initialAllowed(authorization.scopes));
   const approve = useApproveAuthorization();
   const deny = useDenyAuthorization();
   const busy = approve.isPending || deny.isPending || approve.isSuccess || deny.isSuccess;
   const path = { requestId: request };
-  const limits = allowed.includes("eml:draft")
-    ? "It can leave drafts for you to review, but it can never send or delete mail."
-    : "It can only read. It cannot send, delete or change any mail.";
+  const limits = limitsText(allowed);
 
   const onApprove = () => {
     const scopes: OAuthScope[] = ["eml:read", ...allowed];
@@ -73,7 +95,7 @@ export function ConsentView({ request, authorization }: ConsentViewProps) {
         requested={authorization.scopes}
         allowed={allowed}
         onAllowedChange={(scope, allow) => {
-          setAllowed(allow ? [scope] : []);
+          setAllowed((current) => toggleScope(current, scope, allow));
         }}
       />
 

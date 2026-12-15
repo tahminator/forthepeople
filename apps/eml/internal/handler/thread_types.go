@@ -186,12 +186,89 @@ type MessageBodyInput struct {
 	Images bool `query:"images" doc:"Rewrite remote images through the image proxy so they load"`
 }
 
+type CalendarAttendee struct {
+	Name     string `json:"name" doc:"Display name, empty when the invite had none"`
+	Email    string `json:"email"`
+	Status   string `json:"status" enum:"accepted,declined,tentative,needs-action"`
+	Optional bool   `json:"optional"`
+}
+
+func newCalendarAttendee(attendee domain.CalendarAttendee) CalendarAttendee {
+	return CalendarAttendee{
+		Name:     attendee.Name,
+		Email:    attendee.Email,
+		Status:   string(attendee.Status),
+		Optional: attendee.Optional,
+	}
+}
+
+type CalendarEvent struct {
+	UID           string             `json:"uid"`
+	Method        string             `json:"method" doc:"iTIP method of the invite, such as REQUEST or CANCEL; empty when missing"`
+	Status        string             `json:"status" doc:"Event status, such as CONFIRMED or CANCELLED; empty when missing"`
+	Summary       string             `json:"summary"`
+	Description   string             `json:"description" doc:"Untrusted plain text"`
+	Location      string             `json:"location" doc:"Untrusted plain text"`
+	ConferenceURL string             `json:"conferenceUrl" doc:"Validated http or https meeting link, empty when there is none"`
+	Start         time.Time          `json:"start" doc:"For all-day events, midnight UTC of the first day"`
+	End           time.Time          `json:"end" doc:"Exclusive; for all-day events, midnight UTC of the day after the last"`
+	AllDay        bool               `json:"allDay"`
+	Timezone      string             `json:"timezone" doc:"IANA zone the event was scheduled in, UTC for UTC times, empty when floating or all-day"`
+	IsRecurring   bool               `json:"isRecurring"`
+	Recurrence    string             `json:"recurrence" doc:"Human-readable repeat rule, empty when the event does not repeat"`
+	Organizer     *Address           `json:"organizer,omitempty" doc:"Omitted when the invite names no organizer"`
+	Attendees     []CalendarAttendee `json:"attendees" nullable:"false"`
+}
+
+func newCalendarEvent(event *domain.CalendarEvent) *CalendarEvent {
+	if event == nil {
+		return nil
+	}
+
+	var organizer *Address
+
+	if event.Organizer != nil {
+		address := newAddress(*event.Organizer)
+		organizer = &address
+	}
+
+	return &CalendarEvent{
+		UID:           event.UID,
+		Method:        event.Method,
+		Status:        event.Status,
+		Summary:       event.Summary,
+		Description:   event.Description,
+		Location:      event.Location,
+		ConferenceURL: event.ConferenceURL,
+		Start:         event.Start,
+		End:           event.End,
+		AllDay:        event.AllDay,
+		Timezone:      event.Timezone,
+		IsRecurring:   event.IsRecurring,
+		Recurrence:    event.Recurrence,
+		Organizer:     organizer,
+		Attendees:     mapItems(event.Attendees, newCalendarAttendee),
+	}
+}
+
 type MessageBody struct {
-	HTML            *string      `json:"html" doc:"Sanitized HTML for the sandboxed frame, null for plain-text mail"`
-	Text            *string      `json:"text"`
-	HasRemoteImages bool         `json:"hasRemoteImages" doc:"The HTML references remote images that are blocked"`
-	ImagesAllowed   bool         `json:"imagesAllowed" doc:"Remote images were loaded, by request or because the sender is trusted"`
-	Attachments     []Attachment `json:"attachments" nullable:"false"`
+	HTML            *string        `json:"html" doc:"Sanitized HTML for the sandboxed frame, null for plain-text mail"`
+	Text            *string        `json:"text"`
+	HasRemoteImages bool           `json:"hasRemoteImages" doc:"The HTML references remote images that are blocked"`
+	ImagesAllowed   bool           `json:"imagesAllowed" doc:"Remote images were loaded, by request or because the sender is trusted"`
+	Attachments     []Attachment   `json:"attachments" nullable:"false"`
+	CalendarEvent   *CalendarEvent `json:"calendarEvent,omitempty" doc:"The calendar invite carried by the message, omitted when there is none"`
+}
+
+func newMessageBody(body domain.MessageBody) MessageBody {
+	return MessageBody{
+		HTML:            body.HTML,
+		Text:            body.Text,
+		HasRemoteImages: body.HasRemoteImages,
+		ImagesAllowed:   body.ImagesAllowed,
+		Attachments:     mapItems(body.Attachments, newAttachment),
+		CalendarEvent:   newCalendarEvent(body.CalendarEvent),
+	}
 }
 
 type MessageBodyOutput struct {

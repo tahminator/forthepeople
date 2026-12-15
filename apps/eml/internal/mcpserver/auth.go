@@ -22,8 +22,19 @@ func grantFrom(ctx context.Context) (domain.AccessGrant, bool) {
 	return grant, ok
 }
 
+func allScopeNames() string {
+	scopes := domain.AllScopes()
+	names := make([]string, 0, len(scopes))
+
+	for _, scope := range scopes {
+		names = append(names, string(scope))
+	}
+
+	return strings.Join(names, " ")
+}
+
 func requireBearer(deps Deps, next http.Handler) http.Handler {
-	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, string(domain.ScopeRead)+" "+string(domain.ScopeDraft))
+	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, allScopeNames())
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); origin != "" && !slices.Contains(deps.Config.AllowedOrigins, origin) {

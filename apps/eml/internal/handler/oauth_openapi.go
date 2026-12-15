@@ -19,7 +19,8 @@ const (
 func MCPOAuthSecurityScheme() *huma.SecurityScheme {
 	scopes := map[string]string{
 		string(domain.ScopeRead):  "Read your mailboxes, messages and unread counts. Assistants will read mail written by other people",
-		string(domain.ScopeDraft): "Create and edit drafts. It can never send or delete mail",
+		string(domain.ScopeDraft): "Create and edit drafts you can review in eml",
+		string(domain.ScopeSend):  "Send new emails and drafts on your behalf",
 	}
 
 	return &huma.SecurityScheme{
@@ -82,7 +83,7 @@ func DocumentOAuth(api huma.API) {
 			queryParam("code_challenge", "PKCE S256 challenge", true),
 			queryParam("code_challenge_method", "Must be S256", true),
 			queryParam("state", "Opaque value returned to the client", false),
-			queryParam("scope", "Space-separated: eml:read, eml:draft", false),
+			queryParam("scope", "Space-separated: eml:read, eml:draft, eml:send", false),
 			queryParam("resource", "Must be PUBLIC_URL/mcp (RFC 8707)", false),
 		},
 	}, map[string]*huma.Response{

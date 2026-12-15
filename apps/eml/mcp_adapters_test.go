@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"uuid"
 
@@ -18,6 +19,7 @@ type fakeServices struct {
 	request service.ThreadListRequest
 	start   service.DraftStart
 	version int
+	sent    service.SendResult
 }
 
 func (f *fakeServices) ListThreads(_ context.Context, _ domain.User, request service.ThreadListRequest) (service.ThreadPage, error) {
@@ -63,6 +65,47 @@ func (f *fakeServices) Save(_ context.Context, _ domain.User, _ uuid.UUID, versi
 	f.version = version
 
 	return domain.DraftDetail{}, errFake
+}
+
+func (f *fakeServices) Send(context.Context, domain.User, uuid.UUID) (service.SendResult, error) {
+	f.calls = append(f.calls, "send")
+
+	return f.sent, nil
+}
+
+func (f *fakeServices) Delete(context.Context, domain.User, uuid.UUID) error {
+	f.calls = append(f.calls, "delete")
+
+	return errFake
+}
+
+func TestMCPSenderAdapterForwardsToTheDraftService(t *testing.T) {
+	threadID := uuid.New()
+	fake := &fakeServices{sent: service.SendResult{MailboxID: uuid.New(), ThreadID: &threadID}}
+	drafts := newMCPDrafts(fake)
+	user := domain.User{ID: uuid.New()}
+	messageID := uuid.New()
+
+	if _, err := drafts.StartDraft(t.Context(), user, nil, domain.DraftModeReplyAll, &messageID); !errors.Is(err, errFake) {
+		t.Errorf("start = %v, want the service's error", err)
+	}
+
+	if fake.start.Mode != domain.DraftModeReplyAll || fake.start.MailboxID != nil || fake.start.MessageID == nil || *fake.start.MessageID != messageID {
+		t.Errorf("draft start = %+v", fake.start)
+	}
+
+	result, err := drafts.SendDraft(t.Context(), user, uuid.New())
+	if err != nil || result.MailboxID != fake.sent.MailboxID || result.ThreadID == nil || *result.ThreadID != threadID {
+		t.Errorf("send = %+v, %v", result, err)
+	}
+
+	if err := drafts.DeleteDraft(t.Context(), user, uuid.New()); !errors.Is(err, errFake) {
+		t.Errorf("delete = %v, want the service's error", err)
+	}
+
+	if want := []string{"create", "send", "delete"}; !slices.Equal(fake.calls, want) {
+		t.Errorf("calls = %v, want %v", fake.calls, want)
+	}
 }
 
 func TestMCPAdaptersForwardToTheServices(t *testing.T) {

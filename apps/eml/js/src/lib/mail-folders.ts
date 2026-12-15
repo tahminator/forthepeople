@@ -73,3 +73,7 @@ export function threadPath(threadId: string): string {
 export function attachmentHref(messageId: string, attachmentId: string): string {
   return `/api/messages/${messageId}/attachments/${attachmentId}`;
 }
+
+export function attachmentPreviewHref(messageId: string, attachmentId: string): string {
+  return `${attachmentHref(messageId, attachmentId)}?inline=1`;
+}

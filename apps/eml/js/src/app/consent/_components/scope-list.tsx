@@ -10,7 +10,12 @@ const optionalScopes: { scope: OptionalScope; title: string; subtitle: string }[
   {
     scope: "eml:draft",
     title: "Create and edit drafts",
-    subtitle: "It can never send or delete mail",
+    subtitle: "Drafts stay in eml for you to review and send",
+  },
+  {
+    scope: "eml:send",
+    title: "Send email as you",
+    subtitle: "It can send new emails, replies and drafts from your connected mailboxes",
   },
 ];
 

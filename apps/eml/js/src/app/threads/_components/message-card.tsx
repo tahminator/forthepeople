@@ -5,49 +5,48 @@ import { useMessageCard } from "@/app/threads/_hooks/use-message-card";
 import { EmailContextMenu } from "@/components/email-context-menu";
 import { Card } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
-import { addressLabel, formatAddresses, recipientSummary } from "@/lib/recipients";
+import { addressLabel, formatAddresses } from "@/lib/recipients";
 import type { Thread, ThreadMessage } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface MessageCardProps {
   thread: Thread;
   message: ThreadMessage;
   latest: boolean;
-  mine: Set<string>;
   onStar: () => void;
   onArchive: () => void;
   onTrash: () => void;
   onMarkUnread: () => void;
 }
 
-function Recipients({
-  message,
-  mine,
-  open,
-  onToggle,
-}: {
-  message: ThreadMessage;
-  mine: Set<string>;
-  open: boolean;
-  onToggle: () => void;
-}) {
+function MessageHeader({ message }: { message: ThreadMessage }) {
+  const recipients = message.to.length > 0 ? formatAddresses(message.to) : "Undisclosed recipients";
+
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onToggle}
-      className="mt-0.5 block w-full text-left type-footnote text-muted-foreground"
-    >
-      {open ? (
-        <span className="flex flex-col gap-0.5 break-words">
-          <span>From: {formatAddresses([message.from])}</span>
-          <span>To: {formatAddresses(message.to)}</span>
-          {message.cc.length > 0 ? <span>Cc: {formatAddresses(message.cc)}</span> : null}
-        </span>
-      ) : (
-        <span className="truncate">{recipientSummary(message.to, message.cc, mine)}</span>
-      )}
-    </button>
+    <div className="grid grid-cols-1 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-3">
+      <div className="flex min-w-0 items-baseline gap-1.5">
+        {message.from.name === "" ? (
+          <span className="min-w-0 truncate type-headline">{message.from.email}</span>
+        ) : (
+          <>
+            <span className="max-w-[60%] shrink-0 truncate type-headline">{message.from.name}</span>
+            <span className="min-w-0 truncate type-footnote text-muted-foreground">
+              {message.from.email}
+            </span>
+          </>
+        )}
+      </div>
+      <div className="min-w-0 type-footnote break-words text-muted-foreground sm:col-span-2">
+        {recipients}
+      </div>
+      {message.cc.length > 0 ? (
+        <div className="min-w-0 type-footnote break-words text-muted-foreground sm:col-span-2">
+          Cc: {formatAddresses(message.cc)}
+        </div>
+      ) : null}
+      <span className="shrink-0 type-footnote text-muted-foreground sm:col-start-2 sm:row-start-1">
+        {formatDateTime(message.receivedAt)}
+      </span>
+    </div>
   );
 }
 
@@ -55,7 +54,6 @@ export function MessageCard({
   thread,
   message,
   latest,
-  mine,
   onStar,
   onArchive,
   onTrash,
@@ -105,22 +103,7 @@ export function MessageCard({
     <EmailContextMenu target={contextTarget}>
       <Card>
         <div className="flex flex-col gap-4 px-(--card-spacing)">
-          <div className="flex flex-col">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className={cn("min-w-0 truncate type-headline")}>
-                {addressLabel(message.from)}
-              </span>
-              <span className="shrink-0 type-footnote text-muted-foreground">
-                {formatDateTime(message.receivedAt)}
-              </span>
-            </div>
-            <Recipients
-              message={message}
-              mine={mine}
-              open={card.showRecipients}
-              onToggle={card.toggleRecipients}
-            />
-          </div>
+          <MessageHeader message={message} />
           <MessageBody message={message} />
           <AttachmentRows messageId={message.id} attachments={message.attachments} />
           <ReplyActions messageId={message.id} />

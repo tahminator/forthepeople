@@ -18,12 +18,26 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/errors";
 import { useRevokeGrant } from "@/lib/queries/oauth";
-import type { OAuthGrant } from "@/lib/types/api";
+import type { OAuthGrant, OAuthScope } from "@/lib/types/api";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
+function accessSummary(scopes: OAuthScope[]): string {
+  const parts = ["Read"];
+
+  if (scopes.includes("eml:draft")) {
+    parts.push("drafts");
+  }
+
+  if (scopes.includes("eml:send")) {
+    parts.push("send");
+  }
+
+  return parts.length === 1 ? "Read only" : parts.join(" + ");
+}
+
 function grantSubtitle(grant: OAuthGrant): string {
-  const access = grant.scopes.includes("eml:draft") ? "Read + drafts" : "Read only";
+  const access = accessSummary(grant.scopes);
   const used =
     grant.lastUsedAt === null
       ? "never used"

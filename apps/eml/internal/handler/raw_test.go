@@ -90,7 +90,15 @@ func newRawAPI(t *testing.T, filename string, data []byte, providerErr error) (h
 	return newAPI(t, newUser(), handler.NewThreadHandler(messageService, nil)), messageID, attachmentID
 }
 
-var pngBytes = append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 32)...)
+var (
+	pngBytes = append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 32)...)
+	pdfBytes = []byte("%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+	mp4Bytes = []byte("\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom")
+	mp3Bytes = []byte("ID3\x03\x00\x00\x00\x00\x00\x00")
+	zipBytes = []byte("PK\x03\x04\x14\x00\x00\x00")
+)
+
+const plainText = "text/plain; charset=utf-8"
 
 func TestAttachmentHeaders(t *testing.T) {
 	tests := []struct {
@@ -101,11 +109,19 @@ func TestAttachmentHeaders(t *testing.T) {
 		wantType        string
 		wantDisposition string
 	}{
-		{name: "download", filename: "report.pdf", data: []byte("%PDF-1.7"), wantType: "application/octet-stream", wantDisposition: `attachment; filename=report.pdf`},
+		{name: "download", filename: "report.pdf", data: pdfBytes, wantType: "application/octet-stream", wantDisposition: `attachment; filename=report.pdf`},
 		{name: "image without inline downloads", filename: "a.png", data: pngBytes, wantType: "application/octet-stream", wantDisposition: `attachment; filename=a.png`},
+		{name: "text without inline downloads", filename: "a.txt", data: []byte("hello"), wantType: "application/octet-stream", wantDisposition: `attachment; filename=a.txt`},
 		{name: "image inline", filename: "a.png", data: pngBytes, query: "?inline=1", wantType: "image/png", wantDisposition: `inline; filename=a.png`},
-		{name: "html never inline", filename: "x.html", data: []byte("<script>alert(1)</script>"), query: "?inline=1", wantType: "application/octet-stream", wantDisposition: `attachment; filename=x.html`},
-		{name: "svg never inline", filename: "x.svg", data: []byte(`<svg onload="alert(1)"/>`), query: "?inline=1", wantType: "application/octet-stream", wantDisposition: `attachment; filename=x.svg`},
+		{name: "pdf inline", filename: "report.pdf", data: pdfBytes, query: "?inline=1", wantType: "application/pdf", wantDisposition: `inline; filename=report.pdf`},
+		{name: "video inline", filename: "clip.mp4", data: mp4Bytes, query: "?inline=1", wantType: "video/mp4", wantDisposition: `inline; filename=clip.mp4`},
+		{name: "audio inline", filename: "song.mp3", data: mp3Bytes, query: "?inline=1", wantType: "audio/mpeg", wantDisposition: `inline; filename=song.mp3`},
+		{name: "text inline", filename: "notes.txt", data: []byte("hello\n"), query: "?inline=1", wantType: plainText, wantDisposition: `inline; filename=notes.txt`},
+		{name: "declared type ignored", filename: "photo.png", data: []byte("not an image"), query: "?inline=1", wantType: plainText, wantDisposition: `inline; filename=photo.png`},
+		{name: "html served as text", filename: "x.html", data: []byte("<script>alert(1)</script>"), query: "?inline=1", wantType: plainText, wantDisposition: `inline; filename=x.html`},
+		{name: "svg served as text", filename: "x.svg", data: []byte(`<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>`), query: "?inline=1", wantType: plainText, wantDisposition: `inline; filename=x.svg`},
+		{name: "binary downloads", filename: "a.zip", data: zipBytes, query: "?inline=1", wantType: "application/octet-stream", wantDisposition: `attachment; filename=a.zip`},
+		{name: "nul bytes download", filename: "a.bin", data: []byte("abc\x00def"), query: "?inline=1", wantType: "application/octet-stream", wantDisposition: `attachment; filename=a.bin`},
 		{name: "hostile filename", filename: "../a\"b\r\nSet-Cookie: x=1.txt", data: []byte("x"), wantType: "application/octet-stream", wantDisposition: `attachment; filename="_a_bSet-Cookie_ x=1.txt"`},
 		{name: "unicode filename", filename: "résumé.pdf", data: []byte("x"), wantType: "application/octet-stream", wantDisposition: "attachment; filename*=utf-8''r%C3%A9sum%C3%A9.pdf"},
 	}
@@ -137,8 +153,12 @@ func TestAttachmentHeaders(t *testing.T) {
 				t.Errorf("cache control: got %q", got)
 			}
 
-			if got := header.Get("Content-Security-Policy"); !strings.Contains(got, "sandbox") {
+			if got := header.Get("Content-Security-Policy"); got != "default-src 'none'; sandbox" {
 				t.Errorf("csp: got %q", got)
+			}
+
+			if got := header.Get("Referrer-Policy"); got != "no-referrer" {
+				t.Errorf("referrer policy: got %q", got)
 			}
 
 			if rec.Body.Len() != len(tt.data) {

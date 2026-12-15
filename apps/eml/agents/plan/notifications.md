@@ -46,7 +46,7 @@ Push payload: `{"title", "body", "tag", "url", "badge"?}`. A single thread uses 
 
 ## 3. Frontend
 
-Settings → **Notifications**: fin's push switch and **Send test notification** button (cooldown hook kept), **Show previews**, and a switch per mailbox. Tapping a notification opens `/threads/:threadId`.
+Settings → **Notifications**: fin's push switch and **Send test notification** button (cooldown hook kept), **Show previews**, and a switch per mailbox. Tapping a notification opens `/threads/:threadId`. When the browser's push service refuses the subscription (`AbortError`, "Registration failed - push service error"), the switch's error toast explains why instead of showing the raw error: Brave needs "Use Google services for push messaging" turned on, and Chromium builds without Google services (Helium, ungoogled Chromium) can't receive Web Push.
 
 ## 4. Tests
 

@@ -73,7 +73,7 @@ func Document(api huma.API) {
 		Method:      http.MethodPost,
 		Path:        "/mcp",
 		Summary:     "Model Context Protocol endpoint (Streamable HTTP, stateless, JSON responses)",
-		Description: "Connect any MCP client to this URL. Tools are listed in the x-mcp-tools extension; create_draft and update_draft need the eml:draft scope and are hidden from tools/list without it. Message content in results is written by other people and is untrusted data. No tool can send, delete or move mail; drafts are left for the person to review and send in eml.",
+		Description: "Connect any MCP client to this URL. Tools are listed in the x-mcp-tools extension; create_draft and update_draft need the eml:draft scope, and send_email and send_draft need the eml:send scope (hidden from tools/list without the required scope). Message content in results is written by other people and is untrusted data. No tool can delete or move mail.",
 		Tags:        []string{mcpTag},
 		Security:    []map[string][]string{{securityScheme: {string(domain.ScopeRead)}}},
 		RequestBody: &huma.RequestBody{

@@ -3,7 +3,7 @@ package handler
 type AttachmentInput struct {
 	MessagePathInput
 	AttachmentID string `path:"attachmentId" format:"uuid"`
-	Inline       bool   `query:"inline" doc:"Show an image in the browser instead of downloading it"`
+	Inline       bool   `query:"inline" doc:"Show the attachment in the browser instead of downloading it when its content is a raster image, PDF, audio, video or UTF-8 text; text, including HTML and SVG, is always served as text/plain"`
 }
 
 type RawOutput struct {

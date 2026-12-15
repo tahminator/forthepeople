@@ -130,12 +130,56 @@ type ThreadChange struct {
 	MoveTo  *FolderRole
 }
 
+type AttendeeStatus string
+
+const (
+	AttendeeStatusAccepted    AttendeeStatus = "accepted"
+	AttendeeStatusDeclined    AttendeeStatus = "declined"
+	AttendeeStatusTentative   AttendeeStatus = "tentative"
+	AttendeeStatusNeedsAction AttendeeStatus = "needs-action"
+)
+
+func (s AttendeeStatus) Valid() bool {
+	switch s {
+	case AttendeeStatusAccepted, AttendeeStatusDeclined, AttendeeStatusTentative, AttendeeStatusNeedsAction:
+		return true
+	}
+
+	return false
+}
+
+type CalendarAttendee struct {
+	Name     string
+	Email    string
+	Status   AttendeeStatus
+	Optional bool
+}
+
+type CalendarEvent struct {
+	UID           string
+	Method        string
+	Status        string
+	Summary       string
+	Description   string
+	Location      string
+	ConferenceURL string
+	Start         time.Time
+	End           time.Time
+	AllDay        bool
+	Timezone      string
+	IsRecurring   bool
+	Recurrence    string
+	Organizer     *Address
+	Attendees     []CalendarAttendee
+}
+
 type MessageBody struct {
 	HTML            *string
 	Text            *string
 	HasRemoteImages bool
 	ImagesAllowed   bool
 	Attachments     []Attachment
+	CalendarEvent   *CalendarEvent
 }
 
 type UnreadCount struct {

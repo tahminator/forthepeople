@@ -271,6 +271,7 @@ func newMailPolicy() *bluemonday.Policy {
 	p.SkipElementsContent(
 		"script", "style", "iframe", "object", "embed", "noscript", "template", "title", "svg", "math",
 		"textarea", "select", "head", "frameset", "noframes", "applet", "audio", "video", "canvas",
+		"xml", "o:officedocumentsettings", "o:pixelsperinch",
 	)
 
 	p.AllowURLSchemes("http", "https", "mailto", "tel")

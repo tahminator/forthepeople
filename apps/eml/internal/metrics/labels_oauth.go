@@ -116,6 +116,8 @@ const (
 	ToolUnreadCounts
 	ToolCreateDraft
 	ToolUpdateDraft
+	ToolSendEmail
+	ToolSendDraft
 )
 
 func (t MCPTool) String() string {
@@ -132,6 +134,10 @@ func (t MCPTool) String() string {
 		return "create_draft"
 	case ToolUpdateDraft:
 		return "update_draft"
+	case ToolSendEmail:
+		return "send_email"
+	case ToolSendDraft:
+		return "send_draft"
 	}
 
 	return "unknown"
@@ -145,6 +151,8 @@ func AllMCPTools() []MCPTool {
 		ToolUnreadCounts,
 		ToolCreateDraft,
 		ToolUpdateDraft,
+		ToolSendEmail,
+		ToolSendDraft,
 	}
 }
 

@@ -73,6 +73,13 @@ func defineDraft[In, Out any](name metrics.MCPTool, title, description string, i
 	return definition
 }
 
+func defineSend[In, Out any](name metrics.MCPTool, title, description string, enums map[string][]any) ToolDefinition {
+	definition := define[In, Out](name, title, description, domain.ScopeSend, enums)
+	definition.Tool.Annotations.IdempotentHint = false
+
+	return definition
+}
+
 func setEnum(schema *jsonschema.Schema, field string, values []any) {
 	property, ok := schema.Properties[field]
 	if !ok {
@@ -131,6 +138,16 @@ func publicError(ctx context.Context, name metrics.MCPTool, grant domain.AccessG
 		return errors.New("not found")
 	case rejected(err) != nil:
 		return errors.New(strings.TrimPrefix(err.Error(), rejected(err).Error()+": "))
+	case errors.Is(err, domain.ErrReauthRequired):
+		return errors.New("this mailbox needs to be reconnected in eml")
+	case errors.Is(err, domain.ErrThrottled):
+		return errors.New(err.Error())
+	case errors.Is(err, domain.ErrUnavailable):
+		slog.WarnContext(ctx, "mcp upstream unavailable", "tool", name.String(), "user_id", grant.User.ID, "grant_id", grant.GrantID, "err", err)
+
+		return errors.New("mail provider is temporarily unavailable; try again later")
+	case errors.Is(err, context.DeadlineExceeded) && sends(name):
+		return errors.New("sending took too long and may not have finished; check Sent in eml before trying again")
 	case errors.Is(err, context.DeadlineExceeded):
 		return errors.New("the query took too long; narrow the date range or filters")
 	}
@@ -140,8 +157,12 @@ func publicError(ctx context.Context, name metrics.MCPTool, grant domain.AccessG
 	return errors.New("internal error")
 }
 
+func sends(name metrics.MCPTool) bool {
+	return Definitions()[name].Scope == domain.ScopeSend
+}
+
 func rejected(err error) error {
-	for _, sentinel := range []error{domain.ErrNotAllowed, domain.ErrConflict} {
+	for _, sentinel := range []error{domain.ErrNotAllowed, domain.ErrConflict, domain.ErrInvalid} {
 		if errors.Is(err, sentinel) {
 			return sentinel
 		}

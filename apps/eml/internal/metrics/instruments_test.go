@@ -82,8 +82,8 @@ var expectedSeries = []struct {
 	{name: "eml_oauth_token_requests_total", collector: oauthTokenRequestsTotal, count: 12},
 	{name: "eml_oauth_client_registrations_total", collector: oauthClientRegistrationsTotal, count: 12},
 	{name: "eml_oauth_consents_total", collector: oauthConsentsTotal, count: 2},
-	{name: "eml_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 24},
-	{name: "eml_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 6},
+	{name: "eml_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 32},
+	{name: "eml_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 8},
 }
 
 func TestEveryLabelCombinationIsPreInitializedToZero(t *testing.T) {

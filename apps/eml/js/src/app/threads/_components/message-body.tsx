@@ -1,6 +1,7 @@
 import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 
+import { CalendarEventCard } from "@/app/threads/_components/calendar-event-card";
 import { ErrorState } from "@/components/error-state";
 import { MessageFrame } from "@/components/message-frame";
 import { LoadingRegion } from "@/components/skeletons";
@@ -67,6 +68,9 @@ export function MessageBody({ message }: { message: ThreadMessage }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {body.data.calendarEvent === undefined ? null : (
+        <CalendarEventCard event={body.data.calendarEvent} subject={message.subject} />
+      )}
       {body.data.hasRemoteImages && !body.data.imagesAllowed ? (
         <ImagesBar
           pending={allow.isPending || body.isFetching}

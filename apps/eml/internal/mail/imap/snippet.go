@@ -3,26 +3,33 @@ package imap
 import (
 	"bytes"
 	"encoding/base64"
-	"html"
 	"io"
 	"mime/quotedprintable"
-	"regexp"
 	"strings"
 	"unicode"
 
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-message/charset"
+	xhtml "golang.org/x/net/html"
+
+	"github.com/tahminator/eml/internal/mail"
 )
 
 const (
 	snippetRunes = 200
-	snippetBytes = 4096
+	snippetBytes = 16384
 )
 
-var (
-	htmlBlocks = regexp.MustCompile(`(?is)<(script|style|head)[^>]*>.*?(</(script|style|head)>|$)`)
-	htmlTags   = regexp.MustCompile(`(?s)<[^>]*>?`)
-)
+var skippedSnippetTags = map[string]bool{
+	"script":   true,
+	"style":    true,
+	"head":     true,
+	"title":    true,
+	"template": true,
+	"xml":      true,
+	"noscript": true,
+	"svg":      true,
+}
 
 func decodeSnippet(raw []byte, part *imapv2.BodyStructureSinglePart) string {
 	var reader io.Reader = bytes.NewReader(raw)
@@ -58,14 +65,54 @@ func decodeSnippet(raw []byte, part *imapv2.BodyStructureSinglePart) string {
 		text = stripHTML(text)
 	}
 
-	return truncateRunes(strings.Join(strings.Fields(text), " "), snippetRunes)
+	return truncateRunes(mail.CleanSnippet(text), snippetRunes)
+}
+
+func isSkippedSnippetTag(tag string) bool {
+	return skippedSnippetTags[tag] || strings.HasPrefix(tag, "o:") || strings.HasPrefix(tag, "v:")
 }
 
 func stripHTML(source string) string {
-	source = htmlBlocks.ReplaceAllString(source, " ")
-	source = htmlTags.ReplaceAllString(source, " ")
+	tokenizer := xhtml.NewTokenizer(strings.NewReader(source))
 
-	return html.UnescapeString(source)
+	var out strings.Builder
+
+	skip := 0
+
+	for {
+		kind := tokenizer.Next()
+		if kind == xhtml.ErrorToken {
+			return out.String()
+		}
+
+		switch kind {
+		case xhtml.StartTagToken:
+			name, _ := tokenizer.TagName()
+			tag := strings.ToLower(string(name))
+
+			if isSkippedSnippetTag(tag) {
+				skip++
+			} else {
+				out.WriteByte(' ')
+			}
+		case xhtml.SelfClosingTagToken:
+			out.WriteByte(' ')
+		case xhtml.EndTagToken:
+			name, _ := tokenizer.TagName()
+			tag := strings.ToLower(string(name))
+
+			if isSkippedSnippetTag(tag) && skip > 0 {
+				skip--
+			} else {
+				out.WriteByte(' ')
+			}
+		case xhtml.TextToken:
+			if skip == 0 {
+				out.Write(tokenizer.Text())
+			}
+		case xhtml.ErrorToken, xhtml.CommentToken, xhtml.DoctypeToken:
+		}
+	}
 }
 
 func truncateRunes(text string, limit int) string {

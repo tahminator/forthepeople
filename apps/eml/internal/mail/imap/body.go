@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"strings"
 
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-message"
@@ -12,6 +13,8 @@ import (
 	"github.com/tahminator/eml/internal/domain"
 	"github.com/tahminator/eml/internal/mail"
 )
+
+const maxCalendarBytes = 512 * 1024
 
 var _ mail.MailProvider = (*Provider)(nil)
 
@@ -121,14 +124,58 @@ func (s *session) fetchFull(folder string, uid imapv2.UID) ([]byte, error) {
 	return nil, mail.ErrNotFound
 }
 
+func isCalendarLeaf(item leaf) bool {
+	media := strings.ToLower(item.mediaType)
+	if media == "text/calendar" || media == "application/ics" {
+		return true
+	}
+
+	return strings.HasSuffix(strings.ToLower(item.filename), ".ics")
+}
+
+func readCalendarAttachment(item leaf) (int64, *string, error) {
+	data, err := io.ReadAll(io.LimitReader(item.entity.Body, maxCalendarBytes+1))
+	if err != nil {
+		return 0, nil, err
+	}
+
+	size := int64(len(data))
+	if size > maxCalendarBytes {
+		rest, err := io.Copy(io.Discard, io.LimitReader(item.entity.Body, domain.MaxMessageSizeBytes-size))
+
+		return size + rest, nil, err
+	}
+
+	text := string(data)
+
+	return size, &text, nil
+}
+
+func attachmentSize(item leaf, captureCalendar bool) (int64, *string, error) {
+	if captureCalendar {
+		return readCalendarAttachment(item)
+	}
+
+	size, err := io.Copy(io.Discard, io.LimitReader(item.entity.Body, domain.MaxMessageSizeBytes))
+	if err != nil {
+		return 0, nil, err
+	}
+
+	return size, nil, nil
+}
+
 func parseBody(raw []byte) (mail.RemoteBody, error) {
 	var body mail.RemoteBody
 
 	err := walkLeaves(raw, func(item leaf) error {
 		if isAttachmentPart(item.mediaType, item.disposition, item.filename) {
-			size, err := io.Copy(io.Discard, io.LimitReader(item.entity.Body, domain.MaxMessageSizeBytes))
+			size, ics, err := attachmentSize(item, body.CalendarICS == nil && isCalendarLeaf(item))
 			if err != nil {
 				return err
+			}
+
+			if ics != nil {
+				body.CalendarICS = ics
 			}
 
 			attachment := mail.RemoteAttachment{

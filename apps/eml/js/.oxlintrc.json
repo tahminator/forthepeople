@@ -174,6 +174,12 @@
       }
     },
     {
+      "files": ["src/app/threads/_components/attachment-preview.tsx"],
+      "rules": {
+        "jsx-a11y/media-has-caption": "off"
+      }
+    },
+    {
       "files": ["src/lib/hooks/use-editor-commands.ts"],
       "rules": {
         "typescript/no-deprecated": "off"

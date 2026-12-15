@@ -45,3 +45,16 @@ type DraftWriter interface {
 	GetDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error)
 	SaveDraft(ctx context.Context, user domain.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error)
 }
+
+type SendResult struct {
+	MailboxID uuid.UUID
+	ThreadID  *uuid.UUID
+}
+
+type MailSender interface {
+	StartDraft(ctx context.Context, user domain.User, mailboxID *uuid.UUID, mode domain.DraftMode, messageID *uuid.UUID) (domain.DraftDetail, error)
+	GetDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error)
+	SaveDraft(ctx context.Context, user domain.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error)
+	SendDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (SendResult, error)
+	DeleteDraft(ctx context.Context, user domain.User, draftID uuid.UUID) error
+}

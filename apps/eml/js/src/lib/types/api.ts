@@ -47,6 +47,12 @@ export type MessageAttachment = Schemas["Attachment"];
 
 export type MessageBody = Schemas["MessageBody"];
 
+export type CalendarEvent = Schemas["CalendarEvent"];
+
+export type CalendarAttendee = Schemas["CalendarAttendee"];
+
+export type AttendeeStatus = CalendarAttendee["status"];
+
 export type ThreadListQuery = NonNullable<operations["list-threads"]["parameters"]["query"]>;
 
 export type ThreadFolder = NonNullable<ThreadListQuery["folder"]>;

@@ -10,11 +10,12 @@ type Scope string
 const (
 	ScopeRead  Scope = "eml:read"
 	ScopeDraft Scope = "eml:draft"
+	ScopeSend  Scope = "eml:send"
 )
 
 func (s Scope) Valid() bool {
 	switch s {
-	case ScopeRead, ScopeDraft:
+	case ScopeRead, ScopeDraft, ScopeSend:
 		return true
 	}
 
@@ -22,7 +23,7 @@ func (s Scope) Valid() bool {
 }
 
 func AllScopes() []Scope {
-	return []Scope{ScopeRead, ScopeDraft}
+	return []Scope{ScopeRead, ScopeDraft, ScopeSend}
 }
 
 type ClientSource string

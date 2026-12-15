@@ -156,3 +156,53 @@ func TestBodyNotFound(t *testing.T) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestBodyCalendarICS(t *testing.T) {
+	const ics = "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nSUMMARY:Design Review\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+
+	fake := newFakeGmail()
+	serveMessages(fake, map[string]*gmailapi.Message{
+		"cal1": {
+			Id: "cal1",
+			Payload: &gmailapi.MessagePart{
+				MimeType: "multipart/mixed",
+				Parts: []*gmailapi.MessagePart{
+					{
+						PartId:   "0",
+						MimeType: "text/plain",
+						Body:     &gmailapi.MessagePartBody{Data: encoded("See invite")},
+					},
+					{
+						PartId:   "1",
+						MimeType: "application/ics",
+						Filename: "invite.ics",
+						Headers:  headers("Content-Disposition", `attachment; filename="invite.ics"`),
+						Body:     &gmailapi.MessagePartBody{AttachmentId: "ics-att", Size: int64(len(ics))},
+					},
+				},
+			},
+		},
+	})
+
+	fake.handle("GET /gmail/v1/users/me/messages/cal1/attachments/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != "ics-att" {
+			http.NotFound(w, r)
+			return
+		}
+
+		writeJSON(w, gmailapi.MessagePartBody{Data: encoded(ics)})
+	})
+
+	body, err := fake.provider(t).Body(context.Background(), mail.Account{}, mail.MessageRef{ExternalID: "cal1"})
+	if err != nil {
+		t.Fatalf("Body: %v", err)
+	}
+
+	if body.CalendarICS == nil || *body.CalendarICS != ics {
+		t.Fatalf("calendarICS = %v, want %q", body.CalendarICS, ics)
+	}
+
+	if len(body.Attachments) != 1 || body.Attachments[0].Filename != "invite.ics" {
+		t.Fatalf("attachments = %+v", body.Attachments)
+	}
+}

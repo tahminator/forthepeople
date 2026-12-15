@@ -17,6 +17,8 @@ import (
 	"github.com/tahminator/eml/internal/mail"
 )
 
+const maxCalendarBytes = 512 * 1024
+
 func (p *Provider) Body(ctx context.Context, account mail.Account, message mail.MessageRef) (mail.RemoteBody, error) {
 	service, err := p.service(ctx, account)
 	if err != nil {
@@ -30,7 +32,7 @@ func (p *Provider) Body(ctx context.Context, account mail.Account, message mail.
 
 	var body mail.RemoteBody
 
-	htmlPart, textPart := bodyParts(full.Payload)
+	htmlPart, textPart, calPart := bodyParts(full.Payload)
 
 	if htmlPart != nil {
 		content, err := partText(ctx, service, full.Id, htmlPart)
@@ -48,6 +50,17 @@ func (p *Provider) Body(ctx context.Context, account mail.Account, message mail.
 		}
 
 		body.Text = &content
+	}
+
+	if calPart != nil {
+		content, err := partText(ctx, service, full.Id, calPart)
+		if err != nil {
+			return mail.RemoteBody{}, err
+		}
+
+		if len(content) <= maxCalendarBytes {
+			body.CalendarICS = &content
+		}
 	}
 
 	body.Attachments = attachments(full.Payload)
@@ -172,10 +185,27 @@ func isAttachment(part *gmailapi.MessagePart) bool {
 	return contentID(part) != nil && !strings.HasPrefix(strings.ToLower(part.MimeType), "text/")
 }
 
-func bodyParts(part *gmailapi.MessagePart) (*gmailapi.MessagePart, *gmailapi.MessagePart) {
-	var htmlPart, textPart *gmailapi.MessagePart
+func isCalendarPart(part *gmailapi.MessagePart) bool {
+	if isMultipart(part) || part.Body == nil || part.Body.Size > maxCalendarBytes {
+		return false
+	}
 
+	mimeType := strings.ToLower(part.MimeType)
+	if mimeType == "text/calendar" || mimeType == "application/ics" {
+		return true
+	}
+
+	filename := strings.ToLower(decodeHeader(part.Filename))
+
+	return strings.HasSuffix(filename, ".ics")
+}
+
+func bodyParts(part *gmailapi.MessagePart) (htmlPart, textPart, calPart *gmailapi.MessagePart) {
 	walk(part, func(part *gmailapi.MessagePart) {
+		if calPart == nil && isCalendarPart(part) {
+			calPart = part
+		}
+
 		if isMultipart(part) || isAttachment(part) {
 			return
 		}
@@ -192,7 +222,7 @@ func bodyParts(part *gmailapi.MessagePart) (*gmailapi.MessagePart, *gmailapi.Mes
 		}
 	})
 
-	return htmlPart, textPart
+	return htmlPart, textPart, calPart
 }
 
 func attachments(part *gmailapi.MessagePart) []mail.RemoteAttachment {

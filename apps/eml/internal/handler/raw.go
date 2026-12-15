@@ -25,7 +25,7 @@ func (h *ThreadHandler) registerRaw(api huma.API, tags []string) {
 		OperationID: "get-attachment",
 		Method:      http.MethodGet,
 		Path:        "/messages/{messageId}/attachments/{attachmentId}",
-		Summary:     "An attachment's bytes, fetched from the mail server; downloaded unless it is an image requested inline",
+		Summary:     "An attachment's bytes, fetched from the mail server; downloaded unless requested inline and its content is an image, PDF, audio, video or text",
 		Tags:        tags,
 		Security:    cookieAuth,
 		Responses: map[string]*huma.Response{
@@ -73,9 +73,11 @@ func (h *ThreadHandler) attachment(ctx context.Context, input *AttachmentInput) 
 
 	disposition := "attachment"
 
-	if imageType := service.SniffImageType(content.Data); input.Inline && imageType != "" {
-		disposition = "inline"
-		output.ContentType = imageType
+	if input.Inline {
+		if previewType := service.SniffPreviewType(content.Data); previewType != "" {
+			disposition = "inline"
+			output.ContentType = previewType
+		}
 	}
 
 	output.ContentDisposition = mime.FormatMediaType(disposition, map[string]string{"filename": SafeFilename(content.Attachment.Filename)})

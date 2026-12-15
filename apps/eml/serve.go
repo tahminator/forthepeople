@@ -219,6 +219,7 @@ func serve() error {
 
 	if cfg.MCP.Enabled {
 		mcpMessages := newMCPMessages(messageService)
+		mcpDrafts := newMCPDrafts(draftService)
 
 		handlers.OAuth = handler.NewOAuthHandler(oauthService, rateLimiter, handler.DefaultOAuthLimits())
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
@@ -228,7 +229,8 @@ func serve() error {
 			Threads:   mcpMessages,
 			Bodies:    mcpMessages,
 			Unread:    mcpMessages,
-			Drafts:    newMCPDrafts(draftService),
+			Drafts:    mcpDrafts,
+			Sender:    mcpDrafts,
 			Limiter:   rateLimiter,
 			Recorder:  recorder,
 			Config: mcpserver.Config{

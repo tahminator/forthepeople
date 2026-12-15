@@ -108,6 +108,7 @@ type MessageRef struct {
 type RemoteBody struct {
 	HTML        *string
 	Text        *string
+	CalendarICS *string
 	Attachments []RemoteAttachment
 }
 

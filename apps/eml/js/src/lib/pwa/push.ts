@@ -100,10 +100,26 @@ export async function subscribeDevice(publicKey: string): Promise<PushSubscripti
 
   const registration = await navigator.serviceWorker.ready;
 
-  return registration.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: base64UrlToBytes(publicKey),
-  });
+  try {
+    return await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: base64UrlToBytes(publicKey),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(pushServiceUnavailable(), { cause: error });
+    }
+
+    throw error;
+  }
+}
+
+function pushServiceUnavailable(): string {
+  if ("brave" in navigator) {
+    return "Brave blocks its push service by default. Turn on “Use Google services for push messaging” in Settings › Privacy and security, restart Brave, then try again.";
+  }
+
+  return "This browser couldn’t reach its push service. Check that a VPN or firewall isn’t blocking it and try again. Browsers built without Google services, such as Helium or ungoogled Chromium, can’t receive notifications.";
 }
 
 export async function unsubscribeDevice(): Promise<string | null> {

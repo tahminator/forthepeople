@@ -8,16 +8,16 @@ import (
 )
 
 func TestParseScopesNormalizesOrderAndDuplicates(t *testing.T) {
-	scopes, err := ParseScopes("eml:draft  eml:read eml:draft")
+	scopes, err := ParseScopes("eml:send eml:draft  eml:read eml:draft eml:send")
 	if err != nil {
 		t.Fatalf("ParseScopes: %v", err)
 	}
 
-	if !slices.Equal(scopes, []domain.Scope{domain.ScopeRead, domain.ScopeDraft}) {
+	if !slices.Equal(scopes, []domain.Scope{domain.ScopeRead, domain.ScopeDraft, domain.ScopeSend}) {
 		t.Errorf("scopes = %v", scopes)
 	}
 
-	if FormatScopes(scopes) != "eml:read eml:draft" {
+	if FormatScopes(scopes) != "eml:read eml:draft eml:send" {
 		t.Errorf("FormatScopes = %q", FormatScopes(scopes))
 	}
 }
@@ -30,9 +30,11 @@ func TestParseScopesRejectsUnknown(t *testing.T) {
 
 func TestSubset(t *testing.T) {
 	read := []domain.Scope{domain.ScopeRead}
-	both := []domain.Scope{domain.ScopeRead, domain.ScopeDraft}
+	readSend := []domain.Scope{domain.ScopeRead, domain.ScopeSend}
+	readDraft := []domain.Scope{domain.ScopeRead, domain.ScopeDraft}
+	all := []domain.Scope{domain.ScopeRead, domain.ScopeDraft, domain.ScopeSend}
 
-	if !Subset(read, both) || Subset(both, read) {
+	if !Subset(read, all) || !Subset(readSend, all) || Subset(all, read) || Subset(readSend, readDraft) {
 		t.Error("Subset gave the wrong answer")
 	}
 }

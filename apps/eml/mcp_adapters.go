@@ -20,6 +20,8 @@ type draftAPI interface {
 	Create(ctx context.Context, user domain.User, start service.DraftStart) (domain.DraftDetail, error)
 	Get(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error)
 	Save(ctx context.Context, user domain.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error)
+	Send(ctx context.Context, user domain.User, draftID uuid.UUID) (service.SendResult, error)
+	Delete(ctx context.Context, user domain.User, draftID uuid.UUID) error
 }
 
 type mcpMessages struct {
@@ -69,6 +71,10 @@ func (d *mcpDrafts) NewDraft(ctx context.Context, user domain.User, mailboxID *u
 	return d.drafts.Create(ctx, user, service.DraftStart{MailboxID: mailboxID, Mode: domain.DraftModeNew})
 }
 
+func (d *mcpDrafts) StartDraft(ctx context.Context, user domain.User, mailboxID *uuid.UUID, mode domain.DraftMode, messageID *uuid.UUID) (domain.DraftDetail, error) {
+	return d.drafts.Create(ctx, user, service.DraftStart{MailboxID: mailboxID, Mode: mode, MessageID: messageID})
+}
+
 func (d *mcpDrafts) GetDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error) {
 	return d.drafts.Get(ctx, user, draftID)
 }
@@ -77,10 +83,24 @@ func (d *mcpDrafts) SaveDraft(ctx context.Context, user domain.User, draftID uui
 	return d.drafts.Save(ctx, user, draftID, version, content)
 }
 
+func (d *mcpDrafts) SendDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (mcpserver.SendResult, error) {
+	result, err := d.drafts.Send(ctx, user, draftID)
+	if err != nil {
+		return mcpserver.SendResult{}, err
+	}
+
+	return mcpserver.SendResult{MailboxID: result.MailboxID, ThreadID: result.ThreadID}, nil
+}
+
+func (d *mcpDrafts) DeleteDraft(ctx context.Context, user domain.User, draftID uuid.UUID) error {
+	return d.drafts.Delete(ctx, user, draftID)
+}
+
 var (
 	_ mcpserver.ThreadSearcher = (*mcpMessages)(nil)
 	_ mcpserver.ThreadReader   = (*mcpMessages)(nil)
 	_ mcpserver.BodyReader     = (*mcpMessages)(nil)
 	_ mcpserver.UnreadCounter  = (*mcpMessages)(nil)
 	_ mcpserver.DraftWriter    = (*mcpDrafts)(nil)
+	_ mcpserver.MailSender     = (*mcpDrafts)(nil)
 )

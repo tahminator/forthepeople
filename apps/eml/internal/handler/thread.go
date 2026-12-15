@@ -183,13 +183,7 @@ func (h *ThreadHandler) body(ctx context.Context, input *MessageBodyInput) (*Mes
 		return nil, problem(ctx, err)
 	}
 
-	return &MessageBodyOutput{Body: MessageBody{
-		HTML:            body.HTML,
-		Text:            body.Text,
-		HasRemoteImages: body.HasRemoteImages,
-		ImagesAllowed:   body.ImagesAllowed,
-		Attachments:     mapItems(body.Attachments, newAttachment),
-	}}, nil
+	return &MessageBodyOutput{Body: newMessageBody(body)}, nil
 }
 
 func (h *ThreadHandler) allowImages(ctx context.Context, input *AllowImagesInput) (*struct{}, error) {

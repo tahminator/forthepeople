@@ -1,24 +1,12 @@
 import { useState } from "react";
 
-interface CardState {
-  expanded: boolean;
-  recipients: boolean;
-}
-
 export function useMessageCard(initiallyExpanded: boolean) {
-  const [state, setState] = useState<CardState>({
-    expanded: initiallyExpanded,
-    recipients: false,
-  });
+  const [expanded, setExpanded] = useState(initiallyExpanded);
 
   return {
-    expanded: state.expanded,
-    showRecipients: state.recipients,
+    expanded,
     expand: () => {
-      setState((current) => ({ ...current, expanded: true }));
-    },
-    toggleRecipients: () => {
-      setState((current) => ({ ...current, recipients: !current.recipients }));
+      setExpanded(true);
     },
   };
 }

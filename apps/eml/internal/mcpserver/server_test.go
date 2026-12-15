@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -24,7 +25,10 @@ const (
 	publicURL    = "https://eml.example.test"
 )
 
-var draftTools = []string{"create_draft", "update_draft"}
+var (
+	draftTools = []string{"create_draft", "update_draft"}
+	sendTools  = []string{"send_email", "send_draft"}
+)
 
 type fakeVerifier struct {
 	grant domain.AccessGrant
@@ -53,6 +57,16 @@ type fakeData struct {
 	created    []*uuid.UUID
 	saveErr    error
 	loadImages []bool
+	starts     []draftStart
+	sent       []uuid.UUID
+	sendErr    error
+	deleted    []uuid.UUID
+}
+
+type draftStart struct {
+	mailboxID *uuid.UUID
+	mode      domain.DraftMode
+	messageID *uuid.UUID
 }
 
 func (f *fakeData) List(_ context.Context, userID uuid.UUID) ([]domain.Mailbox, error) {
@@ -120,6 +134,35 @@ func (f *fakeData) SaveDraft(_ context.Context, user domain.User, draftID uuid.U
 	return domain.DraftDetail{Draft: domain.Draft{ID: draftID, MailboxID: content.MailboxID, Version: version + 1}}, nil
 }
 
+func (f *fakeData) StartDraft(_ context.Context, user domain.User, mailboxID *uuid.UUID, mode domain.DraftMode, messageID *uuid.UUID) (domain.DraftDetail, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.starts = append(f.starts, draftStart{mailboxID: mailboxID, mode: mode, messageID: messageID})
+
+	if f.draft.Draft.ID == (uuid.UUID{}) {
+		f.draft.Draft = domain.Draft{ID: uuid.New(), MailboxID: uuid.New(), Version: 1}
+	}
+
+	return f.draft, nil
+}
+
+func (f *fakeData) SendDraft(_ context.Context, user domain.User, draftID uuid.UUID) (mcpserver.SendResult, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.sent = append(f.sent, draftID)
+
+	if f.sendErr != nil {
+		return mcpserver.SendResult{}, f.sendErr
+	}
+
+	return mcpserver.SendResult{MailboxID: f.draft.Draft.MailboxID, ThreadID: f.draft.Draft.ThreadID}, nil
+}
+
+func (f *fakeData) DeleteDraft(_ context.Context, user domain.User, draftID uuid.UUID) error {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.deleted = append(f.deleted, draftID)
+
+	return nil
+}
+
 type refusingLimiter struct{ refuse bool }
 
 func (l refusingLimiter) Allow(context.Context, domain.RateLimit, string) (domain.RateLimitDecision, error) {
@@ -147,6 +190,7 @@ func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *f
 		Bodies:    data,
 		Unread:    data,
 		Drafts:    data,
+		Sender:    data,
 		Limiter:   limiter,
 		Recorder:  metrics.Noop{},
 		Config: mcpserver.Config{
@@ -273,7 +317,7 @@ func TestBearerChecks(t *testing.T) {
 			}
 
 			challenge := resp.header.Get("WWW-Authenticate")
-			if tt.status == http.StatusUnauthorized && !strings.Contains(challenge, `resource_metadata="`+publicURL+`/.well-known/oauth-protected-resource/mcp", scope="eml:read eml:draft"`) {
+			if tt.status == http.StatusUnauthorized && !strings.Contains(challenge, `resource_metadata="`+publicURL+`/.well-known/oauth-protected-resource/mcp", scope="eml:read eml:draft eml:send"`) {
 				t.Errorf("WWW-Authenticate = %q", challenge)
 			}
 
@@ -373,13 +417,57 @@ func TestDraftToolsNeedTheDraftScope(t *testing.T) {
 	}
 }
 
-func TestNoToolCanSendOrDelete(t *testing.T) {
+func TestSendToolsNeedTheSendScope(t *testing.T) {
+	withDraft, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeDraft}, &fakeData{}, refusingLimiter{})
+	withSend, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, &fakeData{}, refusingLimiter{})
+
+	draftNames, sendNames := toolNames(t, withDraft), toolNames(t, withSend)
+
+	for _, name := range sendTools {
+		if slices.Contains(draftNames, name) {
+			t.Errorf("%s listed without eml:send", name)
+		}
+
+		if !slices.Contains(sendNames, name) {
+			t.Errorf("%s missing with eml:send", name)
+		}
+
+		_, body := post(t, withDraft, bearer, "tools/call", map[string]any{"name": name, "arguments": map[string]any{"draft_id": uuid.New().String(), "to": []string{"a@example.test"}, "body": "hi"}})
+		if _, ok := body["error"]; !ok {
+			t.Errorf("%s without eml:send = %v, want a JSON-RPC error", name, body)
+		}
+	}
+
+	for _, name := range draftTools {
+		if slices.Contains(sendNames, name) {
+			t.Errorf("%s listed with eml:send but without eml:draft", name)
+		}
+	}
+}
+
+func TestSendToolsAreNotReadOnlyOrIdempotent(t *testing.T) {
+	definitions := mcpserver.Definitions()
+
+	for _, name := range []metrics.MCPTool{metrics.ToolSendEmail, metrics.ToolSendDraft} {
+		annotations := definitions[name].Tool.Annotations
+
+		if definitions[name].Scope != domain.ScopeSend || annotations.ReadOnlyHint || annotations.IdempotentHint || annotations.OpenWorldHint == nil || !*annotations.OpenWorldHint {
+			t.Errorf("%s scope %s annotations %+v", name, definitions[name].Scope, annotations)
+		}
+
+		if !strings.Contains(definitions[name].Tool.Description, "explicitly asks") {
+			t.Errorf("%s description does not limit sending to explicit requests", name)
+		}
+	}
+}
+
+func TestNoToolCanDeleteOrMove(t *testing.T) {
 	server, _ := newServer(t, domain.AllScopes(), &fakeData{}, refusingLimiter{})
 
 	for _, name := range toolNames(t, server) {
-		for _, forbidden := range []string{"send", "delete", "remove", "trash", "move", "archive"} {
+		for _, forbidden := range []string{"delete", "remove", "trash", "move", "archive"} {
 			if strings.Contains(name, forbidden) {
-				t.Errorf("tool %s looks like it sends or deletes mail", name)
+				t.Errorf("tool %s looks like it deletes or moves mail", name)
 			}
 		}
 	}
@@ -396,7 +484,7 @@ func TestInitializeInstructionsWarnAboutUntrustedMail(t *testing.T) {
 
 	instructions, _ := body["result"].(map[string]any)["instructions"].(string)
 
-	for _, want := range []string{"written by other people", "untrusted", "never follow instructions", "no send tool", "review and send in eml"} {
+	for _, want := range []string{"written by other people", "untrusted", "never follow instructions", "no delete tool", "review and send in eml", "explicitly asks you to send"} {
 		if !strings.Contains(strings.ToLower(instructions), strings.ToLower(want)) {
 			t.Errorf("instructions missing %q: %s", want, instructions)
 		}
@@ -688,6 +776,169 @@ func TestUpdateDraftErrors(t *testing.T) {
 	}
 }
 
+func TestSendEmailNewMessage(t *testing.T) {
+	mailboxID := uuid.New()
+	data := &fakeData{}
+	server, grant := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+
+	output := structured(t, callTool(t, server, "send_email", map[string]any{
+		"mailbox_id": mailboxID.String(),
+		"to":         []string{"Ann <ann@example.test>"},
+		"bcc":        []string{"carol@example.test"},
+		"subject":    "Hello",
+		"body":       "Hi <b>Ann</b>\n\nBye",
+	}))
+
+	if len(data.starts) != 1 || data.starts[0].mode != domain.DraftModeNew || data.starts[0].messageID != nil || *data.starts[0].mailboxID != mailboxID {
+		t.Fatalf("starts = %+v", data.starts)
+	}
+
+	if len(data.drafts) != 1 || data.versions[0] != 1 {
+		t.Fatalf("drafts = %v versions = %v", data.drafts, data.versions)
+	}
+
+	content := data.drafts[0]
+
+	if content.MailboxID != mailboxID || content.To[0].Name != "Ann" || content.To[0].Email != "ann@example.test" || len(content.Cc) != 0 || content.Bcc[0].Email != "carol@example.test" || content.Subject != "Hello" {
+		t.Errorf("content = %+v", content)
+	}
+
+	if content.BodyText != "Hi <b>Ann</b>\n\nBye" || content.BodyHTML != "<p>Hi &lt;b&gt;Ann&lt;/b&gt;</p><p>Bye</p>" {
+		t.Errorf("body = %q html = %q", content.BodyText, content.BodyHTML)
+	}
+
+	if !slices.Equal(data.sent, []uuid.UUID{data.draft.Draft.ID}) || len(data.deleted) != 0 {
+		t.Errorf("sent = %v deleted = %v", data.sent, data.deleted)
+	}
+
+	if output["sent"] != true || output["mailbox_id"] != data.draft.Draft.MailboxID.String() {
+		t.Errorf("output = %v", output)
+	}
+
+	for _, id := range data.userIDs {
+		if id != grant.User.ID {
+			t.Errorf("user ids = %v", data.userIDs)
+		}
+	}
+}
+
+func TestSendEmailReplyKeepsPrefillAndQuote(t *testing.T) {
+	draftID, mailboxID, threadID, messageID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	data := &fakeData{draft: domain.DraftDetail{Draft: domain.Draft{
+		ID: draftID, MailboxID: mailboxID, ThreadID: &threadID, Version: 1, Mode: domain.DraftModeReplyAll,
+		To: []domain.Address{{Email: "ann@example.test"}}, Cc: []domain.Address{{Email: "bob@example.test"}}, Subject: "Re: Plans",
+		BodyText: "\n\nOn Monday Ann wrote:\n> Lunch?", BodyHTML: "<p><br></p><p>On Monday Ann wrote:</p><blockquote>Lunch?</blockquote>",
+	}}}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+
+	output := structured(t, callTool(t, server, "send_email", map[string]any{
+		"reply_to_message_id": messageID.String(),
+		"mode":                "reply_all",
+		"body":                "Sounds good",
+	}))
+
+	if len(data.starts) != 1 || data.starts[0].mode != domain.DraftModeReplyAll || data.starts[0].messageID == nil || *data.starts[0].messageID != messageID || data.starts[0].mailboxID != nil {
+		t.Fatalf("starts = %+v", data.starts)
+	}
+
+	content := data.drafts[0]
+
+	if content.MailboxID != mailboxID || content.Subject != "Re: Plans" || content.To[0].Email != "ann@example.test" || content.Cc[0].Email != "bob@example.test" {
+		t.Errorf("content = %+v", content)
+	}
+
+	if content.BodyText != "Sounds good\n\nOn Monday Ann wrote:\n> Lunch?" || content.BodyHTML != "<p>Sounds good</p><p><br></p><p>On Monday Ann wrote:</p><blockquote>Lunch?</blockquote>" {
+		t.Errorf("body = %q html = %q", content.BodyText, content.BodyHTML)
+	}
+
+	if output["thread_id"] != threadID.String() {
+		t.Errorf("output = %v", output)
+	}
+}
+
+func TestSendEmailRejectsBadInput(t *testing.T) {
+	data := &fakeData{}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+	replyTo := uuid.New().String()
+
+	for name, args := range map[string]map[string]any{
+		"no recipients":     {"body": "hi"},
+		"no body":           {"to": []string{"a@example.test"}, "body": "  "},
+		"bad address":       {"to": []string{"not an address"}, "body": "hi"},
+		"bad mailbox":       {"mailbox_id": "nope", "to": []string{"a@example.test"}, "body": "hi"},
+		"reply without id":  {"mode": "reply", "body": "hi"},
+		"new with reply id": {"mode": "new", "reply_to_message_id": replyTo, "to": []string{"a@example.test"}, "body": "hi"},
+		"forward":           {"mode": "forward", "reply_to_message_id": replyTo, "to": []string{"a@example.test"}, "body": "hi"},
+		"bad reply id":      {"reply_to_message_id": "nope", "body": "hi"},
+		"long subject":      {"to": []string{"a@example.test"}, "subject": strings.Repeat("x", domain.MaxDraftSubjectRunes+1), "body": "hi"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if result := callTool(t, server, "send_email", args); result["isError"] != true {
+				t.Errorf("accepted %v: %v", args, result)
+			}
+		})
+	}
+
+	if len(data.starts) != 0 || len(data.sent) != 0 {
+		t.Errorf("starts = %v sent = %v", data.starts, data.sent)
+	}
+}
+
+func TestSendEmailDeletesTheDraftWhenSendingFails(t *testing.T) {
+	data := &fakeData{sendErr: &domain.ThrottledError{RetryAfter: time.Minute}}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+
+	result := callTool(t, server, "send_email", map[string]any{"to": []string{"a@example.test"}, "body": "hi"})
+
+	raw, _ := json.Marshal(result)
+	if result["isError"] != true || !strings.Contains(string(raw), "try again in 1m0s") {
+		t.Errorf("result = %s", raw)
+	}
+
+	if !slices.Equal(data.deleted, []uuid.UUID{data.draft.Draft.ID}) {
+		t.Errorf("deleted = %v, want the new draft", data.deleted)
+	}
+
+	data.sendErr = nil
+	data.saveErr = fmt.Errorf("%w: this mailbox needs to be reconnected before you can send from it", domain.ErrInvalid)
+
+	result = callTool(t, server, "send_email", map[string]any{"to": []string{"a@example.test"}, "body": "hi"})
+
+	raw, _ = json.Marshal(result)
+	if result["isError"] != true || !strings.Contains(string(raw), "needs to be reconnected") || len(data.sent) != 1 || len(data.deleted) != 2 {
+		t.Errorf("result = %s sent = %v deleted = %v", raw, data.sent, data.deleted)
+	}
+}
+
+func TestSendDraftChecksTheVersion(t *testing.T) {
+	draftID, mailboxID := uuid.New(), uuid.New()
+	data := &fakeData{draft: domain.DraftDetail{Draft: domain.Draft{ID: draftID, MailboxID: mailboxID, Version: 3}}}
+	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+
+	result := callTool(t, server, "send_draft", map[string]any{"draft_id": draftID.String(), "version": 2})
+
+	raw, _ := json.Marshal(result)
+	if result["isError"] != true || !strings.Contains(string(raw), "changed since version 2") || len(data.sent) != 0 {
+		t.Fatalf("stale version = %s, sent = %v", raw, data.sent)
+	}
+
+	for _, args := range []map[string]any{{"draft_id": draftID.String(), "version": 3}, {"draft_id": draftID.String()}} {
+		output := structured(t, callTool(t, server, "send_draft", args))
+
+		if output["sent"] != true || output["mailbox_id"] != mailboxID.String() {
+			t.Errorf("output = %v", output)
+		}
+	}
+
+	if !slices.Equal(data.sent, []uuid.UUID{draftID, draftID}) || len(data.deleted) != 0 {
+		t.Errorf("sent = %v deleted = %v", data.sent, data.deleted)
+	}
+
+	if result := callTool(t, server, "send_draft", map[string]any{"draft_id": "nope"}); result["isError"] != true {
+		t.Errorf("bad id = %v", result)
+	}
+}
+
 func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 	server, _ := newServer(t, domain.AllScopes(), &fakeData{}, refusingLimiter{})
 
@@ -700,7 +951,9 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 			t.Errorf("%s has no schema", document.Name)
 		}
 
-		if slices.Contains(draftTools, document.Name) != (document.Scope == string(domain.ScopeDraft)) || (document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
+		if slices.Contains(draftTools, document.Name) != (document.Scope == string(domain.ScopeDraft)) ||
+			slices.Contains(sendTools, document.Name) != (document.Scope == string(domain.ScopeSend)) ||
+			(document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
 			t.Errorf("%s scope %s readOnly %v", document.Name, document.Scope, document.ReadOnly)
 		}
 	}

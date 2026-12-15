@@ -116,7 +116,7 @@ func remoteMessage(message *gmailapi.Message, folders folderSet) mail.RemoteMess
 		Cc:              parseAddressList(header(payload, "Cc")),
 		ReplyTo:         parseAddressList(header(payload, "Reply-To")),
 		Subject:         decodeHeader(header(payload, "Subject")),
-		Snippet:         html.UnescapeString(message.Snippet),
+		Snippet:         mail.CleanSnippet(html.UnescapeString(message.Snippet)),
 		ReceivedAt:      time.UnixMilli(message.InternalDate).UTC(),
 		IsRead:          !slices.Contains(message.LabelIds, labelUnread),
 		IsStarred:       slices.Contains(message.LabelIds, labelStarred),

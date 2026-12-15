@@ -52,8 +52,8 @@ Sync writes are upserts keyed by `(mailbox_id, external_id)`, and `mailbox_sync_
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `GET /api/threads?mailbox=<id\|all>&folder=inbox&q=&unread=&starred=&attachments=&cursor=` | Thread-collapsed list: newest message per thread in the folder, with count, unread count and participants |
 | `GET /api/threads/{threadId}`                                | Every message header in the thread, oldest first, with attachments                              |
-| `GET /api/messages/{messageId}/body?images=`                 | Sanitized HTML or plain text, plus attachment list                                             |
-| `GET /api/messages/{messageId}/attachments/{attachmentId}`   | Streams the attachment with `Content-Disposition: attachment`, a sanitized filename and `X-Content-Type-Options: nosniff`; `?inline=1` serves raster images inline and nothing else |
+| `GET /api/messages/{messageId}/body?images=`                 | Sanitized HTML or plain text, plus attachment list and the parsed calendar invite (see 4.5) when the message carries one |
+| `GET /api/messages/{messageId}/attachments/{attachmentId}`   | Streams the attachment with `Content-Disposition: attachment`, a sanitized filename, `X-Content-Type-Options: nosniff` and the CSP `default-src 'none'; sandbox`; `?inline=1` classifies the bytes, never the declared type, and serves raster images, PDFs (`%PDF-`), and mp4, webm, ogg, mp3 and wav media inline as their sniffed type, and valid UTF-8 without NUL bytes (HTML, SVG and XML included) inline as `text/plain; charset=utf-8`; anything else still downloads |
 | `PATCH /api/threads/{threadId}`                              | `{ read?, starred? }`                                                                          |
 | `POST /api/threads/{threadId}/move`                          | `{ to: inbox\|archive\|trash\|spam }`                                                           |
 | `POST /api/image-senders`                                    | Always load remote images from a sender                                                        |
@@ -78,7 +78,9 @@ Threads are addressed by eml's own thread id so the frontend never handles provi
 
 ### 4.2 Thread view
 
-`/threads/:threadId` opens as a detail panel over the list with a back label from the scope. Messages stack as cards; all but the newest unread collapse to sender and snippet. Each expanded card shows From, To, Cc (collapsed to "to me and 3 others" until tapped), date, the sandboxed body frame sized to its content and scaled down to the card width when the mail is wider (wide newsletters shrink to fit instead of scrolling sideways), attachments as rows with type icons, and actions: Reply, Reply all, Forward (from [compose.md](compose.md)), Star, Archive, Trash, Mark unread. Opening a thread marks it read.
+`/threads/:threadId` opens as a detail panel over the list with a back label from the scope. Messages stack as cards; all but the newest unread collapse to sender and snippet. Each expanded card shows the sender's name with their address beside it, the To recipients right below (no "From:"/"To:" labels), Cc when present, the date, the sandboxed body frame sized to its content and scaled down to the card width when the mail is wider (wide newsletters shrink to fit instead of scrolling sideways), attachments as rows with type icons (a thumbnail for images up to 2 MB) and a download button, and actions: Reply, Reply all, Forward (from [compose.md](compose.md)), Star, Archive, Trash, Mark unread. Opening a thread marks it read.
+
+Tapping an attachment row opens a preview sheet with the filename, type and size, and a Download button. The client picks the preview from the declared type and extension; the server's sniffing above is the safety boundary. Images show inline, PDFs in an `<object>` (Chromium renders them despite the sandbox CSP), audio and video with native controls, and text in a scrollable monospace block limited to the first 256 KB. Anything else, or a preview that fails to load, shows a file card; tapping the image or the card downloads the file.
 
 ### 4.3 Tabs and toolbar
 
@@ -90,6 +92,12 @@ Folders (Inbox, Starred, Sent, Drafts, Archive, Spam, Trash) are chosen in the m
 
 On authenticated app mount (`AppShell` via `useMailCache`), `hydrateMailCache` restores persisted entries with `setQueryData(key, data, { updatedAt })` so stale data renders immediately and revalidates in the background when online, and `subscribeMailCache` listens to query cache additions, updates (including optimistic read, star, and move updates and newly fetched infinite pages), and removals. `clearMailCache(userId)`, `clearAllMailCaches()`, and `getMailCacheStats(userId)` allow inspection and wiping; logout, account deletion, and 401 unauthorized resets wipe the on-device cache alongside `queryClient.clear()`.
 
+### 4.5 Calendar invites
+
+When a message carries a `text/calendar` or `application/ics` part, or an attachment named `*.ics` (the first one, up to 512 KiB), the provider returns its text with the body and `MessageService.Body` parses it (RFC 5545: line unfolding, text unescaping, quoted parameters) into `calendarEvent` on the body response. Only the first `VEVENT` is read, ignoring nested components such as `VALARM`; an invite without a `DTSTART` yields no event. The event carries the iTIP `METHOD`, `STATUS`, summary, description, location, start and end (`TZID` resolved to an IANA zone, Windows zone names mapped; all-day events are UTC midnights with an exclusive end; a missing end comes from `DURATION` or defaults to one day or zero length), a readable repeat rule from `RRULE`, the organizer, and attendees with `accepted`, `declined`, `tentative` or `needs-action` and whether they are optional. `conferenceUrl` is `X-GOOGLE-CONFERENCE` or `CONFERENCE`, else the first Google Meet, Zoom or Teams link in the location, description or `URL`, and only ever an `http(s)` URL. Nothing is stored; the invite stays an ordinary attachment too.
+
+The thread view renders it above the message body as a Google Calendar–style card: a Google-blue accent and date tile (month strip, day, weekday), a status pill (Cancelled when `STATUS:CANCELLED` or `METHOD:CANCEL`, Updated when the subject starts with "Updated invitation" or "Updated event", Reply for `METHOD:REPLY`, otherwise Invitation or Event), the time range in the reader's time zone (all-day ranges end the day before the exclusive end), the repeat rule, a "Join with Google Meet" button for `meet.google.com` links ("Join meeting" otherwise, hidden once cancelled), the location linking to a Google Maps search unless it is itself an `http(s)` URL, the organizer and guests with response icons and a "5 guests" / "2 yes, 1 awaiting" summary (collapsed past three), and a line-clamped description with Google's join-info block cut off. Description and location are untrusted: they render as text (HTML in a description is reduced to its text through an inert `DOMParser` document) and links open in a new tab with `rel="noopener noreferrer"`. RSVP buttons are out of scope.
+
 ## 5. Configuration
 
 `SYNC_CRON` (default `*/5 * * * *`, or `off`) and `SYNC_COOLDOWN` (default `5s`) return from fin. `SYNC_WINDOW_DAYS` (default `90`) and `SYNC_WINDOW_MAX` (default `2000`). All four are in `.env.example`; an invalid cron expression fails startup.
@@ -98,7 +106,7 @@ Metrics: `eml_syncs_total{trigger,outcome}` (trigger `manual` or `scheduled`; ou
 
 ## 6. Tests
 
-Sync mapping (Gmail labels and IMAP flags to roles and flags), history expiry fallback, idempotent re-run, cursor saved last; thread keys for IMAP; list SQL tenancy and cursor ordering via handler fakes; sanitizer cases (script, event handlers, `javascript:` links, CSS expressions, `cid:` rewriting, forms); image proxy address refusal and content-type checks; optimistic action rollback in the service.
+Sync mapping (Gmail labels and IMAP flags to roles and flags), history expiry fallback, idempotent re-run, cursor saved last; thread keys for IMAP; list SQL tenancy and cursor ordering via handler fakes; sanitizer cases (script, event handlers, `javascript:` links, CSS expressions, `cid:` rewriting, forms); image proxy address refusal and content-type checks; optimistic action rollback in the service; calendar invite extraction in both providers and the ICS parser (folding, escaping, `VALARM` isolation, time zones, all-day and `DURATION` ends, attendee status, conference link fallback and `javascript:` rejection).
 
 ## 7. Risks
 
