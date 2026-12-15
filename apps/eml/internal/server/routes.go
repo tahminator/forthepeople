@@ -11,6 +11,7 @@ import (
 type Handlers struct {
 	Auth           *handler.AuthHandler
 	Push           *handler.PushHandler
+	Notifications  *handler.NotificationHandler
 	Version        *handler.VersionHandler
 	Terms          *handler.TermsHandler
 	AdminUsers     *handler.AdminUserHandler
@@ -38,6 +39,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	authed := huma.NewGroup(session)
 	authed.UseMiddleware(RequireTerms(api))
 	h.Push.Register(authed)
+	h.Notifications.Register(authed)
 	h.Mailboxes.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")

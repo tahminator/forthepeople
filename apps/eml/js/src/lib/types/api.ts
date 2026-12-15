@@ -1,4 +1,4 @@
-import type { components } from "@/lib/api/schema.gen";
+import type { components, paths } from "@/lib/api/schema.gen";
 
 type Schemas = components["schemas"];
 
@@ -25,3 +25,10 @@ export type ServerSecurity = ServerSettings["security"];
 export type AddImapMailboxBody = Schemas["AddIMAPMailboxBody"];
 
 export type UpdateMailboxBody = Schemas["UpdateMailboxBody"];
+
+type SettingsPath = paths["/api/notifications/settings"];
+
+export type NotificationSettings =
+  SettingsPath["get"]["responses"][200]["content"]["application/json"];
+
+export type MailboxNotification = NotificationSettings["mailboxes"][number];

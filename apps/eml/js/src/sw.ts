@@ -19,6 +19,7 @@ interface PushPayload {
   body: string;
   tag: string;
   url: string;
+  badge: number | null;
 }
 
 const remoteImageMaxAgeSeconds = 7 * 24 * 60 * 60;
@@ -65,6 +66,22 @@ const stringField = (value: unknown, key: string) => {
   return typeof field === "string" ? field : null;
 };
 
+const numberField = (value: unknown, key: string) => {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+
+  const field: unknown = Reflect.get(value, key);
+
+  return typeof field === "number" && Number.isInteger(field) && field >= 0 ? field : null;
+};
+
+const updateBadge = async (count: number) => {
+  const update = count === 0 ? self.navigator.clearAppBadge() : self.navigator.setAppBadge(count);
+
+  await update.catch(() => null);
+};
+
 const parsePushPayload = (data: PushMessageData | null): PushPayload | null => {
   if (data === null) {
     return null;
@@ -87,7 +104,7 @@ const parsePushPayload = (data: PushMessageData | null): PushPayload | null => {
     return null;
   }
 
-  return { title, body, tag, url };
+  return { title, body, tag, url, badge: numberField(value, "badge") };
 };
 
 const openUrl = async (url: string) => {
@@ -116,7 +133,7 @@ self.addEventListener("push", (event) => {
     return;
   }
 
-  event.waitUntil(
+  const tasks = [
     self.registration.showNotification(payload.title, {
       body: payload.body,
       tag: payload.tag,
@@ -124,7 +141,13 @@ self.addEventListener("push", (event) => {
       badge: "/pwa-64x64.png",
       data: { url: payload.url },
     }),
-  );
+  ];
+
+  if (payload.badge !== null && "setAppBadge" in self.navigator) {
+    tasks.push(updateBadge(payload.badge));
+  }
+
+  event.waitUntil(Promise.all(tasks));
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -72,6 +72,7 @@ func serve() error {
 	rateLimits := postgres.NewRateLimitRepository(pool)
 	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
 	mailboxes := postgres.NewMailboxRepository(pool)
+	notifications := postgres.NewNotificationRepository(pool)
 	pinger := postgres.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
@@ -124,6 +125,7 @@ func serve() error {
 		rateLimiter,
 		recorder,
 	)
+	notificationService := service.NewNotificationService(notifications, pushService)
 	userService := service.NewUserService(users, mailboxService)
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
@@ -133,6 +135,7 @@ func serve() error {
 	handlers := server.Handlers{
 		Auth:           handler.NewAuthHandler(authService, cookies),
 		Push:           handler.NewPushHandler(pushService),
+		Notifications:  handler.NewNotificationHandler(notificationService),
 		Version:        handler.NewVersionHandler(cfg.Version),
 		Terms:          handler.NewTermsHandler(userService),
 		AdminUsers:     handler.NewAdminUserHandler(users, userService),

@@ -20,4 +20,5 @@ type PushMessage struct {
 	Body  string
 	Tag   string
 	URL   string
+	Badge *int
 }

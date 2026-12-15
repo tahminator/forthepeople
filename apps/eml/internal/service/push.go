@@ -67,6 +67,7 @@ type pushPayload struct {
 	Body  string `json:"body"`
 	Tag   string `json:"tag"`
 	URL   string `json:"url"`
+	Badge *int   `json:"badge,omitempty"`
 }
 
 func (s *PushService) Enabled() bool {
@@ -107,7 +108,7 @@ func (s *PushService) SendToUser(ctx context.Context, userID uuid.UUID, message 
 		return fmt.Errorf("list push subscriptions: %w", err)
 	}
 
-	payload, err := json.Marshal(pushPayload{Title: message.Title, Body: message.Body, Tag: message.Tag, URL: message.URL})
+	payload, err := json.Marshal(pushPayload{Title: message.Title, Body: message.Body, Tag: message.Tag, URL: message.URL, Badge: message.Badge})
 	if err != nil {
 		return fmt.Errorf("encode push payload: %w", err)
 	}

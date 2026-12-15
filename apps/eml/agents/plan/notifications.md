@@ -22,7 +22,27 @@ Sync runs every 5 minutes by default, so notifications can lag by up to that. Re
 
 ## 2. Data
 
-DB-only PR: `mailboxes.notify` and `users.push_previews boolean NOT NULL DEFAULT true`.
+DB-only PR: `mailboxes.notify boolean NOT NULL DEFAULT true`, `mailboxes.notified_through timestamptz` (nullable) and `users.push_previews boolean NOT NULL DEFAULT true`.
+
+`notified_through` is the watermark of the newest `messages.created_at` of the mailbox that has been considered for a notification. `NotificationService` implements `service.MailSyncListener` (`MailboxSynced(ctx, userID, mailboxID)`), which `SyncService` calls after a successful sync; `NoopMailSyncListener` stands in until then. Nothing happens when push is not configured. One repository transaction claims the candidates:
+
+1. Lock the mailbox row (`FOR UPDATE`).
+2. When `notified_through` is NULL, set it to the newest `created_at` of the mailbox's messages (or `now()` when it has none) and notify nothing: the first sync of a mailbox never notifies.
+3. Otherwise select the messages in the `inbox`-role folder with `created_at > notified_through`, then move the watermark to the newest `created_at` of all the mailbox's messages past the old watermark, inbox or not, so other folders never re-trigger.
+
+The service then drops read messages, messages received more than an hour ago and muted mailboxes, groups by thread (newest message per thread), and sends through `PushService.SendToUser`. The badge is the user's count of distinct inbox threads with an unread message, queried separately and sent on every notification (omitted if that query fails).
+
+## 2.1 API
+
+All under `/api` with cookie auth.
+
+| Method and path                           | Body                      | Response                                                                       |
+| ----------------------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
+| `GET /notifications/settings`             |                           | `200 {"showPreviews": bool, "mailboxes": [{"mailboxId": uuid, "notify": bool}]}` in mailbox order |
+| `PATCH /notifications/settings`           | `{"showPreviews": bool}`  | `200`, same shape as GET                                                       |
+| `PUT /notifications/mailboxes/{mailboxId}`| `{"notify": bool}`        | `204`; `404` when the mailbox is not the user's                                |
+
+Push payload: `{"title", "body", "tag", "url", "badge"?}`. A single thread uses the thread id as `tag` and `/threads/<threadId>` as `url`. The summary uses title `eml`, body `N new messages in <mailbox address>` (N counts messages), `tag` `mailbox-<mailboxId>` and `url` `/?mailbox=<mailboxId>`. With previews off a thread notification reads "New message" with the mailbox address as its body. Payloads never carry message body text or snippets.
 
 ## 3. Frontend
 
