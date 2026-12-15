@@ -24,14 +24,14 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
       classNames: {
         toast:
           "flex w-full items-center gap-3 rounded-[24px] border border-border bg-popover/92 px-4 py-3 text-popover-foreground shadow-lg backdrop-blur-xl",
-        title: "text-[14px] font-medium leading-snug text-foreground",
-        description: "text-[13px] leading-snug text-muted-foreground",
+        title: "text-[length:calc(14*var(--type-unit))] font-medium leading-snug text-foreground",
+        description: "text-[length:calc(13*var(--type-unit))] leading-snug text-muted-foreground",
         content: "flex min-w-0 flex-1 flex-col gap-0.5",
         icon: "flex size-5 shrink-0 items-center justify-center",
         actionButton:
-          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity active:opacity-80",
+          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[length:calc(13*var(--type-unit))] font-medium text-primary-foreground transition-opacity active:opacity-80",
         cancelButton:
-          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-muted px-3 text-[13px] font-medium text-foreground transition-opacity active:opacity-80",
+          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-muted px-3 text-[length:calc(13*var(--type-unit))] font-medium text-foreground transition-opacity active:opacity-80",
         closeButton:
           "ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground",
       },
