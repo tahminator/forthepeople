@@ -34,6 +34,9 @@ registerRoute(
     denylist: [
       /^\/api\//u,
       /^\/auth\//u,
+      /^\/oauth\//u,
+      /^\/\.well-known\//u,
+      /^\/mcp$/u,
       /^\/mailboxes\//u,
       /^\/swagger/u,
       /^\/openapi/u,
