@@ -320,14 +320,15 @@
     -webkit-touch-callout: none;
   }
   :root {
-    --type-unit: calc(1rem / 16);
+    --type-scale: 1;
+    --type-unit: calc(1rem / 16 * var(--type-scale));
   }
   html {
     -webkit-tap-highlight-color: transparent;
   }
   @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
     :root {
-      --type-unit: calc(1rem / 17);
+      --type-unit: calc(1rem / 17 * var(--type-scale));
       --spacing: calc(0.25rem * 16 / 17);
     }
     html {

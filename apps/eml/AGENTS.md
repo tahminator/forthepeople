@@ -13,6 +13,7 @@ eml is a PWA email client for Google and custom-domain mailboxes: a Go backend (
   - [search.md](agents/plan/search.md): the query syntax and execution for searching and filtering lists.
   - [compose.md](agents/plan/compose.md): compose, reply, reply all and forward with To, Cc and Bcc, the From picker, sending, and drafts.
   - [notifications.md](agents/plan/notifications.md): Web Push for new mail, per mailbox.
+  - [text-size.md](agents/plan/text-size.md): the Settings text size control that scales all text from the device's size.
   - [mcp.md](agents/plan/mcp.md): bringing fin's MCP server back with mail read and draft tools.
 
 ## Working with the plans

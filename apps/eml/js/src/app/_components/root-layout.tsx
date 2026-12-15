@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration, useMatch } from "react-router";
 
 import { InstallGuide } from "@/app/_components/install-guide";
+import { TextSizeProvider } from "@/app/_components/text-size-provider";
 import { ThemeProvider, useTheme } from "@/app/_components/theme-provider";
 import { UpdatePrompt } from "@/app/_components/update-prompt";
 import { Toaster } from "@/components/ui/sonner";
@@ -23,14 +24,16 @@ export function RootLayout() {
 
   return (
     <ThemeProvider>
-      {standalone || consent || desktopBrowser || installGateDisabled ? (
-        <Outlet />
-      ) : (
-        <InstallGuide />
-      )}
-      <ScrollRestoration />
-      <UpdatePrompt />
-      <ThemedToaster />
+      <TextSizeProvider>
+        {standalone || consent || desktopBrowser || installGateDisabled ? (
+          <Outlet />
+        ) : (
+          <InstallGuide />
+        )}
+        <ScrollRestoration />
+        <UpdatePrompt />
+        <ThemedToaster />
+      </TextSizeProvider>
     </ThemeProvider>
   );
 }
