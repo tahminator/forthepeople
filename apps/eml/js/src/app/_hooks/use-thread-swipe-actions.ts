@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { undoTarget } from "@/lib/mail-folders";
@@ -13,6 +14,7 @@ const destinationLabel: Record<MoveTarget, string> = {
 
 export function useThreadSwipeActions(folder: ThreadFolder) {
   const move = useMoveThread();
+  const [trashing, setTrashing] = useState<ThreadSummary | null>(null);
   const restoreTo = undoTarget(folder);
 
   const moveWithUndo = (summary: ThreadSummary, to: MoveTarget) => {
@@ -43,12 +45,19 @@ export function useThreadSwipeActions(folder: ThreadFolder) {
     moveWithUndo(summary, "archive");
   };
 
-  const trash = (summary: ThreadSummary) => {
-    moveWithUndo(summary, "trash");
-  };
-
   return {
     archive: folder === "archive" ? undefined : archive,
-    trash: folder === "trash" ? undefined : trash,
+    trash: folder === "trash" ? undefined : setTrashing,
+    confirmTrash: {
+      open: trashing !== null,
+      onCancel: () => {
+        setTrashing(null);
+      },
+      onConfirm: () => {
+        if (trashing !== null) {
+          moveWithUndo(trashing, "trash");
+        }
+      },
+    },
   };
 }

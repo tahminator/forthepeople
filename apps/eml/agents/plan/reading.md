@@ -71,7 +71,7 @@ Threads are addressed by eml's own thread id so the frontend never handles provi
 - `/` is the Inbox. Its `PageHeader` title is a button showing the current scope (**All inboxes** or a mailbox's display name with its color dot) and the unread count; tapping it opens a bottom sheet (shadcn `Dialog` styled like fin's dialogs on phones) listing **All inboxes**, then each mailbox with its color, address and unread count, and **Manage mailboxes** linking to Settings.
 - The scope lives in the URL search params (`?mailbox=<id>`; absent means All inboxes when there are two or more mailboxes, otherwise the only one) and the last choice is remembered per user in `localStorage` through a `lib/hooks` store, like fin's theme.
 - Horizontal swipe on the header cycles mailboxes (fin's `use-horizontal-swipe`).
-- Rows are `ListSection` rows: sender, subject, snippet, relative time (fin's `formatAge`), unread dot, star, paperclip, and in All inboxes a colored bar for the mailbox. Swipe right to archive, left to trash, with undo in a `sonner` toast.
+- Rows are `ListSection` rows: sender, subject, snippet, relative time (fin's `formatAge`), unread dot, star, paperclip, and in All inboxes a colored bar for the mailbox. Every row is the same height (snippet always takes two lines) with a dim hairline between rows. A short swipe right or left stays open on the Archive or Trash action, which runs when tapped; tapping the row closes it, and only one row stays open. A long swipe (past 60% of the width) runs the action directly. Trash always asks for confirmation (swipe, tap or the thread toolbar), and moves show undo in a `sonner` toast.
 - Loading is `MessageListSkeleton` from `components/skeletons.tsx`. Empty inbox: "You're all caught up". Re-auth needed: a banner under the header ("Reconnect work@company.com") linking to the mailbox in Settings, which is fin's reauth banner brought back.
 - Infinite scroll with `useInfiniteQuery` over `nextCursor`, plus fin's `LoadMoreButton` as a fallback.
 
@@ -85,7 +85,7 @@ Folders (Inbox, Starred, Sent, Drafts, Archive, Spam, Trash) are chosen in the m
 
 ## 5. Configuration
 
-`SYNC_CRON` (default `*/5 * * * *`, or `off`) and `SYNC_COOLDOWN` (default `30s`) return from fin. `SYNC_WINDOW_DAYS` (default `90`) and `SYNC_WINDOW_MAX` (default `2000`). All four are in `.env.example`; an invalid cron expression fails startup.
+`SYNC_CRON` (default `*/5 * * * *`, or `off`) and `SYNC_COOLDOWN` (default `5s`) return from fin. `SYNC_WINDOW_DAYS` (default `90`) and `SYNC_WINDOW_MAX` (default `2000`). All four are in `.env.example`; an invalid cron expression fails startup.
 
 Metrics: `eml_syncs_total{trigger,outcome}` (trigger `manual` or `scheduled`; outcome `success`, `needs_reauth`, `error`, `throttled`, `skipped`), `eml_scheduled_sync_last_run_*` gauges (timestamp, mailboxes, failures, duration) and `eml_mail_provider_requests_total{kind,operation,outcome}` (operation `sync`, `body`, `attachment`, `modify`).
 

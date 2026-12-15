@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ListRow } from "@/components/list-section";
 import { formatAge } from "@/lib/format";
 import { useSwipeRow } from "@/lib/hooks/use-swipe-row";
+import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
 import { threadPath } from "@/lib/mail-folders";
 import { mailboxColorClass } from "@/lib/mailbox-colors";
 import { addressLabel, sentRecipients } from "@/lib/recipients";
@@ -24,14 +25,31 @@ function rowSender(thread: ThreadSummary, folder: ThreadFolder): string {
   return folder === "sent" ? sentRecipients(thread.to) : addressLabel(thread.from);
 }
 
-function SwipeBackdrop() {
+function SwipeBackdrop({ onRun }: { onRun: (direction: SwipeDirection) => void }) {
   return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-0 flex items-center justify-between px-6 text-white group-data-[swipe=left]/row:bg-destructive group-data-[swipe=right]/row:bg-success"
-    >
-      <ArchiveIcon className="size-5" />
-      <Trash2Icon className="size-5" />
+    <div className="absolute inset-0 flex items-stretch justify-between text-white group-data-[swipe=left]/row:bg-destructive group-data-[swipe=right]/row:bg-success">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Archive"
+        className="invisible flex w-22 items-center justify-center group-data-[swipe=right]/row:visible"
+        onClick={() => {
+          onRun("right");
+        }}
+      >
+        <ArchiveIcon className="size-5" />
+      </button>
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Move to Trash"
+        className="invisible flex w-22 items-center justify-center group-data-[swipe=left]/row:visible"
+        onClick={() => {
+          onRun("left");
+        }}
+      >
+        <Trash2Icon className="size-5" />
+      </button>
     </div>
   );
 }
@@ -62,7 +80,7 @@ function ThreadRowLink({
       to={threadPath(thread.id)}
       state={{ backLabel }}
       preventScrollReset
-      className="flex min-h-13 w-full items-start gap-2 px-4 py-2.5 outline-none focus-visible:bg-fill active:bg-fill"
+      className="flex w-full items-start gap-2 px-4 py-2.5 outline-none focus-visible:bg-fill active:bg-fill"
     >
       <span className="flex h-5.5 w-2.5 shrink-0 items-center justify-center">
         {unread ? <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" /> : null}
@@ -94,7 +112,7 @@ function ThreadRowLink({
           </span>
           <RowMeta thread={thread} />
         </span>
-        <span className="line-clamp-2 type-subheadline text-muted-foreground">
+        <span className="line-clamp-2 h-[2lh] type-subheadline text-muted-foreground">
           {thread.snippet}
         </span>
       </span>
@@ -111,7 +129,7 @@ export function ThreadRow({
   onArchive,
   onTrash,
 }: ThreadRowProps) {
-  const { rowRef, frameRef, handlers } = useSwipeRow({
+  const { rowRef, frameRef, run, handlers } = useSwipeRow({
     onRight:
       onArchive === undefined
         ? undefined
@@ -129,9 +147,9 @@ export function ThreadRow({
   return (
     <ListRow
       ref={frameRef}
-      className="group/row touch-pan-y overflow-hidden p-0 not-first:before:left-8"
+      className="group/row touch-pan-y overflow-hidden p-0 not-first:before:left-8 not-first:before:z-10 not-first:before:scale-y-100 not-first:before:bg-foreground/10"
     >
-      <SwipeBackdrop />
+      <SwipeBackdrop onRun={run} />
       <div ref={rowRef} className="relative w-full bg-card" {...handlers}>
         {mailbox === null ? null : (
           <span

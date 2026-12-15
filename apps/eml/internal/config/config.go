@@ -99,7 +99,7 @@ func NewFromEnv() (Config, error) {
 		},
 		Sync: SyncConfig{
 			Cron:       env.optional("SYNC_CRON", DefaultSyncCron),
-			Cooldown:   env.duration("SYNC_COOLDOWN", 30*time.Second),
+			Cooldown:   env.duration("SYNC_COOLDOWN", 5*time.Second),
 			WindowDays: env.integer("SYNC_WINDOW_DAYS", 90),
 			WindowMax:  env.integer("SYNC_WINDOW_MAX", 2000),
 		},

@@ -1,5 +1,6 @@
 import { ThreadRow } from "@/app/_components/inbox/thread-row";
 import { useThreadSwipeActions } from "@/app/_hooks/use-thread-swipe-actions";
+import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
 import { ListRow, ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
@@ -51,6 +52,7 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
           <LoadMoreButton loading={paging.loading} onLoadMore={paging.fetchNext} />
         </ListRow>
       ) : null}
+      <ConfirmTrashDialog {...actions.confirmTrash} />
     </ListSection>
   );
 }

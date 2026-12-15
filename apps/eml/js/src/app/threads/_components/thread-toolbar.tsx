@@ -1,5 +1,7 @@
 import { ArchiveIcon, MailIcon, StarIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
 
+import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,8 @@ export function ThreadToolbar({
   onTrash,
   onMarkUnread,
 }: ThreadToolbarProps) {
+  const [confirming, setConfirming] = useState(false);
+
   return (
     <div className="flex items-center rounded-full glass-sm">
       <Button
@@ -44,10 +48,19 @@ export function ThreadToolbar({
         size="icon-lg"
         className="text-foreground"
         aria-label="Move to Trash"
-        onClick={onTrash}
+        onClick={() => {
+          setConfirming(true);
+        }}
       >
         <Trash2Icon />
       </Button>
+      <ConfirmTrashDialog
+        open={confirming}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onConfirm={onTrash}
+      />
       <Button
         variant="ghost"
         size="icon-lg"
