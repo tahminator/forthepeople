@@ -187,11 +187,11 @@ func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, input domain.
 const deleteUser = `
 WITH deleted_rate_limits AS (
     DELETE FROM rate_limits AS r
-    WHERE r.key = $1::text
+    WHERE r.key = $1::uuid::text
 ),
 deleted_user AS (
     DELETE FROM users AS u
-    WHERE u.id = $1
+    WHERE u.id = $1::uuid
     RETURNING u.id
 )
 SELECT COUNT(*) AS count
