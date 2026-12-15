@@ -72,3 +72,9 @@ export type DraftMode = Draft["mode"];
 export type SaveDraftBody = Schemas["SaveDraftBody"];
 
 export type CreateDraftBody = Schemas["CreateDraftBody"];
+
+export type ConsentRequest = Schemas["ConsentRequest"];
+
+export type OAuthGrant = Schemas["OAuthGrant"];
+
+export type OAuthScope = ConsentRequest["scopes"][number];

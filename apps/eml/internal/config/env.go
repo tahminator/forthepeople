@@ -64,3 +64,21 @@ func (e *envReader) integer(key string, fallback int) int {
 
 	return value
 }
+
+func (e *envReader) list(key string, fallback []string) []string {
+	raw := e.optional(key, "")
+
+	if raw == "" {
+		return fallback
+	}
+
+	var values []string
+
+	for item := range strings.SplitSeq(raw, ",") {
+		if trimmed := strings.TrimSpace(item); trimmed != "" {
+			values = append(values, trimmed)
+		}
+	}
+
+	return values
+}

@@ -8,6 +8,10 @@ import { LoginPage } from "@/app/login.Page";
 import { createQueryClient } from "@/lib/query-client";
 
 export const queryClient = createQueryClient(() => {
+  if (router.state.location.pathname === "/consent") {
+    return;
+  }
+
   queryClient.clear();
 
   void router.navigate("/login", { replace: true });
@@ -16,6 +20,7 @@ export const queryClient = createQueryClient(() => {
 const { pathname, search, hash } = globalThis.location;
 
 const movedPaths: Partial<Record<string, string>> = {
+  "/apps": "/settings/apps",
   "/admin": "/settings/admin",
 };
 
@@ -25,6 +30,14 @@ export const router = createMemoryRouter(
       Component: RootLayout,
       children: [
         { path: "/login", Component: LoginPage },
+        {
+          path: "/consent",
+          lazy: async () => {
+            const { ConsentPage } = await import("@/app/consent/consent.Page");
+
+            return { Component: ConsentPage };
+          },
+        },
         {
           Component: AuthenticatedLayout,
           children: [
@@ -37,6 +50,14 @@ export const router = createMemoryRouter(
                 return { Component: SettingsPage };
               },
               children: [
+                {
+                  path: "apps",
+                  lazy: async () => {
+                    const { AppsPage } = await import("@/app/settings/apps/apps.Page");
+
+                    return { Component: AppsPage };
+                  },
+                },
                 {
                   path: "admin",
                   lazy: async () => {
@@ -126,7 +147,7 @@ export const router = createMemoryRouter(
   { initialEntries: [`${movedPaths[pathname] ?? pathname}${search}${hash}`] },
 );
 
-const addressablePaths = new Set<string>();
+const addressablePaths = new Set(["/consent"]);
 
 function syncAddressBar(location: Location) {
   const url = addressablePaths.has(location.pathname) ? createPath(location) : "/";

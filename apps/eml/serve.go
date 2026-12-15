@@ -22,7 +22,9 @@ import (
 	"github.com/tahminator/eml/internal/mail/discover"
 	"github.com/tahminator/eml/internal/mail/gmail"
 	"github.com/tahminator/eml/internal/mail/imap"
+	"github.com/tahminator/eml/internal/mcpserver"
 	"github.com/tahminator/eml/internal/metrics"
+	"github.com/tahminator/eml/internal/oauth"
 	"github.com/tahminator/eml/internal/push"
 	"github.com/tahminator/eml/internal/repository/postgres"
 	"github.com/tahminator/eml/internal/server"
@@ -82,6 +84,12 @@ func serve() error {
 	drafts := postgres.NewDraftRepository(pool)
 	contacts := postgres.NewContactRepository(pool)
 	pinger := postgres.NewPinger(pool)
+	oauthRepos := service.OAuthRepositories{
+		Clients:        postgres.NewOAuthClientRepository(pool),
+		Authorizations: postgres.NewOAuthAuthorizationRepository(pool),
+		Grants:         postgres.NewOAuthGrantRepository(pool),
+		Tokens:         postgres.NewOAuthTokenRepository(pool),
+	}
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
@@ -177,6 +185,18 @@ func serve() error {
 		Limiter:   rateLimiter,
 		Recorder:  recorder,
 	})
+	oauthService := service.NewOAuthService(
+		service.OAuthConfig{
+			Issuer:          cfg.OAuthIssuer(),
+			Resource:        cfg.MCPResource(),
+			AccessTokenTTL:  cfg.MCP.AccessTokenTTL,
+			RefreshTokenTTL: cfg.MCP.RefreshTokenTTL,
+			GrantMaxAge:     cfg.MCP.GrantMaxAge,
+		},
+		oauthRepos,
+		oauth.NewMetadataDocumentFetcher(oauth.PublicAddressesOnly),
+		recorder,
+	)
 	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	mux := http.NewServeMux()
@@ -193,7 +213,32 @@ func serve() error {
 		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
 		Threads:        handler.NewThreadHandler(messageService, syncService),
 		Drafts:         handler.NewDraftHandler(draftService),
+		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),
 		RequireSession: server.RequireSession(api, authService),
+	}
+
+	if cfg.MCP.Enabled {
+		mcpMessages := newMCPMessages(messageService)
+
+		handlers.OAuth = handler.NewOAuthHandler(oauthService, rateLimiter, handler.DefaultOAuthLimits())
+		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
+			Verifier:  oauthService,
+			Mailboxes: mailboxes,
+			Searcher:  mcpMessages,
+			Threads:   mcpMessages,
+			Bodies:    mcpMessages,
+			Unread:    mcpMessages,
+			Drafts:    newMCPDrafts(draftService),
+			Limiter:   rateLimiter,
+			Recorder:  recorder,
+			Config: mcpserver.Config{
+				ResourceMetadataURL: cfg.PublicURL + handler.ResourceMetadataPath,
+				PublicURL:           cfg.PublicURL,
+				AllowedOrigins:      cfg.MCP.AllowedOrigins,
+				Version:             cfg.Version,
+				CallLimit:           mcpserver.DefaultCallLimit(),
+			},
+		})
 	}
 
 	if cfg.StaticDir != "" {

@@ -1,0 +1,47 @@
+package mcpserver
+
+import (
+	"context"
+	"uuid"
+
+	"github.com/tahminator/eml/internal/domain"
+)
+
+type MailboxLister interface {
+	List(ctx context.Context, userID uuid.UUID) ([]domain.Mailbox, error)
+}
+
+type SearchRequest struct {
+	MailboxID *uuid.UUID
+	Role      domain.FolderRole
+	Query     string
+	Unread    bool
+	Cursor    string
+}
+
+type SearchPage struct {
+	Items      []domain.ThreadSummary
+	NextCursor *string
+}
+
+type ThreadSearcher interface {
+	SearchThreads(ctx context.Context, user domain.User, request SearchRequest) (SearchPage, error)
+}
+
+type ThreadReader interface {
+	Thread(ctx context.Context, user domain.User, threadID uuid.UUID) (domain.ThreadDetail, error)
+}
+
+type BodyReader interface {
+	Body(ctx context.Context, user domain.User, messageID uuid.UUID, loadImages bool) (domain.MessageBody, error)
+}
+
+type UnreadCounter interface {
+	UnreadCounts(ctx context.Context, user domain.User) ([]domain.UnreadCount, error)
+}
+
+type DraftWriter interface {
+	NewDraft(ctx context.Context, user domain.User, mailboxID *uuid.UUID) (domain.DraftDetail, error)
+	GetDraft(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error)
+	SaveDraft(ctx context.Context, user domain.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error)
+}

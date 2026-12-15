@@ -189,6 +189,22 @@ WITH deleted_rate_limits AS (
     DELETE FROM rate_limits AS r
     WHERE r.key = $1::uuid::text
 ),
+deleted_clients AS (
+    DELETE FROM oauth_clients AS oc
+    WHERE oc.id IN (SELECT g.client_id FROM oauth_grants AS g WHERE g.user_id = $1::uuid)
+      AND NOT EXISTS (
+          SELECT 1
+          FROM oauth_grants AS g
+          WHERE g.client_id = oc.id
+            AND g.user_id <> $1::uuid
+      )
+      AND NOT EXISTS (
+          SELECT 1
+          FROM oauth_authorizations AS a
+          WHERE a.client_id = oc.id
+            AND a.user_id IS DISTINCT FROM $1::uuid
+      )
+),
 deleted_user AS (
     DELETE FROM users AS u
     WHERE u.id = $1::uuid

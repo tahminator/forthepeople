@@ -11,10 +11,14 @@ var ErrThrottled = errors.New("throttled")
 type RateLimitScope string
 
 const (
-	RateLimitScopeSync        RateLimitScope = "sync"
-	RateLimitScopePushTest    RateLimitScope = "push_test"
-	RateLimitScopeMailboxTest RateLimitScope = "mailbox_test"
-	RateLimitScopeSend        RateLimitScope = "send"
+	RateLimitScopeSync           RateLimitScope = "sync"
+	RateLimitScopePushTest       RateLimitScope = "push_test"
+	RateLimitScopeMailboxTest    RateLimitScope = "mailbox_test"
+	RateLimitScopeSend           RateLimitScope = "send"
+	RateLimitScopeOAuthRegister  RateLimitScope = "oauth_register"
+	RateLimitScopeOAuthToken     RateLimitScope = "oauth_token"
+	RateLimitScopeOAuthAuthorize RateLimitScope = "oauth_authorize"
+	RateLimitScopeMCPGrant       RateLimitScope = "mcp_grant"
 )
 
 func (s RateLimitScope) Valid() bool {
@@ -22,7 +26,11 @@ func (s RateLimitScope) Valid() bool {
 	case RateLimitScopeSync,
 		RateLimitScopePushTest,
 		RateLimitScopeMailboxTest,
-		RateLimitScopeSend:
+		RateLimitScopeSend,
+		RateLimitScopeOAuthRegister,
+		RateLimitScopeOAuthToken,
+		RateLimitScopeOAuthAuthorize,
+		RateLimitScopeMCPGrant:
 		return true
 	}
 

@@ -388,3 +388,15 @@ type noRevoker struct{}
 func (noRevoker) RevokeAll(context.Context, uuid.UUID) error {
 	return nil
 }
+
+func TestRoutesMCPAndOAuthPathsNeverFallThroughToTheSPA(t *testing.T) {
+	router := newRouter(t, fakeResolver{})
+
+	for _, path := range []string{"/oauth/unknown", "/.well-known/unknown", "/oauth/token"} {
+		rec := serve(t, router, http.MethodGet, path)
+
+		if strings.Contains(rec.Body.String(), "<html") {
+			t.Errorf("%s served the SPA", path)
+		}
+	}
+}

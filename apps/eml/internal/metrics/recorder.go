@@ -12,6 +12,10 @@ type Recorder interface {
 	ScheduledSyncFinished(mailboxes, failures int, elapsed time.Duration)
 	MailProviderRequested(kind ProviderKind, operation ProviderOperation, outcome CallOutcome)
 	MessageSent(kind SendKind, outcome SendOutcome)
+	OAuthTokenRequested(grantType OAuthGrantType, outcome OAuthOutcome)
+	OAuthClientRegistered(source ClientSource, outcome OAuthOutcome)
+	OAuthConsentDecided(decision ConsentDecision)
+	MCPToolCalled(tool MCPTool, outcome ToolOutcome, elapsed time.Duration)
 }
 
 type Prometheus struct{}
@@ -77,3 +81,27 @@ func (Noop) ScheduledSyncFinished(int, int, time.Duration) {}
 func (Noop) MailProviderRequested(ProviderKind, ProviderOperation, CallOutcome) {}
 
 func (Noop) MessageSent(SendKind, SendOutcome) {}
+func (Prometheus) OAuthTokenRequested(grantType OAuthGrantType, outcome OAuthOutcome) {
+	oauthTokenRequestsTotal.WithLabelValues(grantType.String(), outcome.String()).Inc()
+}
+
+func (Prometheus) OAuthClientRegistered(source ClientSource, outcome OAuthOutcome) {
+	oauthClientRegistrationsTotal.WithLabelValues(source.String(), outcome.String()).Inc()
+}
+
+func (Prometheus) OAuthConsentDecided(decision ConsentDecision) {
+	oauthConsentsTotal.WithLabelValues(decision.String()).Inc()
+}
+
+func (Prometheus) MCPToolCalled(tool MCPTool, outcome ToolOutcome, elapsed time.Duration) {
+	mcpToolCallsTotal.WithLabelValues(tool.String(), outcome.String()).Inc()
+	mcpToolDuration.WithLabelValues(tool.String()).Observe(elapsed.Seconds())
+}
+
+func (Noop) OAuthTokenRequested(OAuthGrantType, OAuthOutcome) {}
+
+func (Noop) OAuthClientRegistered(ClientSource, OAuthOutcome) {}
+
+func (Noop) OAuthConsentDecided(ConsentDecision) {}
+
+func (Noop) MCPToolCalled(MCPTool, ToolOutcome, time.Duration) {}

@@ -57,6 +57,8 @@ const (
 	RouteGroupAuth
 	RouteGroupDocs
 	RouteGroupStatic
+	RouteGroupMCP
+	RouteGroupOAuth
 )
 
 func (g RouteGroup) String() string {
@@ -69,13 +71,17 @@ func (g RouteGroup) String() string {
 		return "docs"
 	case RouteGroupStatic:
 		return "static"
+	case RouteGroupMCP:
+		return "mcp"
+	case RouteGroupOAuth:
+		return "oauth"
 	}
 
 	return "unknown"
 }
 
 func allRouteGroups() []RouteGroup {
-	return []RouteGroup{RouteGroupAPI, RouteGroupAuth, RouteGroupDocs, RouteGroupStatic}
+	return []RouteGroup{RouteGroupAPI, RouteGroupAuth, RouteGroupDocs, RouteGroupStatic, RouteGroupMCP, RouteGroupOAuth}
 }
 
 type Method int

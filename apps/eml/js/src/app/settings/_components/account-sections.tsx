@@ -1,4 +1,4 @@
-import { ShieldIcon } from "lucide-react";
+import { BotIcon, ShieldIcon } from "lucide-react";
 
 import { DeleteAccountCard } from "@/app/_components/delete-account/delete-account-card";
 import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
@@ -11,6 +11,9 @@ export function AccountSections() {
 
   return (
     <>
+      <ListSection>
+        <SettingsLinkRow to="/settings/apps" icon={<BotIcon />} title="MCP" />
+      </ListSection>
       {me.data?.isAdmin === true ? (
         <ListSection>
           <SettingsLinkRow to="/settings/admin" icon={<ShieldIcon />} title="Admin" />
