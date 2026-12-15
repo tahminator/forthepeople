@@ -13,7 +13,9 @@ export function ThreadList({ scope }: { scope: MailboxScope }) {
   }
 
   if (threads.isError) {
-    return <ErrorState error={threads.error} onRetry={threads.refetch} />;
+    return (
+      <ErrorState title="Couldn’t load your mail" error={threads.error} onRetry={threads.refetch} />
+    );
   }
 
   if (threads.data.length === 0) {

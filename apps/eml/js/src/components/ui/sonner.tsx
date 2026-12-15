@@ -8,10 +8,14 @@ import {
 import { Toaster as Sonner } from "sonner";
 import type { ToasterProps } from "sonner";
 
+const belowStatusBar = { top: "max(1rem, env(safe-area-inset-top))" };
+
 const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
   <Sonner
     theme={theme}
     className="toaster group"
+    offset={belowStatusBar}
+    mobileOffset={belowStatusBar}
     icons={{
       success: <CircleCheckIcon className="size-4.5 text-success" />,
       info: <InfoIcon className="size-4.5 text-primary" />,
@@ -29,11 +33,11 @@ const Toaster = ({ theme = "system", ...props }: ToasterProps) => (
         content: "flex min-w-0 flex-1 flex-col gap-0.5",
         icon: "flex size-5 shrink-0 items-center justify-center",
         actionButton:
-          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[length:calc(13*var(--type-unit))] font-medium text-primary-foreground transition-opacity active:opacity-80",
+          "relative inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[length:calc(13*var(--type-unit))] font-medium text-primary-foreground transition-opacity after:absolute after:-inset-1.5 active:opacity-80",
         cancelButton:
-          "inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-muted px-3 text-[length:calc(13*var(--type-unit))] font-medium text-foreground transition-opacity active:opacity-80",
+          "relative inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-muted px-3 text-[length:calc(13*var(--type-unit))] font-medium text-foreground transition-opacity after:absolute after:-inset-1.5 active:opacity-80",
         closeButton:
-          "ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground",
+          "relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors after:absolute after:-inset-2 hover:bg-muted/80 hover:text-foreground",
       },
     }}
     {...props}

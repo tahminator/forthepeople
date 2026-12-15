@@ -13,7 +13,9 @@ export function DraftPage() {
   }
 
   if (draft.isError) {
-    return <ComposerError error={draft.error} onRetry={draft.refetch} />;
+    return (
+      <ComposerError title="Couldn’t open this draft" error={draft.error} onRetry={draft.refetch} />
+    );
   }
 
   return <Composer key={draft.data.id} draft={draft.data} />;

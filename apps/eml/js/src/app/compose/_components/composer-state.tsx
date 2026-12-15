@@ -30,9 +30,11 @@ export function ComposerLoading() {
 }
 
 export function ComposerError({
+  title,
   error,
   onRetry,
 }: {
+  title: string;
   error: unknown;
   onRetry: () => Promise<unknown>;
 }) {
@@ -40,7 +42,7 @@ export function ComposerError({
     <>
       <ComposeHeader leading={<CloseButton />} />
       <div className="mx-auto w-full max-w-2xl px-4 pt-1">
-        <ErrorState error={error} onRetry={onRetry} />
+        <ErrorState title={title} error={error} onRetry={onRetry} />
       </div>
     </>
   );

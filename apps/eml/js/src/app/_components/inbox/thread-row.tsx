@@ -62,7 +62,7 @@ function ThreadRowLink({
       to={threadPath(thread.id)}
       state={{ backLabel }}
       preventScrollReset
-      className="flex min-h-13 w-full items-start gap-2 px-4 py-2.5 active:bg-fill"
+      className="flex min-h-13 w-full items-start gap-2 px-4 py-2.5 outline-none focus-visible:bg-fill active:bg-fill"
     >
       <span className="flex h-5.5 w-2.5 shrink-0 items-center justify-center">
         {unread ? <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" /> : null}
@@ -74,7 +74,10 @@ function ThreadRowLink({
             {rowSender(thread, folder)}
           </span>
           {thread.messageCount > 1 ? (
-            <span className="type-subheadline text-muted-foreground">{thread.messageCount}</span>
+            <span className="type-subheadline text-muted-foreground">
+              {thread.messageCount}
+              <span className="sr-only"> messages</span>
+            </span>
           ) : null}
           <span className="ml-auto shrink-0 type-subheadline text-muted-foreground">
             {formatAge(thread.receivedAt, now)}

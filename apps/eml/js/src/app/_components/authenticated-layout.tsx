@@ -19,7 +19,7 @@ export function AuthenticatedLayout() {
       return <Navigate to="/login" replace />;
     }
 
-    return <ErrorState error={me.error} onRetry={me.refetch} />;
+    return <ErrorState title="Couldn’t load your account" error={me.error} onRetry={me.refetch} />;
   }
 
   if (!me.data.termsAccepted) {

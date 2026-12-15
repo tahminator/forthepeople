@@ -1,3 +1,4 @@
+import { MailPlusIcon } from "lucide-react";
 import { Link, Outlet } from "react-router";
 
 import { Inbox } from "@/app/_components/inbox/inbox";
@@ -29,7 +30,11 @@ function InboxContent() {
     return (
       <>
         <PageHeader title="Inbox" />
-        <ErrorState error={mailboxes.error} onRetry={mailboxes.refetch} />
+        <ErrorState
+          title="Couldn’t load your mailboxes"
+          error={mailboxes.error}
+          onRetry={mailboxes.refetch}
+        />
       </>
     );
   }
@@ -39,6 +44,7 @@ function InboxContent() {
       <>
         <PageHeader title="Inbox" />
         <EmptyState
+          icon={<MailPlusIcon />}
           title="Add your first mailbox"
           description="Connect Gmail, Google Workspace, or any address with IMAP."
           action={

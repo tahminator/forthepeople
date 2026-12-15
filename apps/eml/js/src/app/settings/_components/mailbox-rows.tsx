@@ -35,7 +35,7 @@ export function MailboxRow({ mailbox }: { mailbox: Mailbox }) {
       <Link
         to={mailboxPath(mailbox.id)}
         preventScrollReset
-        className={cn(linkClassName, "active:bg-fill")}
+        className={cn(linkClassName, "outline-none focus-visible:bg-fill active:bg-fill")}
       >
         <MailboxRowLeading>
           <MailboxDot color={mailbox.color} />
@@ -71,7 +71,10 @@ export function AddMailboxRow({ atLimit }: { atLimit: boolean }) {
         <Link
           to={addMailboxPath}
           preventScrollReset
-          className={cn(linkClassName, "text-primary active:bg-fill")}
+          className={cn(
+            linkClassName,
+            "text-primary outline-none focus-visible:bg-fill active:bg-fill",
+          )}
         >
           {content}
         </Link>

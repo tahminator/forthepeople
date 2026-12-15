@@ -18,7 +18,11 @@ function ThreadView({ threadId }: { threadId: string }) {
   return (
     <DetailPanel backLabel={backLabel} backTo="/">
       {thread.isError ? (
-        <ErrorState error={thread.error} onRetry={thread.refetch} />
+        <ErrorState
+          title="Couldn’t load this conversation"
+          error={thread.error}
+          onRetry={thread.refetch}
+        />
       ) : (
         <ThreadDetailSkeleton />
       )}

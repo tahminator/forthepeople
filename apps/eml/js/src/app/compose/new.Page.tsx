@@ -52,7 +52,7 @@ export function NewDraftPage() {
   useOnceWhen(true, start);
 
   if (create.isError) {
-    return <ComposerError error={create.error} onRetry={retry} />;
+    return <ComposerError title="Couldn’t start a message" error={create.error} onRetry={retry} />;
   }
 
   return <ComposerLoading />;

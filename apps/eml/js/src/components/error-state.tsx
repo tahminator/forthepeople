@@ -12,18 +12,19 @@ import {
 import { errorMessage } from "@/lib/errors";
 
 interface ErrorStateProps {
+  title?: string;
   error: unknown;
   onRetry: () => Promise<unknown>;
 }
 
-export function ErrorState({ error, onRetry }: ErrorStateProps) {
+export function ErrorState({ title = "Couldn’t load this", error, onRetry }: ErrorStateProps) {
   return (
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <CircleAlertIcon className="text-destructive" />
         </EmptyMedia>
-        <EmptyTitle>Couldn’t load this</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{errorMessage(error)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

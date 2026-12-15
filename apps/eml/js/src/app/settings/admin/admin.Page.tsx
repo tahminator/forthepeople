@@ -1,3 +1,4 @@
+import { UsersIcon } from "lucide-react";
 import { Navigate } from "react-router";
 
 import { AddUserDialog } from "@/app/settings/admin/_components/add-user-dialog";
@@ -19,12 +20,13 @@ function AllowedUserResults({ currentUserId }: { currentUserId: string }) {
   }
 
   if (users.isError) {
-    return <ErrorState error={users.error} onRetry={users.refetch} />;
+    return <ErrorState title="Couldn’t load users" error={users.error} onRetry={users.refetch} />;
   }
 
   if (users.data.length === 0) {
     return (
       <EmptyState
+        icon={<UsersIcon />}
         title="No users"
         description="Add someone to let them sign in to eml."
         action={<AddUserDialog size="default" />}

@@ -16,7 +16,7 @@ export function SettingsLinkRow({ to, icon, title }: SettingsLinkRowProps) {
       <Link
         to={to}
         preventScrollReset
-        className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
+        className="flex min-h-13 w-full items-center gap-3 px-4 py-2 outline-none focus-visible:bg-fill active:bg-fill"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary [&_svg]:size-5">
           {icon}

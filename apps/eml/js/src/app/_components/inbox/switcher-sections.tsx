@@ -29,7 +29,8 @@ export const folderIcons: Record<ThreadFolder, ReactNode> = {
   trash: <Trash2Icon />,
 };
 
-const rowButtonClass = "flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill";
+const rowButtonClass =
+  "flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:bg-fill active:bg-fill";
 
 const rowClass = "p-0 not-first:before:left-12";
 

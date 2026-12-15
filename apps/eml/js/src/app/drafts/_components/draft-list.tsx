@@ -1,5 +1,5 @@
 import { DraftRow } from "@/app/drafts/_components/draft-row";
-import { EmptyState } from "@/components/empty-state";
+import { NoDrafts } from "@/app/drafts/_components/no-drafts";
 import { ErrorState } from "@/components/error-state";
 import { ListSection } from "@/components/list-section";
 import { LoadMoreButton } from "@/components/load-more-button";
@@ -24,13 +24,13 @@ export function DraftList({ scope }: { scope: string }) {
   }
 
   if (drafts.isError) {
-    return <ErrorState error={drafts.error} onRetry={drafts.refetch} />;
+    return (
+      <ErrorState title="Couldn’t load drafts" error={drafts.error} onRetry={drafts.refetch} />
+    );
   }
 
   if (drafts.data.length === 0) {
-    return (
-      <EmptyState title="No drafts" description="Messages you start but don’t send show up here." />
-    );
+    return <NoDrafts />;
   }
 
   const colors = new Map(mailboxes.data?.items.map((mailbox) => [mailbox.id, mailbox.color]));

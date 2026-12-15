@@ -22,7 +22,13 @@ function MailboxDetails({ mailboxId }: { mailboxId: string }) {
   }
 
   if (mailbox.isError) {
-    return <ErrorState error={mailbox.error} onRetry={mailbox.refetch} />;
+    return (
+      <ErrorState
+        title="Couldn’t load this mailbox"
+        error={mailbox.error}
+        onRetry={mailbox.refetch}
+      />
+    );
   }
 
   if (mailbox.data === null) {

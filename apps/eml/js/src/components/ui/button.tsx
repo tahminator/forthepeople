@@ -17,9 +17,10 @@ const buttonVariants = cva(
         link: "text-primary",
       },
       size: {
-        default: "h-9 gap-1.5 rounded-xl px-4 type-body",
+        default:
+          "relative h-9 gap-1.5 rounded-xl px-4 type-body after:absolute after:inset-x-0 after:-inset-y-1",
         xs: "h-6 gap-1 rounded-lg px-2 type-caption1 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[10px] px-3 type-subheadline [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "relative h-7 gap-1 rounded-[10px] px-3 type-subheadline after:absolute after:inset-x-0 after:-inset-y-2 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-[50px] gap-2 rounded-[14px] px-5 type-body",
         icon: "relative size-9 rounded-full after:absolute after:-inset-1 [&_svg:not([class*='size-'])]:size-5",
         "icon-xs": "size-6 rounded-full [&_svg:not([class*='size-'])]:size-3",

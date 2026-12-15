@@ -1,4 +1,4 @@
-import { CircleCheckIcon } from "lucide-react";
+import { CircleCheckIcon, MailQuestionIcon } from "lucide-react";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/empty-state";
@@ -17,6 +17,7 @@ export function MailboxAddedAlert() {
 export function MailboxNotFound() {
   return (
     <EmptyState
+      icon={<MailQuestionIcon />}
       title="Mailbox not found"
       description="It may have been removed."
       action={

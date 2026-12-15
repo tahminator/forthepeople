@@ -58,7 +58,11 @@ export function MailboxSection() {
     return (
       <ListSection header={header}>
         <li>
-          <ErrorState error={mailboxes.error} onRetry={mailboxes.refetch} />
+          <ErrorState
+            title="Couldn’t load your mailboxes"
+            error={mailboxes.error}
+            onRetry={mailboxes.refetch}
+          />
         </li>
       </ListSection>
     );

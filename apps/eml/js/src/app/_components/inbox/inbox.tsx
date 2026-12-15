@@ -18,7 +18,7 @@ export function Inbox() {
   return (
     <div
       ref={pullRef}
-      className="relative flex flex-col gap-4"
+      className="relative flex flex-1 flex-col gap-4"
       style={{
         transform: pull.distance === 0 ? undefined : `translateY(${pull.distance}px)`,
         transition: pull.settling && !pull.reducedMotion ? "transform 220ms ease-out" : undefined,

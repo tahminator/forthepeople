@@ -30,11 +30,23 @@ export function Toolbar() {
       <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-end px-4">
         <div className="flex items-center rounded-full glass-sm">
           <RefreshButton mailboxId={scope.mailboxId} disabled={scope.mailboxes.length === 0} />
-          <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link to={composePath(scope.mailboxId)} aria-label="Compose">
+          {scope.mailboxes.length === 0 ? (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="text-foreground"
+              aria-label="Compose"
+              disabled
+            >
               <PencilIcon />
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
+              <Link to={composePath(scope.mailboxId)} aria-label="Compose">
+                <PencilIcon />
+              </Link>
+            </Button>
+          )}
           <span aria-hidden="true" className="h-5 w-px bg-foreground/15" />
           <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
             <Link

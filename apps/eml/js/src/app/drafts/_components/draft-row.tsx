@@ -21,7 +21,7 @@ export function DraftRow({ draft, now, dotColor }: DraftRowProps) {
       <Link
         to={`/compose/${draft.id}`}
         state={{ backLabel: "Drafts" }}
-        className="flex min-h-13 w-full min-w-0 flex-col gap-0.5 px-4 py-3 transition-colors active:bg-accent"
+        className="flex min-h-13 w-full min-w-0 flex-col gap-0.5 px-4 py-3 outline-none focus-visible:bg-fill active:bg-fill"
       >
         <div className="flex items-center gap-2">
           {dotColor === null ? null : <MailboxDot color={dotColor} />}
