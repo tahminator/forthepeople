@@ -28,7 +28,7 @@ export function useEventSearch(query: string, options: EventSearchOptions = {}) 
     {
       enabled: trimmed.length > 0 || options.past === true,
       pageParamName: "cursor",
-      initialPageParam: undefined as string | undefined,
+      initialPageParam: null as string | null,
       getNextPageParam: (last) => last.nextCursor,
       select: (data): Event[] => data.pages.flatMap((page) => page.items),
     },

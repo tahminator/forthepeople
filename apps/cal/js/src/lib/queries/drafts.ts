@@ -12,7 +12,7 @@ export function useDrafts() {
     {},
     {
       pageParamName: "cursor",
-      initialPageParam: undefined as string | undefined,
+      initialPageParam: null as string | null,
       getNextPageParam: (last) => last.nextCursor,
       select: (data): EventDraft[] => data.pages.flatMap((page) => page.items),
     },
