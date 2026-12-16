@@ -63,6 +63,15 @@ type ContactFinder interface {
 	Contacts(ctx context.Context, credentials Credentials, query string, limit int) ([]domain.Contact, error)
 }
 
+type BusyRange struct {
+	Start time.Time
+	End   time.Time
+}
+
+type BusyFinder interface {
+	FreeBusy(ctx context.Context, credentials Credentials, emails []string, from, to time.Time) (map[string][]BusyRange, error)
+}
+
 type GoogleGrant struct {
 	Subject       string
 	Email         string

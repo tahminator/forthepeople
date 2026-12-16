@@ -58,7 +58,12 @@ function Heading({ event, kind }: { event: Event; kind: EventKind }) {
         />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h1 className={cn("type-title2 break-words", struck && "line-through decoration-1")}>
+        <h1
+          className={cn(
+            "type-title2 font-semibold break-words",
+            struck && "line-through decoration-1",
+          )}
+        >
           {event.summary === "" ? "Untitled event" : event.summary}
         </h1>
         <span className="type-subheadline text-muted-foreground">{eventWhenLabel(event)}</span>
@@ -119,7 +124,11 @@ export function EventDetails({ event, calendar, accountEmail, actions }: EventDe
   const external = safeHttpUrl(event.htmlLink);
 
   return (
-    <article style={eventColorStyle(calendar?.color)} className="flex flex-col gap-6 px-1 pt-2">
+    <article
+      style={eventColorStyle(calendar?.color)}
+      className="flex flex-col gap-6 overflow-hidden rounded-[26px] bg-card px-4 pb-5"
+    >
+      <div aria-hidden="true" className="-mx-4 -mb-1 h-1 bg-event" />
       <Heading event={event} kind={kind} />
       {conference === null || kind === "cancelled" ? null : (
         <Row icon={<VideoIcon aria-hidden="true" />}>

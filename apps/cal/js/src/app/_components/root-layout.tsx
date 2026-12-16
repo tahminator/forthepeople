@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration, useMatch } from "react-router";
+import { Outlet, useMatch } from "react-router";
 
 import { InstallGuide } from "@/app/_components/install-guide";
 import { TextSizeProvider } from "@/app/_components/text-size-provider";
@@ -30,7 +30,6 @@ export function RootLayout() {
         ) : (
           <InstallGuide />
         )}
-        <ScrollRestoration />
         <UpdatePrompt />
         <ThemedToaster />
       </TextSizeProvider>

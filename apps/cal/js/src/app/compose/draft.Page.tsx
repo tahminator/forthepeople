@@ -1,6 +1,7 @@
-import { useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 
 import { ComposeForm } from "@/app/compose/_components/compose-form";
+import { ComposeSaveButton } from "@/app/compose/_components/compose-save-button";
 import { DetailPanel } from "@/components/detail-panel";
 import { ErrorState } from "@/components/error-state";
 import { FormCardSkeleton } from "@/components/skeletons";
@@ -40,11 +41,8 @@ function DraftBody({ state }: { state: ReturnType<typeof useDraftEditor> }) {
         draft={state.loaded}
         form={state.editor.form}
         calendars={calendars.data?.items ?? []}
-        saving={state.saving}
-        autoSaving={state.autoSaving}
         deleting={state.deleting}
         onChange={state.onChange}
-        onSave={state.onSave}
         onDelete={state.onDelete}
       />
       <AlertDialog open={state.editor.conflictOpen} onOpenChange={state.setConflictOpen}>
@@ -75,12 +73,27 @@ export function DraftComposePage() {
   const { draftId = "" } = useParams();
   const backLabel = useBackLabel("Back");
   const state = useDraftEditor(draftId);
+  const editing = state.draft.data?.mode === "edit";
+  const location = useLocation();
+  const entered =
+    typeof location.state === "object" && location.state !== null && "entered" in location.state;
 
   return (
     <DetailPanel
-      title={state.draft.data?.mode === "edit" ? "Edit event" : "New event"}
+      title={editing ? "Edit event" : "New event"}
       backLabel={backLabel}
       backTo="/"
+      dismiss="close"
+      motion={entered ? "still" : "zoom"}
+      trailing={
+        <ComposeSaveButton
+          label={editing ? "Save" : "Add"}
+          saving={state.saving}
+          autoSaving={state.autoSaving}
+          disabled={state.editor === null}
+          onSave={state.onSave}
+        />
+      }
     >
       <DraftBody state={state} />
     </DetailPanel>

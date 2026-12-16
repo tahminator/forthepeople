@@ -58,6 +58,18 @@ function toInputValue(iso: string, allDay: boolean): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function shiftEndWithStart(form: DraftFormState, startValue: string): string {
+  const before = new Date(fromInputValue(form.startValue, form.allDay, "")).getTime();
+  const after = new Date(fromInputValue(startValue, form.allDay, "")).getTime();
+  const end = new Date(fromInputValue(form.endValue, form.allDay, "")).getTime();
+
+  if (Number.isNaN(before) || Number.isNaN(after) || Number.isNaN(end)) {
+    return form.endValue;
+  }
+
+  return toInputValue(new Date(end + after - before).toISOString(), form.allDay);
+}
+
 export function fromInputValue(value: string, allDay: boolean, fallbackIso: string): string {
   if (value === "") {
     return fallbackIso;

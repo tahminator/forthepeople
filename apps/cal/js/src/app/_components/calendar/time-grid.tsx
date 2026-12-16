@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
-import { DayColumn, eventKey } from "@/app/_components/calendar/time-grid-day";
-import type { DraftMinutes } from "@/app/_components/calendar/time-grid-day";
+import { DayColumn, busyForDay, eventKey } from "@/app/_components/calendar/time-grid-day";
+import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
 import { EventChip } from "@/components/event-chip";
 import { formatDayOfMonth, formatHour, formatWeekday } from "@/lib/calendar-format";
 import { hourHeightValue, layoutSpans, layoutTimed, minutesToOffset } from "@/lib/calendar-layout";
@@ -31,10 +31,12 @@ interface TimeGridProps {
   today: Date;
   calendarColors: ReadonlyMap<string, string>;
   draft?: DateRange | null | undefined;
+  busy?: Parameters<typeof busyForDay>[0];
   onSelectEvent: (event: Event) => void;
   onSelectDay?: ((day: Date) => void) | undefined;
   onSelectSlot?: ((start: Date) => void) | undefined;
   onDraftChange?: ((start: Date, end: Date) => void) | undefined;
+  onMoveEvent?: ((event: Event) => MoveEventHandler | undefined) | undefined;
 }
 
 function spanRange(event: Event, days: readonly Date[]): { first: number; last: number } | null {
@@ -160,12 +162,8 @@ function AllDayStrip({
   calendarColors: ReadonlyMap<string, string>;
   onSelectEvent: (event: Event) => void;
 }) {
-  if (spans.length === 0) {
-    return null;
-  }
-
   return (
-    <div className="flex pb-1.5">
+    <div className="flex min-h-6.5 pb-1.5">
       <div className="w-14 shrink-0" />
       <div className="grid flex-1 gap-0.5 px-px" style={columnsStyle(days.length)}>
         {spans.map((span) => (
@@ -215,10 +213,12 @@ export function TimeGrid({
   today,
   calendarColors,
   draft,
+  busy,
   onSelectEvent,
   onSelectDay,
   onSelectSlot,
   onDraftChange,
+  onMoveEvent,
 }: TimeGridProps) {
   const nowTimestamp = useNow();
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -233,7 +233,7 @@ export function TimeGrid({
 
   return (
     <div className="flex flex-col" style={{ "--hour-height": hourHeightValue() }}>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b border-border/40 bg-background/85 backdrop-blur-md">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b bg-background">
         <DayHeaders days={days} today={today} onSelectDay={onSelectDay} />
         <AllDayStrip
           days={days}
@@ -264,9 +264,11 @@ export function TimeGrid({
                 placements={timedForDay(events, day)}
                 nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
                 draft={draftForDay(draft, day)}
+                busy={busyForDay(busy, day)}
                 calendarColors={calendarColors}
                 onSelectEvent={onSelectEvent}
                 onSelectSlot={onSelectSlot}
+                onMoveEvent={onMoveEvent}
                 onDraftChange={
                   onDraftChange === undefined
                     ? undefined

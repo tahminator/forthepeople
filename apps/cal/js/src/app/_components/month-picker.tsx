@@ -28,7 +28,7 @@ export function MonthPicker({ date, today, onPick }: MonthPickerProps) {
   const header = weeks[0] ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-md animate-in px-4 pb-3 duration-150 fade-in-0 slide-in-from-top-2">
+    <div className="w-full animate-in rounded-[26px] bg-card px-3 pt-2 pb-3 duration-150 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none">
       <div className="flex items-center justify-between pb-1">
         <span className="pl-2 type-subheadline font-semibold">{monthLabel.format(shown)}</span>
         <div className="flex items-center">
@@ -79,8 +79,8 @@ export function MonthPicker({ date, today, onPick }: MonthPickerProps) {
                 className={cn(
                   "flex size-8 items-center justify-center rounded-full type-footnote tabular-nums",
                   isSameMonth(day, shown) ? "text-foreground" : "text-muted-foreground/60",
-                  selected && !isToday && "bg-fill font-semibold",
-                  isToday && "bg-primary font-semibold text-primary-foreground",
+                  isToday && !selected && "font-semibold text-primary",
+                  selected && "bg-primary font-semibold text-primary-foreground",
                 )}
               >
                 {formatDayOfMonth(day)}

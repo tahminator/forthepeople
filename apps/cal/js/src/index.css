@@ -92,7 +92,7 @@
   --sidebar-accent-foreground: #000000;
   --sidebar-border: rgba(0, 0, 0, 0.12);
   --sidebar-ring: #0088ff;
-  --event-fallback: #1a73e8;
+  --event-fallback: var(--primary);
   --event-fallback-on: #ffffff;
   --event-tint: 16%;
 
@@ -148,8 +148,8 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgba(84, 84, 88, 0.65);
   --sidebar-ring: #0a84ff;
-  --event-fallback: #8ab4f8;
-  --event-fallback-on: #202124;
+  --event-fallback: var(--primary);
+  --event-fallback-on: #ffffff;
   --event-tint: 28%;
 
   --glass-rim: rgba(255, 255, 255, 0.16);
@@ -305,6 +305,21 @@
   }
 }
 
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@utility animate-zoom-in {
+  animation: zoom-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 ::view-transition-group(.tab-indicator) {
   animation-duration: 380ms;
   animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -341,6 +356,7 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
   @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
     :root {
@@ -354,4 +370,42 @@
   html {
     @apply font-sans;
   }
+}
+
+[data-dragging] {
+  z-index: 30;
+  cursor: grabbing;
+  opacity: 0.94;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.22));
+}
+
+[data-dragging] > * {
+  transform: scale(1.03);
+  transition: transform 120ms ease-out;
+}
+
+[data-drag-time]::after {
+  content: attr(data-drag-time);
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility busy-stripes {
+  background-color: color-mix(in srgb, var(--muted-foreground) 8%, transparent);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--muted-foreground) 16%, transparent) 0 2px,
+    transparent 2px 7px
+  );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted-foreground) 22%, transparent);
 }

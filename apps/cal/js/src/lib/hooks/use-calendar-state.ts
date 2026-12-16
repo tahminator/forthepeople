@@ -7,7 +7,7 @@ import { errorMessage } from "@/lib/errors";
 import { useAccountScope } from "@/lib/hooks/use-account-scope";
 import { useAccounts } from "@/lib/queries/accounts";
 import { useCalendars } from "@/lib/queries/calendars";
-import { useOpenEvent } from "@/lib/queries/events";
+import { isPendingEvent, useOpenEvent, usePrimeEvent } from "@/lib/queries/events";
 import type { Account, Event } from "@/lib/types/api";
 
 function findAccount(accounts: Account[], accountId: string | undefined): Account | undefined {
@@ -20,6 +20,7 @@ export function useCalendarState() {
   const accounts = useAccounts();
   const calendars = useCalendars();
   const openEventMutation = useOpenEvent();
+  const primeEvent = usePrimeEvent();
 
   const accountList = accounts.data?.items ?? [];
   const calendarItems = calendars.data?.items;
@@ -40,7 +41,12 @@ export function useCalendarState() {
   const backLabel = tabTitle(location.pathname);
 
   const openEvent = async (event: Event) => {
+    if (isPendingEvent(event)) {
+      return;
+    }
+
     if (event.id !== "") {
+      primeEvent(event);
       await navigate(`/events/${event.id}`, { state: { backLabel } });
 
       return;
@@ -61,6 +67,7 @@ export function useCalendarState() {
 
   return {
     accounts: accountList,
+    accountsLoaded: accounts.isSuccess,
     accountsLimit: accounts.data?.limit ?? 10,
     calendars: calendarList,
     calendarColors,

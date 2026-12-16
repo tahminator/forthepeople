@@ -1,5 +1,7 @@
 # cal — Navigation and layout plan
 
+> [identity.md](identity.md) replaces §1, §2, the **+** button in §3 and the close button in §5.
+
 cal's calendar screens follow Google Calendar's mobile layout, drawn in Apple's design language (Liquid Glass controls, the iOS palette and type scale, grouped rows, tinted event chips). This plan changes [views.md](views.md) §1 (routes and tabs), §3 (scope and the account switcher), §5 (event view) and §6 (views), and [events.md](events.md) where it describes starting a new event from the grid.
 
 ## 1. Toolbar

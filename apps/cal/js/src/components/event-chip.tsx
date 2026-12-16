@@ -11,6 +11,7 @@ interface EventChipProps {
   timeLabel?: string | undefined;
   compact?: boolean;
   wrap?: boolean;
+  narrow?: boolean;
   onClick?: () => void;
   className?: string;
 }
@@ -21,6 +22,7 @@ export function EventChip({
   timeLabel,
   compact = false,
   wrap = false,
+  narrow = false,
   onClick,
   className,
 }: EventChipProps) {
@@ -42,7 +44,7 @@ export function EventChip({
           >
             {title}
           </span>
-          {event.conferenceUrl === "" ? null : (
+          {event.conferenceUrl === "" || narrow ? null : (
             <VideoIcon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
           )}
         </span>
@@ -61,7 +63,8 @@ export function EventChip({
   );
 
   const classes = cn(
-    "flex w-full min-w-0 items-stretch gap-1.5 overflow-hidden rounded-lg event-tint px-1.5 py-0.5 text-left text-foreground transition-opacity active:opacity-80",
+    "flex w-full min-w-0 items-stretch overflow-hidden rounded-lg event-tint py-0.5 text-left text-foreground transition-opacity active:opacity-80",
+    narrow ? "gap-1 px-1" : "gap-1.5 px-1.5",
     invitation && "outline-1 -outline-offset-1 outline-event outline-dashed",
     declined && "opacity-60",
     className,

@@ -1,5 +1,5 @@
 import { DAY_MS, MINUTE_MS, addDays, dayRange, eventRange, isSameDay } from "@/lib/calendar-time";
-import type { EventTiming } from "@/lib/calendar-time";
+import type { CalendarView, EventTiming } from "@/lib/calendar-time";
 
 export interface EventTimeLabel {
   start: string;
@@ -31,10 +31,34 @@ export function formatHour(instant: Date): string {
   return hourFormat.format(instant);
 }
 
-export function toolbarTitle(date: Date, today: Date): string {
+export function monthTitle(date: Date, today: Date): string {
   return new Intl.DateTimeFormat(undefined, { month: "long", ...yearOptions(date, today) }).format(
     date,
   );
+}
+
+export function periodTitle(view: CalendarView, days: readonly Date[], today: Date): string {
+  const first = days[0] ?? today;
+  const last = days.at(-1) ?? first;
+
+  if (view === "day") {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      ...yearOptions(first, today),
+    }).format(first);
+  }
+
+  if (view === "week" || view === "threeDay") {
+    return new Intl.DateTimeFormat(undefined, {
+      month: "short",
+      day: "numeric",
+      ...yearOptions(last, today),
+    }).formatRange(first, last);
+  }
+
+  return monthTitle(first, today);
 }
 
 export function slotWhenLabel(start: Date, end: Date): string {

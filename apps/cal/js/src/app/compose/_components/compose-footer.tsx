@@ -1,5 +1,4 @@
-import { Trash2Icon } from "lucide-react";
-
+import { ListRow, ListSection } from "@/components/list-section";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,54 +10,49 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 export function ComposeFooter({
-  saving,
-  autoSaving,
+  editing,
   deleting,
-  onSave,
   onDelete,
 }: {
-  saving: boolean;
-  autoSaving: boolean;
+  editing: boolean;
   deleting: boolean;
-  onSave: () => void;
   onDelete: () => void;
 }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button variant="ghost" className="text-destructive" disabled={deleting}>
-            <Trash2Icon className="size-4" />
-            Discard draft
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard draft?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Unsaved changes in this draft will be deleted permanently.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={onDelete}>
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+  const label = editing ? "Discard changes" : "Discard event";
 
-      <div className="flex items-center gap-3">
-        {autoSaving ? <span className="type-caption1 text-muted-foreground">Saving…</span> : null}
-        <Button disabled={saving || autoSaving} onClick={onSave}>
-          {saving ? <Spinner /> : null}
-          Save
-        </Button>
-      </div>
-    </div>
+  return (
+    <ListSection>
+      <ListRow className="p-0">
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <button
+              type="button"
+              disabled={deleting}
+              className="flex min-h-12 w-full items-center justify-center px-4 type-body text-destructive outline-none active:bg-fill disabled:opacity-40"
+            >
+              {label}
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{`${label}?`}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {editing
+                  ? "The event stays as it was. Your edits are deleted."
+                  : "This draft is deleted permanently."}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep editing</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={onDelete}>
+                Discard
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </ListRow>
+    </ListSection>
   );
 }

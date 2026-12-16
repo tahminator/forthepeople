@@ -146,6 +146,7 @@ func serve() error {
 		Recorder:  recorder,
 	})
 	contactService := service.NewContactService(calendarAccess, accounts, events, googleProvider)
+	freeBusyService := service.NewFreeBusyService(calendarAccess, accounts, googleProvider)
 	embedService := service.NewEmbedService(service.EmbedDependencies{
 		SecretKey:      cfg.SecretKey,
 		PublicURL:      cfg.PublicURL,
@@ -190,6 +191,7 @@ func serve() error {
 		Events:         handler.NewEventHandler(eventService),
 		EventDrafts:    handler.NewEventDraftHandler(draftService),
 		Contacts:       handler.NewContactHandler(contactService),
+		FreeBusy:       handler.NewFreeBusyHandler(freeBusyService),
 		Sync:           handler.NewSyncHandler(syncService),
 		Embed:          handler.NewEmbedHandler(embedService, oauthService, cfg.EmbedResource(), rateLimiter),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),

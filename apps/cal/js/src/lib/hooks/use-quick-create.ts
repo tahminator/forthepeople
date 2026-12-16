@@ -5,13 +5,16 @@ import { toast } from "sonner";
 import { HOUR_MS } from "@/lib/calendar-time";
 import { draftToFormState, formStateToBody } from "@/lib/draft-fields";
 import { errorMessage } from "@/lib/errors";
+import type { GuestChip } from "@/lib/guests";
 import { useCreateDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
+import { placeholderEvent, useOptimisticEvents } from "@/lib/queries/optimistic-events";
 import type { EventDraft } from "@/lib/types/api";
 
 export interface QuickDraft {
   start: Date;
   end: Date;
   title: string;
+  guests: GuestChip[];
 }
 
 function usePersistQuickDraft() {
@@ -30,15 +33,16 @@ function usePersistQuickDraft() {
       },
     });
     const title = quick.title.trim();
+    const requiredGuests = quick.guests.filter((guest) => guest.valid);
 
-    if (title === "") {
+    if (title === "" && requiredGuests.length === 0) {
       return created;
     }
 
     return updateDraft.mutateAsync({
       params: { path: { draftId: created.id } },
       body: formStateToBody(
-        { ...draftToFormState(created), summary: title },
+        { ...draftToFormState(created), summary: title, requiredGuests },
         created,
         created.version,
       ),
@@ -52,6 +56,7 @@ export function useQuickCreate() {
   const navigate = useNavigate();
   const { persist, persisting } = usePersistQuickDraft();
   const saveDraft = useSaveDraft();
+  const cache = useOptimisticEvents();
   const [draft, setDraft] = useState<QuickDraft | null>(null);
 
   const save = async () => {
@@ -59,13 +64,20 @@ export function useQuickCreate() {
       return;
     }
 
+    const pending = draft;
+    const rollback = cache.insert(
+      placeholderEvent(pending.start, pending.end, pending.title.trim() || "New event"),
+    );
+
+    setDraft(null);
+
     try {
-      const stored = await persist(draft);
+      const stored = await persist(pending);
 
       await saveDraft.mutateAsync({ params: { path: { draftId: stored.id } } });
-      setDraft(null);
-      toast.success("Event saved");
     } catch (error) {
+      rollback();
+      setDraft(pending);
       toast.error("Couldn’t save event", { description: errorMessage(error) });
     }
   };
@@ -87,12 +99,13 @@ export function useQuickCreate() {
 
   return {
     draft,
-    busy: persisting || saveDraft.isPending,
+    busy: persisting,
     begin: (start: Date) => {
       setDraft((prev) => ({
         start,
         end: new Date(start.getTime() + HOUR_MS),
         title: prev?.title ?? "",
+        guests: prev?.guests ?? [],
       }));
     },
     setRange: (start: Date, end: Date) => {
@@ -100,6 +113,9 @@ export function useQuickCreate() {
     },
     setTitle: (title: string) => {
       setDraft((prev) => (prev === null ? prev : { ...prev, title }));
+    },
+    setGuests: (guests: GuestChip[]) => {
+      setDraft((prev) => (prev === null ? prev : { ...prev, guests }));
     },
     cancel: () => {
       setDraft(null);

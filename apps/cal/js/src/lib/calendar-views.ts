@@ -17,12 +17,20 @@ export interface CalendarViewEntry {
 }
 
 export const calendarViews: readonly CalendarViewEntry[] = [
-  { view: "schedule", path: "/", label: "Schedule" },
+  { view: "schedule", path: "/schedule", label: "Schedule" },
   { view: "day", path: "/day", label: "Day" },
   { view: "threeDay", path: "/three-day", label: "3 Day" },
-  { view: "week", path: "/week", label: "Week" },
+  { view: "week", path: "/", label: "Week" },
   { view: "month", path: "/month", label: "Month" },
 ];
+
+export const viewShortcuts: Record<CalendarView, string> = {
+  schedule: "s",
+  day: "d",
+  threeDay: "x",
+  week: "w",
+  month: "m",
+};
 
 const timeGridViews = new Set<CalendarView>(["day", "threeDay", "week"]);
 
@@ -40,7 +48,7 @@ export function preservedViewSearch(search: string): string {
   const params = new URLSearchParams(search);
   const kept = new URLSearchParams();
 
-  for (const key of ["date", "account"]) {
+  for (const key of ["account"]) {
     const value = params.get(key);
 
     if (value !== null && value !== "") {

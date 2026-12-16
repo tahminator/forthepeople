@@ -28,7 +28,7 @@ export function EventPage() {
   ) : null;
 
   return (
-    <DetailPanel backLabel={backLabel} backTo="/" trailing={trailing} dismiss="close">
+    <DetailPanel backLabel={backLabel} backTo="/" trailing={trailing} motion="zoom">
       <EventBody detail={detail} />
     </DetailPanel>
   );

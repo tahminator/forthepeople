@@ -1,6 +1,8 @@
-import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 
 import { $api } from "@/lib/api/client";
+import type { Event, EventList } from "@/lib/types/api";
 
 export interface EventsRangeParams {
   from: string;
@@ -10,7 +12,37 @@ export interface EventsRangeParams {
   enabled?: boolean;
 }
 
-export function useEventsRange({ from, to, account, calendar, enabled = true }: EventsRangeParams) {
+function cachedRange(
+  queryClient: QueryClient,
+  { from, to, account, calendar }: EventsRangeParams,
+): EventList | undefined {
+  const start = Date.parse(from);
+  const end = Date.parse(to);
+  const seen = new Map<string, Event>();
+  const scoped = account !== undefined && account !== "" && account !== "all";
+
+  for (const [, list] of queryClient.getQueriesData<EventList>({
+    queryKey: ["get", "/api/events"],
+  })) {
+    for (const item of list?.items ?? []) {
+      const inside = Date.parse(item.start) < end && Date.parse(item.end) > start;
+      const matches =
+        (!scoped || item.accountId === account) &&
+        (calendar === undefined || calendar === "" || item.calendarId === calendar);
+
+      if (inside && matches) {
+        seen.set(item.id, item);
+      }
+    }
+  }
+
+  return seen.size === 0 ? undefined : { from, to, items: [...seen.values()] };
+}
+
+export function useEventsRange(params: EventsRangeParams) {
+  const { from, to, account, calendar, enabled = true } = params;
+  const queryClient = useQueryClient();
+
   return $api.useQuery(
     "get",
     "/api/events",
@@ -27,7 +59,7 @@ export function useEventsRange({ from, to, account, calendar, enabled = true }: 
     {
       enabled,
       staleTime: 60_000,
-      placeholderData: keepPreviousData,
+      placeholderData: (previous) => cachedRange(queryClient, params) ?? previous,
     },
   );
 }
@@ -39,6 +71,20 @@ export function useEvent(eventId: string) {
     { params: { path: { eventId } } },
     { enabled: eventId !== "" },
   );
+}
+
+export function usePrimeEvent() {
+  const queryClient = useQueryClient();
+
+  return (event: Event) => {
+    const { queryKey } = $api.queryOptions("get", "/api/events/{eventId}", {
+      params: { path: { eventId: event.id } },
+    });
+
+    if (queryClient.getQueryData(queryKey) === undefined) {
+      queryClient.setQueryData(queryKey, event, { updatedAt: 0 });
+    }
+  };
 }
 
 export function useOpenEvent() {
@@ -95,4 +141,10 @@ export function useDeleteEvent() {
       ]);
     },
   });
+}
+
+export const pendingPrefix = "pending:";
+
+export function isPendingEvent(event: Pick<Event, "id">): boolean {
+  return event.id.startsWith(pendingPrefix);
 }

@@ -1,10 +1,12 @@
 import { SearchIcon } from "lucide-react";
 
-import { ScheduleEventRow } from "@/app/_components/calendar/schedule-row";
+import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadMoreButton } from "@/components/load-more-button";
 import { DetailListSkeleton } from "@/components/skeletons";
+import { formatDateParam, startOfDay } from "@/lib/calendar-time";
+import { groupByStartDay } from "@/lib/day-groups";
 import type { useEventSearch } from "@/lib/queries/search";
 import type { Event } from "@/lib/types/api";
 
@@ -52,14 +54,14 @@ export function SearchResults({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {search.data.map((event) => (
-        <ScheduleEventRow
-          key={event.id === "" ? event.externalId : event.id}
-          event={event}
-          day={new Date(event.start)}
-          color={calendarColors.get(event.calendarId)}
-          onSelect={onSelectEvent}
+    <div className="flex flex-col gap-5">
+      {groupByStartDay(search.data).map((group) => (
+        <ScheduleDaySection
+          key={formatDateParam(group.day)}
+          group={group}
+          today={startOfDay(new Date())}
+          calendarColors={calendarColors}
+          onSelectEvent={onSelectEvent}
         />
       ))}
       {search.hasNextPage ? (

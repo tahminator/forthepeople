@@ -280,7 +280,11 @@ export function clearEventCache(userId: string): Promise<void> {
   });
 }
 
+export const bootCacheKey = "cal:boot";
+
 export function clearAllEventCaches(): Promise<void> {
+  globalThis.localStorage.removeItem(bootCacheKey);
+
   return writeStore((store) => store.clear());
 }
 

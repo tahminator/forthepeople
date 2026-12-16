@@ -1,8 +1,8 @@
 const tabTitles: Partial<Record<string, string>> = {
-  "": "Schedule",
+  "": "Week",
+  schedule: "Schedule",
   day: "Day",
   "three-day": "3 Day",
-  week: "Week",
   month: "Month",
 };
 

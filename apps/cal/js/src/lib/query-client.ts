@@ -24,6 +24,7 @@ export function createQueryClient(onUnauthorized: () => void): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
+        gcTime: 86_400_000,
         retry: shouldRetry,
       },
       mutations: {

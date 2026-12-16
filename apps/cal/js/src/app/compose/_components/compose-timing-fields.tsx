@@ -1,10 +1,16 @@
-import { ListRow, ListSection } from "@/components/list-section";
-import { SelectField } from "@/components/select-field";
-import { TextField } from "@/components/text-field";
+import { ClockIcon, GlobeIcon, RepeatIcon } from "lucide-react";
+import { useId } from "react";
+
+import { DateTimeRow } from "@/app/compose/_components/date-time-row";
+import { FormRow } from "@/app/compose/_components/form-row";
+import { InlineSelect } from "@/app/compose/_components/inline-select";
+import { ListSection } from "@/components/list-section";
 import { SelectItem } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { recurrenceOptions } from "@/lib/draft-fields";
+import { recurrenceOptions, shiftEndWithStart } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
+
+const noRepeat = "none";
 
 export function ComposeTimingFields({
   form,
@@ -15,74 +21,69 @@ export function ComposeTimingFields({
   zones: string[];
   onChange: (next: DraftFormState) => void;
 }) {
-  const inputType = form.allDay ? "date" : "datetime-local";
+  const baseId = useId();
 
   return (
-    <ListSection header="When">
-      <ListRow className="justify-between py-2.5">
-        <span className="type-body">All day</span>
+    <ListSection>
+      <FormRow icon={<ClockIcon />} label="All day" htmlFor={`${baseId}-allday`}>
         <Switch
+          id={`${baseId}-allday`}
           checked={form.allDay}
-          aria-label="All day"
           onCheckedChange={(checked) => {
             onChange({ ...form, allDay: checked });
           }}
         />
-      </ListRow>
-      <div className="px-4 py-2.5">
-        <TextField
-          label="Start"
-          name="start"
-          type={inputType}
-          value={form.startValue}
-          onChange={(event) => {
-            onChange({ ...form, startValue: event.target.value });
-          }}
-        />
-      </div>
-      <div className="px-4 py-2.5">
-        <TextField
-          label="End"
-          name="end"
-          type={inputType}
-          value={form.endValue}
-          onChange={(event) => {
-            onChange({ ...form, endValue: event.target.value });
-          }}
-        />
-      </div>
-      <div className="px-4 py-3">
-        <SelectField
-          label="Time zone"
-          name="timeZone"
-          defaultValue={form.timeZone}
-          onValueChange={(timeZone) => {
-            onChange({ ...form, timeZone });
-          }}
-        >
-          {zones.map((zone) => (
-            <SelectItem key={zone} value={zone}>
-              {zone}
-            </SelectItem>
-          ))}
-        </SelectField>
-      </div>
-      <div className="px-4 py-3">
-        <SelectField
-          label="Repeat"
+      </FormRow>
+      <DateTimeRow
+        label="Starts"
+        value={form.startValue}
+        allDay={form.allDay}
+        onChange={(startValue) => {
+          onChange({ ...form, startValue, endValue: shiftEndWithStart(form, startValue) });
+        }}
+      />
+      <DateTimeRow
+        label="Ends"
+        value={form.endValue}
+        allDay={form.allDay}
+        onChange={(endValue) => {
+          onChange({ ...form, endValue });
+        }}
+      />
+      {form.allDay ? null : (
+        <FormRow icon={<GlobeIcon />} label="Time zone" htmlFor={`${baseId}-zone`}>
+          <InlineSelect
+            id={`${baseId}-zone`}
+            name="timeZone"
+            value={form.timeZone}
+            onValueChange={(timeZone) => {
+              onChange({ ...form, timeZone });
+            }}
+          >
+            {zones.map((zone) => (
+              <SelectItem key={zone} value={zone}>
+                {zone.replaceAll("_", " ")}
+              </SelectItem>
+            ))}
+          </InlineSelect>
+        </FormRow>
+      )}
+      <FormRow icon={<RepeatIcon />} label="Repeat" htmlFor={`${baseId}-repeat`}>
+        <InlineSelect
+          id={`${baseId}-repeat`}
           name="recurrenceRule"
-          defaultValue={form.recurrenceRule}
-          onValueChange={(recurrenceRule) => {
-            onChange({ ...form, recurrenceRule });
+          value={form.recurrenceRule === "" ? noRepeat : form.recurrenceRule}
+          onValueChange={(value) => {
+            onChange({ ...form, recurrenceRule: value === noRepeat ? "" : value });
           }}
         >
           {recurrenceOptions.map((option) => (
-            <SelectItem key={option.value || "none"} value={option.value}>
+            <SelectItem key={option.value || noRepeat} value={option.value || noRepeat}>
               {option.label}
             </SelectItem>
           ))}
-        </SelectField>
-      </div>
+        </InlineSelect>
+      </FormRow>
     </ListSection>
   );
 }

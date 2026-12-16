@@ -1,57 +1,53 @@
-import { UNSAFE_LocationContext, useLocation } from "react-router";
+import { UNSAFE_LocationContext } from "react-router";
 
-import { NewEventButton } from "@/app/_components/new-event-button";
+import { CalendarHeader } from "@/app/_components/calendar/calendar-header";
 import { ReconnectBanner } from "@/app/_components/reconnect-banner";
+import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
 import { PullIndicator } from "@/components/pull-indicator";
-import { isTimeGridPath } from "@/lib/calendar-views";
 import { useAppSync } from "@/lib/hooks/use-app-sync";
-import { useBackgroundOutlet } from "@/lib/hooks/use-background-outlet";
-import { useMe } from "@/lib/queries/me";
+import { useShellLocation } from "@/lib/hooks/use-shell-location";
 import { TAB_BAR_CLEARANCE } from "@/lib/tab-bar";
 
 const LocationProvider = UNSAFE_LocationContext.Provider;
 
-function isOverlay(pathname: string): boolean {
-  return (
-    pathname === "/settings" ||
-    pathname.startsWith("/settings/") ||
-    pathname.startsWith("/events/") ||
-    pathname === "/search" ||
-    pathname.startsWith("/compose/") ||
-    pathname === "/drafts"
-  );
-}
-
 export function AppShell() {
-  const me = useMe();
-  const { pullRef, pull, syncing, triggerSync, reauthAccount } = useAppSync(
-    me.data?.id,
-    me.data?.termsAccepted === true,
-  );
-  const { background, overlay } = useBackgroundOutlet(isOverlay);
-  const location = useLocation();
-  const backgroundPath = background?.context.location.pathname ?? location.pathname;
-  const fullBleed = isTimeGridPath(backgroundPath);
+  const { pullRef, pull, syncing, triggerSync, reauthAccount } = useAppSync();
+  const { background, overlay, fullBleed, view } = useShellLocation();
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Toolbar onRefresh={triggerSync} refreshing={syncing} />
+      <Toolbar view={view} wide={fullBleed} onRefresh={triggerSync} refreshing={syncing} />
+      <PullIndicator
+        distance={pull.distance}
+        progress={pull.progress}
+        refreshing={pull.phase === "refreshing"}
+        settling={pull.settling}
+      />
       <main
         ref={pullRef}
-        className={`relative mx-auto flex w-full flex-1 flex-col ${fullBleed ? "max-w-5xl pb-24" : `max-w-2xl gap-6 px-4 pt-1 ${TAB_BAR_CLEARANCE}`}`}
+        className={`relative z-1 mx-auto flex w-full flex-1 flex-col pt-1 ${fullBleed ? "max-w-5xl gap-3" : "max-w-2xl gap-6 px-4"} ${TAB_BAR_CLEARANCE}`}
         style={{
           transform: pull.distance > 0 ? `translateY(${pull.distance}px)` : undefined,
-          transition: pull.settling && !pull.reducedMotion ? "transform 200ms ease" : undefined,
+          transition:
+            pull.settling && !pull.reducedMotion
+              ? "transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)"
+              : undefined,
         }}
       >
-        <PullIndicator progress={pull.progress} refreshing={pull.phase === "refreshing"} />
         {reauthAccount === undefined ? null : <ReconnectBanner account={reauthAccount} />}
         {background === null ? null : (
-          <LocationProvider value={background.context}>{background.outlet}</LocationProvider>
+          <LocationProvider value={background.context}>
+            {view === null ? null : (
+              <div className={fullBleed ? "px-4" : undefined}>
+                <CalendarHeader view={view} shortcuts={overlay === null} />
+              </div>
+            )}
+            {background.outlet}
+          </LocationProvider>
         )}
       </main>
-      <NewEventButton />
+      <TabBar hidden={overlay !== null} />
       {overlay}
     </div>
   );

@@ -38,7 +38,10 @@ export function NewComposePage() {
       { body: { mode: "new", start, end, allDay: false, timeZone } },
       {
         onSuccess: (draft) => {
-          void navigate(`/compose/${draft.id}`, { replace: true, state: { backLabel } });
+          void navigate(`/compose/${draft.id}`, {
+            replace: true,
+            state: { backLabel, entered: true },
+          });
         },
         onError: (error) => {
           toast.error("Couldn’t start draft", { description: errorMessage(error) });
@@ -49,7 +52,7 @@ export function NewComposePage() {
   });
 
   return (
-    <DetailPanel title="New event" backLabel={backLabel} backTo="/">
+    <DetailPanel title="New event" backLabel={backLabel} backTo="/" dismiss="close" motion="zoom">
       <FormCardSkeleton />
     </DetailPanel>
   );

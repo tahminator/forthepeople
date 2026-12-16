@@ -47,6 +47,7 @@ func NewOAuth(ctx context.Context, httpClient *http.Client, clientID, clientSecr
 		peopleapi.ContactsReadonlyScope,
 		peopleapi.ContactsOtherReadonlyScope,
 		peopleapi.DirectoryReadonlyScope,
+		calendarapi.CalendarFreebusyScope,
 	}
 
 	return &OAuth{

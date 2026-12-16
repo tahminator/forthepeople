@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
 import { NoAccountsState } from "@/app/_components/calendar/no-accounts-state";
 import { ScheduleList } from "@/app/_components/calendar/schedule-list";
+import { UpNextCard } from "@/app/_components/calendar/up-next-card";
 import { ScheduleSkeleton } from "@/components/skeletons";
 import { SCHEDULE_PAGE_DAYS, addDays, rangeQuery, scheduleDays } from "@/lib/calendar-time";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
@@ -10,7 +11,7 @@ import { useFocusedDate } from "@/lib/hooks/use-focused-date";
 import { useEventsRange } from "@/lib/queries/events";
 
 export function SchedulePage() {
-  const { date, today } = useFocusedDate();
+  const { date, today, hasCustomDate } = useFocusedDate();
   const cal = useCalendarState();
   const [span, setSpan] = useState({ past: 0, future: SCHEDULE_PAGE_DAYS });
 
@@ -30,23 +31,32 @@ export function SchedulePage() {
       {cal.accounts.length === 0 ? (
         <NoAccountsState />
       ) : (
-        <ScheduleList
-          days={days}
-          today={today}
-          calendarColors={cal.calendarColors}
-          onSelectEvent={cal.openEvent}
-          onLoadEarlier={() => {
-            setSpan((prev) => ({ ...prev, past: prev.past + SCHEDULE_PAGE_DAYS }));
-          }}
-          loadingEarlier={events.isFetching}
-          hasMore
-          loadingMore={events.isFetching}
-          onLoadMore={() => {
-            setSpan((prev) => ({ ...prev, future: prev.future + SCHEDULE_PAGE_DAYS }));
+        <>
+          {hasCustomDate ? null : (
+            <UpNextCard
+              events={events.data?.items ?? []}
+              calendarColors={cal.calendarColors}
+              onSelectEvent={cal.openEvent}
+            />
+          )}
+          <ScheduleList
+            days={days}
+            today={today}
+            calendarColors={cal.calendarColors}
+            onSelectEvent={cal.openEvent}
+            onLoadEarlier={() => {
+              setSpan((prev) => ({ ...prev, past: prev.past + SCHEDULE_PAGE_DAYS }));
+            }}
+            loadingEarlier={events.isFetching}
+            hasMore
+            loadingMore={events.isFetching}
+            onLoadMore={() => {
+              setSpan((prev) => ({ ...prev, future: prev.future + SCHEDULE_PAGE_DAYS }));
 
-            return Promise.resolve();
-          }}
-        />
+              return Promise.resolve();
+            }}
+          />
+        </>
       )}
     </CalendarViewShell>
   );

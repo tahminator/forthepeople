@@ -3,22 +3,17 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
+import { latestVersion } from "@/lib/draft-editor-state";
+import type { EditorState } from "@/lib/draft-editor-state";
 import { draftToFormState, formStateToBody } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 import { errorMessage, problemStatus } from "@/lib/errors";
+import { useCommitDraft } from "@/lib/hooks/use-commit-draft";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { useDeleteDraft, useDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
+import { useDeleteDraft, useDraft, useUpdateDraft } from "@/lib/queries/drafts";
 import type { EventDraft } from "@/lib/types/api";
 
 const autosaveDelayMs = 600;
-
-interface EditorState {
-  draftId: string;
-  form: DraftFormState;
-  version: number;
-  dirty: boolean;
-  conflictOpen: boolean;
-}
 
 function resolveActiveEditor(
   loaded: EventDraft | undefined,
@@ -54,21 +49,37 @@ function useAutosaveDraft({
 }) {
   const updateDraft = useUpdateDraft();
   const debounced = useDebouncedValue(activeEditor, autosaveDelayMs);
+  const sent = useRef<EditorState | null>(null);
+  const pending = updateDraft.isPending;
 
   useEffect(() => {
-    if (debounced === null || !debounced.dirty || loaded === undefined || savingLock.current) {
+    if (
+      debounced === null ||
+      !debounced.dirty ||
+      loaded === undefined ||
+      savingLock.current ||
+      pending ||
+      sent.current === debounced
+    ) {
       return;
     }
 
+    sent.current = debounced;
     updateDraft.mutate(
       {
         params: { path: { draftId: loaded.id } },
-        body: formStateToBody(debounced.form, loaded, debounced.version),
+        body: formStateToBody(debounced.form, loaded, latestVersion(debounced, loaded)),
       },
       {
         onSuccess: (updated) => {
           setEditor((prev) =>
-            prev === null ? prev : { ...prev, dirty: false, version: updated.version },
+            prev === null
+              ? prev
+              : {
+                  ...prev,
+                  dirty: prev.form !== debounced.form,
+                  version: updated.version,
+                },
           );
         },
         onError: (error) => {
@@ -82,7 +93,7 @@ function useAutosaveDraft({
         },
       },
     );
-  }, [debounced, loaded, savingLock, setEditor, updateDraft]);
+  }, [debounced, loaded, pending, savingLock, setEditor, updateDraft]);
 
   return updateDraft;
 }
@@ -90,7 +101,6 @@ function useAutosaveDraft({
 export function useDraftEditor(draftId: string) {
   const navigate = useNavigate();
   const draft = useDraft(draftId);
-  const saveDraft = useSaveDraft();
   const deleteDraft = useDeleteDraft();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const savingLock = useRef(false);
@@ -98,37 +108,19 @@ export function useDraftEditor(draftId: string) {
   const activeEditor = resolveActiveEditor(loaded, editor);
   const updateDraft = useAutosaveDraft({ loaded, activeEditor, savingLock, setEditor });
 
-  const save = async () => {
-    if (loaded === undefined || activeEditor === null) {
-      return;
-    }
-
-    savingLock.current = true;
-
-    try {
-      const updated = await updateDraft.mutateAsync({
-        params: { path: { draftId: loaded.id } },
-        body: formStateToBody(activeEditor.form, loaded, activeEditor.version),
-      });
-      const event = await saveDraft.mutateAsync({ params: { path: { draftId: updated.id } } });
-
-      await navigate(event.id === "" ? "/" : `/events/${event.id}`, { replace: true });
-    } catch (error) {
-      if (problemStatus(error) === 409) {
-        setEditor((prev) => (prev === null ? prev : { ...prev, conflictOpen: true }));
-      } else {
-        toast.error("Couldn’t save event", { description: errorMessage(error) });
-      }
-    } finally {
-      savingLock.current = false;
-    }
-  };
+  const save = useCommitDraft({
+    loaded,
+    editor: activeEditor,
+    savingLockRef: savingLock,
+    setEditor,
+    updateDraft,
+  });
 
   return {
     draft,
     loaded,
     editor: activeEditor,
-    saving: saveDraft.isPending,
+    saving: save.saving,
     autoSaving: updateDraft.isPending,
     deleting: deleteDraft.isPending,
     onChange: (form: DraftFormState) => {
@@ -137,7 +129,7 @@ export function useDraftEditor(draftId: string) {
       }
     },
     onSave: () => {
-      void save();
+      void save.run();
     },
     onDelete: () => {
       if (loaded !== undefined) {

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-const threshold = 72;
-const maxPull = 120;
-const resistance = 0.5;
+const threshold = 64;
+const maxPull = 140;
+const holdDistance = 56;
 
 type Phase = "idle" | "pulling" | "refreshing";
 
@@ -18,7 +18,9 @@ function prefersReducedMotion(): boolean {
 }
 
 function pulled(startY: number, currentY: number): number {
-  return Math.min(maxPull, Math.max(0, (currentY - startY) * resistance));
+  const raw = Math.max(0, currentY - startY);
+
+  return maxPull * (1 - 1 / ((raw * 0.6) / maxPull + 1));
 }
 
 export function usePullToRefresh(onRefresh: () => Promise<unknown>) {
@@ -82,7 +84,7 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>) {
       }
 
       refreshing.current = true;
-      setState({ phase: "refreshing", distance: threshold });
+      setState({ phase: "refreshing", distance: holdDistance });
       void refresh().finally(() => {
         refreshing.current = false;
         setState(idle);
