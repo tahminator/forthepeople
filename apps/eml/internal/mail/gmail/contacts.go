@@ -10,8 +10,8 @@ import (
 
 	peopleapi "google.golang.org/api/people/v1"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 const (

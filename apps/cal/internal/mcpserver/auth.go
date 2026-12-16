@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 type grantKey struct{}

@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/handler"
-	"github.com/tahminator/cal/internal/service"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 func TestGoogleCallbackNavigatesImmediatelyWithContinueFallback(t *testing.T) {

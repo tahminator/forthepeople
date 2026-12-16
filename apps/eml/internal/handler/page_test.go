@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tahminator/eml/internal/handler"
+	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
 )
 
 func TestPageParamsOffsetAndLimit(t *testing.T) {

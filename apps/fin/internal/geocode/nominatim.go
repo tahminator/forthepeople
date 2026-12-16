@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 const (
 	nominatimHost    = "nominatim.openstreetmap.org"
-	userAgent        = "fin (+https://github.com/tahminator/fin)"
+	userAgent        = "fin (+https://github.com/tahminator/forthepeople/apps/fin)"
 	maxResponseBytes = 1 << 20
 )
 

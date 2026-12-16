@@ -12,13 +12,13 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/handler"
-	"github.com/tahminator/fin/internal/identity"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/repository"
-	"github.com/tahminator/fin/internal/server"
-	"github.com/tahminator/fin/internal/service"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/identity"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/server"
+	"github.com/tahminator/forthepeople/apps/fin/internal/service"
 )
 
 type fakeResolver struct {

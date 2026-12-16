@@ -3,8 +3,8 @@ package server
 import (
 	"net/http"
 
-	"github.com/tahminator/fin/internal/handler"
-	"github.com/tahminator/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 )
 
 func WithOps(app http.Handler, health *handler.HealthHandler) http.Handler {

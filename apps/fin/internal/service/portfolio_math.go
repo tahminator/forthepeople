@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tahminator/fin/internal/marketdata"
+	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 )
 
 var marketPricedTypes = []string{"equity", "etf"}

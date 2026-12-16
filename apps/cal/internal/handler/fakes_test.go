@@ -10,9 +10,9 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/handler"
-	"github.com/tahminator/cal/internal/repository"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
 )
 
 const sessionToken = "token"

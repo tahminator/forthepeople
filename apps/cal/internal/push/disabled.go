@@ -3,7 +3,7 @@ package push
 import (
 	"context"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 type Disabled struct{}

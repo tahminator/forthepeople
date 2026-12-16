@@ -7,9 +7,9 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/mcpserver"
-	"github.com/tahminator/eml/internal/service"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mcpserver"
+	"github.com/tahminator/forthepeople/apps/eml/internal/service"
 )
 
 var errFake = errors.New("fake service error")

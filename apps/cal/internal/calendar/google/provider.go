@@ -9,8 +9,8 @@ import (
 	calendarapi "google.golang.org/api/calendar/v3"
 	"google.golang.org/api/option"
 
-	"github.com/tahminator/cal/internal/calendar"
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 const (

@@ -9,8 +9,8 @@ import (
 	"github.com/plaid/plaid-go/v50/client"
 	"github.com/plaid/plaid-go/v50/option"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 )
 
 const clientName = "fin"

@@ -12,8 +12,8 @@ import (
 	"google.golang.org/api/googleapi"
 	"google.golang.org/api/option"
 
-	"github.com/tahminator/eml/internal/mail"
-	"github.com/tahminator/eml/internal/mail/mime"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail/mime"
 )
 
 type Provider struct {

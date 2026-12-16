@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 const (

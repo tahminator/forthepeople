@@ -11,10 +11,10 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/tahminator/cal/internal/calendar"
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/repository"
-	"github.com/tahminator/cal/internal/secret"
+	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
 )
 
 const columnRefreshToken = "refresh_token"

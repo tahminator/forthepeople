@@ -8,9 +8,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 const (

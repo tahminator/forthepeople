@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 func ParseScopes(raw string) ([]domain.Scope, error) {

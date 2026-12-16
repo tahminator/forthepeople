@@ -10,11 +10,11 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/encryption"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/provider"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 const (

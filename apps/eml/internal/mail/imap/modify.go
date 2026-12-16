@@ -6,7 +6,7 @@ import (
 
 	imapv2 "github.com/emersion/go-imap/v2"
 
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 func parseUint32(value string) (uint32, error) {

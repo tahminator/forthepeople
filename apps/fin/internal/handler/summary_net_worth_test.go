@@ -9,8 +9,8 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 )
 
 func TestNetWorthGroupsDaysByCurrency(t *testing.T) {

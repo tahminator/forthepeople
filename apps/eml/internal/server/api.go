@@ -6,7 +6,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
-	"github.com/tahminator/eml/internal/handler"
+	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
 )
 
 const (

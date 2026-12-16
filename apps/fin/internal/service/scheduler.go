@@ -8,9 +8,9 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 type connectionSyncer interface {

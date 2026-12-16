@@ -10,7 +10,7 @@ import (
 
 	"github.com/SherClockHolmes/webpush-go"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 const (

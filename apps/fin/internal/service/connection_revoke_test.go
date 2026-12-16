@@ -7,7 +7,7 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 func TestRevokeAll(t *testing.T) {

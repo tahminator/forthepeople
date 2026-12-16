@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/repository"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
 )
 
 type fakeRateLimits struct {

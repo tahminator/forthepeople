@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"uuid"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 const searchEventsFilter = `

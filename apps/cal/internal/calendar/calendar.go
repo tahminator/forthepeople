@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/secret"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
 )
 
 var (

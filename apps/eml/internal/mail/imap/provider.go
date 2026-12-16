@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/mail"
-	"github.com/tahminator/eml/internal/mail/mime"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail/mime"
 )
 
 type builder func(message mail.Outgoing, options mime.Options) ([]byte, error)

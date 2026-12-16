@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 func TestParseScopesNormalizesOrderAndDuplicates(t *testing.T) {

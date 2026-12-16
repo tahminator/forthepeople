@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 func newTestOpenCard(t *testing.T, handler http.HandlerFunc) *OpenCard {

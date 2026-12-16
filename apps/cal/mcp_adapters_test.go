@@ -7,9 +7,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/mcpserver"
-	"github.com/tahminator/cal/internal/service"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/mcpserver"
+	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 var errFake = errors.New("fake service error")

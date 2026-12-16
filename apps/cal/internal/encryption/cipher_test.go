@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/tahminator/cal/internal/encryption"
+	"github.com/tahminator/forthepeople/apps/cal/internal/encryption"
 )
 
 var testKey = []byte("0123456789abcdefghijklmnopqrstuv")

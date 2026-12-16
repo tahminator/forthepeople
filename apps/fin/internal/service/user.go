@@ -7,8 +7,8 @@ import (
 	"strings"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 const AccountDeletionPhrase = "I want to delete my account"

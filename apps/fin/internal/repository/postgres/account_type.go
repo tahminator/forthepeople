@@ -1,6 +1,6 @@
 package postgres
 
-import "github.com/tahminator/fin/internal/domain"
+import "github.com/tahminator/forthepeople/apps/fin/internal/domain"
 
 func accountTypeStrings(types []domain.AccountType) []string {
 	values := make([]string, len(types))

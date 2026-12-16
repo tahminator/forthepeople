@@ -5,12 +5,12 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/identity"
-	"github.com/tahminator/fin/internal/marketdata"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/provider"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/identity"
+	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 var fixedNow = time.Date(2026, time.March, 14, 9, 30, 0, 0, time.UTC)

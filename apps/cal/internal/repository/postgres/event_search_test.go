@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 func TestEventTextQuery(t *testing.T) {

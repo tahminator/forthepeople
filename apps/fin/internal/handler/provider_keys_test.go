@@ -8,11 +8,11 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/handler"
-	"github.com/tahminator/fin/internal/provider"
-	"github.com/tahminator/fin/internal/repository"
-	"github.com/tahminator/fin/internal/service"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/service"
 )
 
 const testPlaidRedirectURI = "https://fin.example.com/connections/oauth"

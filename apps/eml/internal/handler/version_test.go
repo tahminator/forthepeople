@@ -6,7 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/tahminator/eml/internal/handler"
+	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
 )
 
 func TestVersionRendersConfiguredValueOrNull(t *testing.T) {

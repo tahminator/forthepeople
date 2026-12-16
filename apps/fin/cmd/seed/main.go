@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/repository/postgres"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository/postgres"
 )
 
 func main() {

@@ -6,10 +6,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/metrics"
-	"github.com/tahminator/eml/internal/oauth"
-	"github.com/tahminator/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/eml/internal/oauth"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 )
 
 type memoryOAuth struct {

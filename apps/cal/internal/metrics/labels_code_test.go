@@ -32,7 +32,7 @@ func TestRepositoryMethodOf(t *testing.T) {
 		{function: repositoryPackage + "Pinger.Ping", want: "Pinger.Ping", ok: true},
 		{function: repositoryPackage + "count", ok: false},
 		{function: repositoryPackage + "count.func1", ok: false},
-		{function: "github.com/tahminator/cal/internal/service.(*AuthService).Login", ok: false},
+		{function: "github.com/tahminator/forthepeople/apps/cal/internal/service.(*AuthService).Login", ok: false},
 		{function: "github.com/jackc/pgx/v5/pgxpool.(*Pool).Query", ok: false},
 	}
 

@@ -11,8 +11,8 @@ import (
 	"github.com/emersion/go-message"
 	gomail "github.com/emersion/go-message/mail"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 var sentAt = time.Date(2026, time.March, 14, 9, 30, 0, 0, time.UTC)

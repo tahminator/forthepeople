@@ -7,7 +7,7 @@ import (
 	gmailapi "google.golang.org/api/gmail/v1"
 	"google.golang.org/api/googleapi"
 
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 func (p *Provider) SaveDraft(ctx context.Context, account mail.Account, draft mail.DraftRequest) (string, error) {

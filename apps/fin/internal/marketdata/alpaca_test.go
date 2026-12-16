@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/marketdata"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 )
 
 var testCreds = domain.Credential{Provider: domain.ProviderAlpaca, ClientID: "key-id", Secret: "secret-key"}

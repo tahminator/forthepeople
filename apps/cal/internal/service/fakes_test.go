@@ -5,10 +5,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/identity"
-	"github.com/tahminator/cal/internal/metrics"
-	"github.com/tahminator/cal/internal/repository"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/identity"
+	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
 )
 
 var fixedNow = time.Date(2026, time.March, 14, 9, 30, 0, 0, time.UTC)

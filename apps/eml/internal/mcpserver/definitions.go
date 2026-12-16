@@ -3,8 +3,8 @@ package mcpserver
 import (
 	"sync"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 )
 
 var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {

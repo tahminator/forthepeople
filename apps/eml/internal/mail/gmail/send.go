@@ -9,8 +9,8 @@ import (
 	gmailapi "google.golang.org/api/gmail/v1"
 	"google.golang.org/api/googleapi"
 
-	"github.com/tahminator/eml/internal/mail"
-	"github.com/tahminator/eml/internal/mail/mime"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail/mime"
 )
 
 const rawUploadLimit = 4 << 20

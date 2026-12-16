@@ -3,7 +3,7 @@ package metrics
 import (
 	"net/http"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 func MethodOf(method string) Method {

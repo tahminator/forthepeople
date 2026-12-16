@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/tahminator/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 )
 
 func TestHealthReady(t *testing.T) {

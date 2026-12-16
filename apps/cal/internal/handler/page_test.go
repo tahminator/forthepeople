@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tahminator/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
 )
 
 func TestPageParamsOffsetAndLimit(t *testing.T) {

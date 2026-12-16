@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/tahminator/fin/internal/server"
+	"github.com/tahminator/forthepeople/apps/fin/internal/server"
 )
 
 func printOpenAPI(out io.Writer) error {

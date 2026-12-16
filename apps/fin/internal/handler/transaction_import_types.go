@@ -3,7 +3,7 @@ package handler
 import (
 	"time"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 const maxImportBytes = 5 << 20

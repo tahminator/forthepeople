@@ -9,7 +9,7 @@ import (
 
 	imapv2 "github.com/emersion/go-imap/v2"
 
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 var base = time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)

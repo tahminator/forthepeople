@@ -12,9 +12,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/oauth"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/oauth"
 )
 
 const (

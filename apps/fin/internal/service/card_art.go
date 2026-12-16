@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/cardart"
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/cardart"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 const cardArtAccountsLimit = 1000

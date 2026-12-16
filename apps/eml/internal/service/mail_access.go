@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/mail"
-	"github.com/tahminator/eml/internal/repository"
-	"github.com/tahminator/eml/internal/secret"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
 )
 
 type MailProviders struct {

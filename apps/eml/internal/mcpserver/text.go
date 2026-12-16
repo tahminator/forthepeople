@@ -6,7 +6,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 var (

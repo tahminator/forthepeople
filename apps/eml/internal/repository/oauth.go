@@ -5,7 +5,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 type OAuthClientRepository interface {

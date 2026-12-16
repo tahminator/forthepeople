@@ -6,7 +6,7 @@ import (
 
 	plaidsdk "github.com/plaid/plaid-go/v50"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 func streamAmountOf(amount float64, iso, unofficial *string) *plaidsdk.TransactionStreamAmount {

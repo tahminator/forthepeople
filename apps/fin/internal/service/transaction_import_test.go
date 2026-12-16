@@ -8,9 +8,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/importer"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/importer"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 type importAccounts struct {

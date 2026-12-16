@@ -5,8 +5,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/tahminator/cal/internal/handler"
-	"github.com/tahminator/cal/internal/mcpserver"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/mcpserver"
 )
 
 type Handlers struct {

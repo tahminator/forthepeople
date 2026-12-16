@@ -11,9 +11,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/identity"
-	"github.com/tahminator/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/identity"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 )
 
 const sessionTTL = 12 * time.Hour

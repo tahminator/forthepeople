@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/tahminator/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
 )
 
 type fakePinger struct{}

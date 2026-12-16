@@ -12,10 +12,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/handler"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/service"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/service"
 )
 
 const accessToken = "access-sandbox-123"

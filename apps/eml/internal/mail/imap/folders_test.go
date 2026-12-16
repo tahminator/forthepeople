@@ -5,7 +5,7 @@ import (
 
 	imapv2 "github.com/emersion/go-imap/v2"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 func TestMapFoldersSpecialUse(t *testing.T) {

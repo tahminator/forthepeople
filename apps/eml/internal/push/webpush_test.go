@@ -14,8 +14,8 @@ import (
 
 	"github.com/SherClockHolmes/webpush-go"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/push"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/push"
 )
 
 type received struct {

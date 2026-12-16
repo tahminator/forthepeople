@@ -3,7 +3,7 @@ package handler
 import (
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 type Budget struct {

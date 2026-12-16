@@ -7,7 +7,7 @@ import (
 	"strings"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 const transactionQueryFrom = `

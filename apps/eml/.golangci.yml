@@ -26,15 +26,15 @@ linters:
             - "**/internal/server/**"
             - "!$test"
           deny:
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: handlers never encrypt or decrypt; mailbox secrets are sealed and opened in the service layer
-            - pkg: github.com/tahminator/eml/internal/mail
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
               desc: handlers never reach a mail provider; go through MailboxService
-            - pkg: github.com/tahminator/eml/internal/repository/postgres
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository/postgres
               desc: handlers depend on repository interfaces, not the pgx implementation
-            - pkg: github.com/tahminator/eml/internal/sanitize
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/sanitize
               desc: handlers never sanitize mail; MessageService returns bodies that are already safe
-            - pkg: github.com/tahminator/eml/internal/cal
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/cal
               desc: handlers never call cal; go through CalService
         bluemonday:
           files:
@@ -48,45 +48,45 @@ linters:
           files:
             - "**/internal/repository/**"
           deny:
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: repositories store opaque ciphertext; encryption belongs to the service layer
-            - pkg: github.com/tahminator/eml/internal/mail
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
               desc: repositories never talk to mail providers
         providers:
           files:
             - "**/internal/mail/**"
           deny:
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: providers take plaintext secrets from the service and never decrypt anything themselves
-            - pkg: github.com/tahminator/eml/internal/repository
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository
               desc: providers are stateless; the service loads and saves mailboxes
-            - pkg: github.com/tahminator/eml/internal/service
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
               desc: providers sit below the service layer
         cal:
           files:
             - "**/internal/cal/**"
           deny:
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: the cal client takes plaintext tokens from the service and never decrypts anything itself
-            - pkg: github.com/tahminator/eml/internal/repository
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository
               desc: the cal client is stateless; CalService loads and saves the connection
-            - pkg: github.com/tahminator/eml/internal/service
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
               desc: the cal client sits below the service layer
         domain:
           files:
             - "**/internal/domain/**"
           deny:
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: domain types carry ciphertext and secret.String, never a cipher
         mcpserver:
           files:
             - "**/internal/mcpserver/**"
           deny:
-            - pkg: github.com/tahminator/eml/internal/mail
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
               desc: the MCP server must never reach a mail provider directly; it only gets narrow read and draft interfaces
-            - pkg: github.com/tahminator/eml/internal/encryption
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/encryption
               desc: the MCP server must never see mailbox tokens or passwords
-            - pkg: github.com/tahminator/eml/internal/service
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
               desc: depend on the narrow interfaces declared in mcpserver, not on services that can link, remove or send
 
     staticcheck:
@@ -131,4 +131,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/tahminator/eml
+        - github.com/tahminator/forthepeople/apps/eml

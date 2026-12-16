@@ -9,9 +9,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/tahminator/eml/internal/handler"
-	"github.com/tahminator/eml/internal/repository"
-	"github.com/tahminator/eml/internal/service"
+	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/service"
 )
 
 type deletableUsers struct {

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/sanitize"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/sanitize"
 )
 
 type prefill struct {

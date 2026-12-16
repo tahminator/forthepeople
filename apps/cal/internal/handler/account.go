@@ -15,8 +15,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/tahminator/cal/internal/domain"
-	"github.com/tahminator/cal/internal/service"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 const googleCallbackStyle = `:root{color-scheme:light dark;background:#f2f2f7;color:#000}` +

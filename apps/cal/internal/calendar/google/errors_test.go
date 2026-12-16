@@ -9,7 +9,7 @@ import (
 	"golang.org/x/oauth2"
 	"google.golang.org/api/googleapi"
 
-	"github.com/tahminator/cal/internal/calendar"
+	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 )
 
 func apiError(code int, reason string) error {

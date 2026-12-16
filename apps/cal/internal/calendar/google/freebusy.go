@@ -7,7 +7,7 @@ import (
 
 	calendarapi "google.golang.org/api/calendar/v3"
 
-	"github.com/tahminator/cal/internal/calendar"
+	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 )
 
 func (p *Provider) FreeBusy(ctx context.Context, credentials calendar.Credentials, emails []string, from, to time.Time) (map[string][]calendar.BusyRange, error) {

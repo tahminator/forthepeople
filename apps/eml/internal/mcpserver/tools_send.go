@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 const sendTimeout = 30 * time.Second

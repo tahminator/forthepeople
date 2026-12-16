@@ -1,6 +1,6 @@
 package handler
 
-import "github.com/tahminator/eml/internal/domain"
+import "github.com/tahminator/forthepeople/apps/eml/internal/domain"
 
 type MailboxNotification struct {
 	MailboxID string `json:"mailboxId" format:"uuid"`

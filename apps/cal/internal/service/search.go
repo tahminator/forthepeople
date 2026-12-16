@@ -5,7 +5,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 const searchDateLayout = "2006-01-02"

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 )
 
 func TestParseEventSearch(t *testing.T) {

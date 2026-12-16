@@ -14,18 +14,18 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	googlecal "github.com/tahminator/cal/internal/calendar/google"
-	"github.com/tahminator/cal/internal/config"
-	"github.com/tahminator/cal/internal/encryption"
-	"github.com/tahminator/cal/internal/handler"
-	"github.com/tahminator/cal/internal/identity"
-	"github.com/tahminator/cal/internal/mcpserver"
-	"github.com/tahminator/cal/internal/metrics"
-	"github.com/tahminator/cal/internal/oauth"
-	"github.com/tahminator/cal/internal/push"
-	"github.com/tahminator/cal/internal/repository/postgres"
-	"github.com/tahminator/cal/internal/server"
-	"github.com/tahminator/cal/internal/service"
+	googlecal "github.com/tahminator/forthepeople/apps/cal/internal/calendar/google"
+	"github.com/tahminator/forthepeople/apps/cal/internal/config"
+	"github.com/tahminator/forthepeople/apps/cal/internal/encryption"
+	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
+	"github.com/tahminator/forthepeople/apps/cal/internal/identity"
+	"github.com/tahminator/forthepeople/apps/cal/internal/mcpserver"
+	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/cal/internal/oauth"
+	"github.com/tahminator/forthepeople/apps/cal/internal/push"
+	"github.com/tahminator/forthepeople/apps/cal/internal/repository/postgres"
+	"github.com/tahminator/forthepeople/apps/cal/internal/server"
+	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 const (

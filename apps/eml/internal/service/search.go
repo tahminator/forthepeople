@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 const searchDateLayout = "2006-01-02"

@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/tahminator/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 )
 
 const readinessTimeout = 2 * time.Second

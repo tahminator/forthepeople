@@ -3,8 +3,8 @@ package service
 import (
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/provider"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 )
 
 func toDomainAccounts(accounts []provider.Account) []domain.Account {

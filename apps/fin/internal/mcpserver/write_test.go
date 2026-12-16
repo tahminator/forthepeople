@@ -7,8 +7,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/repository"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 )
 
 var writeTools = []string{"create_budget", "set_subscription", "set_transaction_category", "update_budget"}

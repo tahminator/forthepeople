@@ -8,10 +8,10 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/tahminator/eml/internal/config"
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/metrics"
-	"github.com/tahminator/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/config"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 )
 
 type SyncScheduler struct {

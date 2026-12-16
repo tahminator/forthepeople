@@ -7,7 +7,7 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/tahminator/cal/internal/config"
+	"github.com/tahminator/forthepeople/apps/cal/internal/config"
 )
 
 type ReminderScheduler struct {

@@ -12,7 +12,7 @@ import (
 	"github.com/emersion/go-message/charset"
 	xhtml "golang.org/x/net/html"
 
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 const (

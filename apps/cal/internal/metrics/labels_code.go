@@ -2,7 +2,7 @@ package metrics
 
 import "strings"
 
-const repositoryPackage = "github.com/tahminator/cal/internal/repository/postgres."
+const repositoryPackage = "github.com/tahminator/forthepeople/apps/cal/internal/repository/postgres."
 
 type Route string
 

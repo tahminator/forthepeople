@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/tahminator/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 )
 
 var meetingURLPattern = regexp.MustCompile(`https://(?:meet\.google\.com/[a-zA-Z0-9_-]+|(?:[a-zA-Z0-9-]+\.)?zoom\.us/[jw]/[a-zA-Z0-9?=&_-]+|teams\.microsoft\.com/l/meetup-join/[^\s<>"]+|teams\.live\.com/meet/[^\s<>"]+)`)

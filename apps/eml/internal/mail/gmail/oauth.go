@@ -14,8 +14,8 @@ import (
 	gmailapi "google.golang.org/api/gmail/v1"
 	peopleapi "google.golang.org/api/people/v1"
 
-	"github.com/tahminator/eml/internal/mail"
-	"github.com/tahminator/eml/internal/secret"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
 )
 
 const (

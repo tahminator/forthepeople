@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 )
 
 func TestRouteGroupOf(t *testing.T) {

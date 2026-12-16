@@ -1,6 +1,6 @@
 package handler
 
-import "github.com/tahminator/cal/internal/domain"
+import "github.com/tahminator/forthepeople/apps/cal/internal/domain"
 
 type Contact struct {
 	Name  string `json:"name"`

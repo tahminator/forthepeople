@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/handler"
-	"github.com/tahminator/eml/internal/metrics"
-	"github.com/tahminator/eml/internal/repository"
-	"github.com/tahminator/eml/internal/service"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
+	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/apps/eml/internal/service"
 )
 
 func newAuthHandler(sessions repository.SessionRepository) *handler.AuthHandler {

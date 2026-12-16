@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/tahminator/fin/internal/encryption"
+	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 )
 
 var testKey = []byte("0123456789abcdefghijklmnopqrstuv")

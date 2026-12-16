@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/tahminator/fin/internal/server"
+	"github.com/tahminator/forthepeople/apps/fin/internal/server"
 )
 
 const (

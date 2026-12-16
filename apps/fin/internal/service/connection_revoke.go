@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"uuid"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 const unnamedInstitution = "Unnamed bank"

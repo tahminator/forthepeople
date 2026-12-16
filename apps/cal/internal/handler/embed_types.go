@@ -3,7 +3,7 @@ package handler
 import (
 	"time"
 
-	"github.com/tahminator/cal/internal/service"
+	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 type MintEmbedBody struct {

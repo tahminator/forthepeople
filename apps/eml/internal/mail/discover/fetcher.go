@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/tahminator/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 const (

@@ -4,8 +4,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/tahminator/eml/internal/domain"
-	"github.com/tahminator/eml/internal/secret"
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
 )
 
 type ServerSettings struct {

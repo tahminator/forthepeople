@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 )
 
 const tdBankExport = "\ufeffDate,Bank RTN,Account Number,Transaction Type,Description,Debit,Credit,Check Number,Account Running Balance\n" +

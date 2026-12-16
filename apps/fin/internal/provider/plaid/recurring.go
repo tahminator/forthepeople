@@ -6,9 +6,9 @@ import (
 
 	plaidsdk "github.com/plaid/plaid-go/v50"
 
-	"github.com/tahminator/fin/internal/domain"
-	"github.com/tahminator/fin/internal/metrics"
-	"github.com/tahminator/fin/internal/provider"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 )
 
 func (p *Provider) RecurringStreams(ctx context.Context, creds domain.Credential, accessToken string) ([]provider.RecurringStream, error) {
