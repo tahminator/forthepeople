@@ -5,6 +5,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/apps/eml/internal/snippet"
 )
 
 type addressJSON struct {
@@ -83,6 +84,8 @@ type messageRow struct {
 }
 
 func (r messageRow) domain() domain.Message {
+	preview, _ := snippet.Clean(r.Snippet)
+
 	return domain.Message{
 		ID:              r.ID,
 		UserID:          r.UserID,
@@ -98,7 +101,7 @@ func (r messageRow) domain() domain.Message {
 		Cc:              r.Cc.domain(),
 		ReplyTo:         r.ReplyTo.domain(),
 		Subject:         r.Subject,
-		Snippet:         r.Snippet,
+		Snippet:         preview,
 		SentAt:          r.SentAt,
 		ReceivedAt:      r.ReceivedAt,
 		IsRead:          r.IsRead,

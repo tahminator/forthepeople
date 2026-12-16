@@ -14,6 +14,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/snippet"
 )
 
 const partFields = "partId,mimeType,filename,headers,body/attachmentId,body/size"
@@ -105,6 +106,7 @@ func parseAddressList(value string) []domain.Address {
 
 func remoteMessage(message *gmailapi.Message, folders folderSet) mail.RemoteMessage {
 	payload := message.Payload
+	preview, _ := snippet.Clean(html.UnescapeString(message.Snippet))
 
 	remote := mail.RemoteMessage{
 		ExternalID:      message.Id,
@@ -116,7 +118,7 @@ func remoteMessage(message *gmailapi.Message, folders folderSet) mail.RemoteMess
 		Cc:              parseAddressList(header(payload, "Cc")),
 		ReplyTo:         parseAddressList(header(payload, "Reply-To")),
 		Subject:         decodeHeader(header(payload, "Subject")),
-		Snippet:         mail.CleanSnippet(html.UnescapeString(message.Snippet)),
+		Snippet:         preview,
 		ReceivedAt:      time.UnixMilli(message.InternalDate).UTC(),
 		IsRead:          !slices.Contains(message.LabelIds, labelUnread),
 		IsStarred:       slices.Contains(message.LabelIds, labelStarred),

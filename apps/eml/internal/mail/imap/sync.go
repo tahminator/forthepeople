@@ -15,6 +15,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/apps/eml/internal/snippet"
 )
 
 const sinkBatch = 100
@@ -425,9 +426,33 @@ func changedSince(client *imapclient.Client, selected *imapv2.SelectData, prior 
 }
 
 type snippetTarget struct {
-	index int
-	uid   imapv2.UID
-	text  *textPart
+	index    int
+	uid      imapv2.UID
+	attempts []snippetAttempt
+}
+
+type snippetAttempt struct {
+	part *textPart
+	size uint32
+}
+
+type snippetKey struct {
+	path string
+	size uint32
+}
+
+func snippetAttempts(texts []*textPart) []snippetAttempt {
+	attempts := make([]snippetAttempt, 0, len(texts)+1)
+
+	for _, text := range texts {
+		attempts = append(attempts, snippetAttempt{part: text, size: snippetBytes})
+
+		if strings.EqualFold(text.structure.Subtype, "html") && text.structure.Size > snippetBytes {
+			attempts = append(attempts, snippetAttempt{part: text, size: htmlSnippetBytes})
+		}
+	}
+
+	return attempts
 }
 
 func (s *session) fetchNew(
@@ -485,7 +510,7 @@ func (s *session) sinkChunk(
 	for _, buffer := range buffers {
 		header := parseHeaderFields(buffer.FindBodySection(headerSection))
 		read, starred := flagState(buffer.Flags)
-		attachments, text := structureParts(buffer.BodyStructure)
+		attachments, texts := structureParts(buffer.BodyStructure)
 		messageID := header.messageID(buffer.Envelope)
 
 		message := mail.RemoteMessage{
@@ -524,8 +549,8 @@ func (s *session) sinkChunk(
 			message.ReceivedAt = *message.SentAt
 		}
 
-		if text != nil {
-			targets = append(targets, snippetTarget{index: len(batch), uid: buffer.UID, text: text})
+		if len(texts) > 0 {
+			targets = append(targets, snippetTarget{index: len(batch), uid: buffer.UID, attempts: snippetAttempts(texts)})
 		}
 
 		batch = append(batch, message)
@@ -541,25 +566,28 @@ func (s *session) sinkChunk(
 }
 
 func (s *session) fillSnippets(messages []mail.RemoteMessage, targets []snippetTarget) {
-	if len(targets) == 0 {
-		return
+	for len(targets) > 0 {
+		targets = s.fetchSnippets(messages, targets)
 	}
+}
 
-	var paths []string
+func (s *session) fetchSnippets(messages []mail.RemoteMessage, targets []snippetTarget) (retry []snippetTarget) {
+	var keys []snippetKey
 
-	groups := map[string][]snippetTarget{}
+	groups := map[snippetKey][]snippetTarget{}
 
 	for _, target := range targets {
-		key := partPath(target.text.path)
+		attempt := target.attempts[0]
+		key := snippetKey{path: partPath(attempt.part.path), size: attempt.size}
 
 		if _, exists := groups[key]; !exists {
-			paths = append(paths, key)
+			keys = append(keys, key)
 		}
 
 		groups[key] = append(groups[key], target)
 	}
 
-	for _, key := range paths {
+	for _, key := range keys {
 		group := groups[key]
 		uids := make([]imapv2.UID, 0, len(group))
 		byUID := make(map[imapv2.UID]snippetTarget, len(group))
@@ -570,9 +598,9 @@ func (s *session) fillSnippets(messages []mail.RemoteMessage, targets []snippetT
 		}
 
 		section := &imapv2.FetchItemBodySection{
-			Part:    group[0].text.path,
+			Part:    group[0].attempts[0].part.path,
 			Peek:    true,
-			Partial: &imapv2.SectionPartial{Offset: 0, Size: snippetBytes},
+			Partial: &imapv2.SectionPartial{Offset: 0, Size: int64(key.size)},
 		}
 
 		buffers, err := s.client.Fetch(
@@ -594,11 +622,20 @@ func (s *session) fillSnippets(messages []mail.RemoteMessage, targets []snippetT
 				raw = buffer.BodySection[0].Bytes
 			}
 
-			if len(raw) > 0 {
-				messages[target.index].Snippet = decodeSnippet(raw, target.text.structure)
+			preview, readable := snippet.Clean(decodeSnippet(raw, target.attempts[0].part.structure))
+
+			if readable || messages[target.index].Snippet == "" {
+				messages[target.index].Snippet = preview
+			}
+
+			if !readable && len(target.attempts) > 1 {
+				target.attempts = target.attempts[1:]
+				retry = append(retry, target)
 			}
 		}
 	}
+
+	return retry
 }
 
 func membership(folder string, uid imapv2.UID) mail.FolderMembership {

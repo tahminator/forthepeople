@@ -11,13 +11,11 @@ import (
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-message/charset"
 	xhtml "golang.org/x/net/html"
-
-	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 )
 
 const (
-	snippetRunes = 200
-	snippetBytes = 16384
+	snippetBytes     = 16384
+	htmlSnippetBytes = 131072
 )
 
 var skippedSnippetTags = map[string]bool{
@@ -58,14 +56,14 @@ func decodeSnippet(raw []byte, part *imapv2.BodyStructureSinglePart) string {
 		}
 	}
 
-	data, _ := io.ReadAll(io.LimitReader(reader, snippetBytes*2))
+	data, _ := io.ReadAll(io.LimitReader(reader, int64(len(raw))*2))
 	text := strings.ToValidUTF8(string(data), "")
 
 	if strings.EqualFold(part.Subtype, "html") {
-		text = stripHTML(text)
+		return strings.Join(strings.Fields(stripHTML(text)), " ")
 	}
 
-	return truncateRunes(mail.CleanSnippet(text), snippetRunes)
+	return text
 }
 
 func isSkippedSnippetTag(tag string) bool {
@@ -113,14 +111,4 @@ func stripHTML(source string) string {
 		case xhtml.ErrorToken, xhtml.CommentToken, xhtml.DoctypeToken:
 		}
 	}
-}
-
-func truncateRunes(text string, limit int) string {
-	runes := []rune(text)
-
-	if len(runes) <= limit {
-		return text
-	}
-
-	return string(runes[:limit])
 }

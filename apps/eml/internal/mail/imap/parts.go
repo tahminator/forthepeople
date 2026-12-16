@@ -49,7 +49,7 @@ func trimAngle(value string) string {
 	return strings.TrimSpace(strings.Trim(strings.TrimSpace(value), "<>"))
 }
 
-func structureParts(structure imapv2.BodyStructure) (attachments []mail.RemoteAttachment, text *textPart) {
+func structureParts(structure imapv2.BodyStructure) (attachments []mail.RemoteAttachment, texts []*textPart) {
 	if structure == nil {
 		return nil, nil
 	}
@@ -102,11 +102,13 @@ func structureParts(structure imapv2.BodyStructure) (attachments []mail.RemoteAt
 		return true
 	})
 
-	if plain != nil {
-		return attachments, plain
+	for _, text := range []*textPart{plain, rich} {
+		if text != nil {
+			texts = append(texts, text)
+		}
 	}
 
-	return attachments, rich
+	return attachments, texts
 }
 
 type textPart struct {
