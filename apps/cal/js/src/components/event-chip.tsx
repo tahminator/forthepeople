@@ -10,6 +10,7 @@ interface EventChipProps {
   color?: string | undefined;
   timeLabel?: string | undefined;
   compact?: boolean;
+  wrap?: boolean;
   onClick?: () => void;
   className?: string;
 }
@@ -19,6 +20,7 @@ export function EventChip({
   color,
   timeLabel,
   compact = false,
+  wrap = false,
   onClick,
   className,
 }: EventChipProps) {
@@ -28,11 +30,12 @@ export function EventChip({
   const content = (
     <>
       <span aria-hidden="true" className="w-0.75 shrink-0 self-stretch rounded-full bg-event" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-1">
+      <span className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <span className={cn("flex gap-1", wrap ? "items-start" : "items-center")}>
           <span
             className={cn(
-              "truncate font-medium",
+              "font-medium",
+              wrap ? "break-words" : "truncate",
               compact ? "type-caption2" : "type-caption1",
               declined && "line-through",
             )}
@@ -44,7 +47,12 @@ export function EventChip({
           )}
         </span>
         {timeLabel === undefined || timeLabel === "" ? null : (
-          <span className="truncate type-caption2 text-muted-foreground tabular-nums">
+          <span
+            className={cn(
+              "type-caption2 text-muted-foreground tabular-nums",
+              wrap ? "break-words" : "truncate",
+            )}
+          >
             {timeLabel}
           </span>
         )}

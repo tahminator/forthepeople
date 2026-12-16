@@ -1,6 +1,6 @@
 import type { Event } from "@/lib/types/calendar";
 
-export type CalendarView = "schedule" | "day" | "week" | "month";
+export type CalendarView = "schedule" | "day" | "threeDay" | "week" | "month";
 
 export interface DateRange {
   start: Date;
@@ -157,6 +157,12 @@ export function viewRange(view: CalendarView, date: Date, firstDay: number): Dat
     return dayRange(date);
   }
 
+  if (view === "threeDay") {
+    const start = startOfDay(date);
+
+    return { start, end: addDays(start, 3) };
+  }
+
   if (view === "week") {
     const start = startOfWeek(date, firstDay);
 
@@ -175,6 +181,10 @@ export function viewRange(view: CalendarView, date: Date, firstDay: number): Dat
 export function shiftDate(view: CalendarView, date: Date, step: number): Date {
   if (view === "day") {
     return addDays(date, step);
+  }
+
+  if (view === "threeDay") {
+    return addDays(date, step * 3);
   }
 
   if (view === "week") {

@@ -1,5 +1,7 @@
 # cal — Views plan
 
+> [navigation.md](navigation.md) replaces the tab bar, the switcher dialog, the large period title and the event view layout described here, and adds the 3 Day view.
+
 How cal shows calendars: Schedule, Day, Week and Month views over one account or **All calendars**, the account switcher, the event view, and the event card that every surface (including the eml embed) uses. Depends on [sync.md](sync.md). This is eml's `reading.md` frontend with the Inbox replaced by calendar views; the look is eml's design language, and the event card is eml's calendar invite card.
 
 ## 1. Routes and tabs

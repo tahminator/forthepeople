@@ -3,7 +3,6 @@ import { useState } from "react";
 import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
 import { MonthGrid } from "@/app/_components/calendar/month-grid";
 import { MonthSkeleton } from "@/components/skeletons";
-import { periodTitle } from "@/lib/calendar-format";
 import { isSameMonth, rangeQuery, shiftDate, viewRange, weekStartDay } from "@/lib/calendar-time";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
@@ -35,16 +34,12 @@ export function MonthPage() {
   return (
     <div {...swipe} className="flex flex-1 flex-col gap-6">
       <CalendarViewShell
-        title={periodTitle("month", date, { firstDay, today })}
-        cal={cal}
         pending={events.isPending}
         error={events.error}
         hasData={events.data !== undefined}
         errorTitle="Couldn’t load month"
         onRetry={events.refetch}
         skeleton={<MonthSkeleton />}
-        onPrev={goPrev}
-        onNext={goNext}
       >
         <MonthGrid
           monthDate={date}

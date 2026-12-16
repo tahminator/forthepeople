@@ -54,6 +54,14 @@ export const router = createMemoryRouter(
               },
             },
             {
+              path: "/three-day",
+              lazy: async () => {
+                const { ThreeDayPage } = await import("@/app/three-day.Page");
+
+                return { Component: ThreeDayPage };
+              },
+            },
+            {
               path: "/week",
               lazy: async () => {
                 const { WeekPage } = await import("@/app/week.Page");

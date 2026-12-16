@@ -11,6 +11,7 @@ cal is a PWA calendar client for Google accounts, forked from eml: a Go backend 
   - [accounts.md](agents/plan/accounts.md): adding Google accounts (personal and Workspace), credential encryption and re-auth.
   - [sync.md](agents/plan/sync.md): calendar list and event sync, the stored window, live reads outside it, and the read API.
   - [views.md](agents/plan/views.md): Schedule, Day, Week and Month views, the account switcher and All calendars, the event view and the shared event card.
+  - [navigation.md](agents/plan/navigation.md): the Google Calendar-style toolbar, navigation drawer, 3 Day view, quick create and event view.
   - [events.md](agents/plan/events.md): creating, editing, deleting and answering events, guests, optional guests, hidden guest lists, Meet, repeats, and event drafts.
   - [search.md](agents/plan/search.md): the event search syntax and execution.
   - [notifications.md](agents/plan/notifications.md): Web Push for new invitations and event reminders.

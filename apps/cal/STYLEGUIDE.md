@@ -80,7 +80,7 @@ This guide collects the engineering conventions and technical constraints in the
 - Use shadcn components for UI; custom UI is reserved for the install guide, list rows (event rows included), the event card and event chips, the time grid and month grid, and the guest field. Keep the implementation simple.
 - Format dates and times only through `src/lib/calendar-time.ts`, with an explicit zone decision: the device zone for timed events, `UTC` for all-day events. Do not add a date library.
 - The PWA install gate precedes login and authenticated routes, with a development-only escape hatch. Do not cache API responses in the service worker; exclude API, auth, and documentation routes from its navigation fallback. Any offline copy of events is an explicit, planned feature ([views.md](agents/plan/views.md) §7), not a side effect of caching. The embed entry (`embed.html`) never registers the service worker.
-- Keep eml's design language: the iOS-style system palette and type scale in `index.css`, glass toolbar and tab bar, grouped `ListSection` rows, detail panels with swipe-back, and skeletons shaped like their content. New calendar screens compose these pieces before adding new ones, and every full event is drawn with the shared event card.
+- Keep eml's design language: the iOS-style system palette and type scale in `index.css`, glass toolbar and navigation drawer ([navigation.md](agents/plan/navigation.md)), grouped `ListSection` rows, detail panels with swipe-back, and skeletons shaped like their content. New calendar screens compose these pieces before adding new ones, and every full event is drawn with the shared event card, or `EventDetails` in the event view.
 
 ### Frontend quality
 

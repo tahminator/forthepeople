@@ -1,13 +1,5 @@
-import {
-  DAY_MS,
-  MINUTE_MS,
-  addDays,
-  dayRange,
-  eventRange,
-  isSameDay,
-  weekDays,
-} from "@/lib/calendar-time";
-import type { CalendarView, EventTiming } from "@/lib/calendar-time";
+import { DAY_MS, MINUTE_MS, addDays, dayRange, eventRange, isSameDay } from "@/lib/calendar-time";
+import type { EventTiming } from "@/lib/calendar-time";
 
 export interface EventTimeLabel {
   start: string;
@@ -25,7 +17,6 @@ const hourFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
 const weekdayShortFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const weekdayNarrowFormat = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
 const dayOfMonthFormat = new Intl.DateTimeFormat(undefined, { day: "numeric" });
-const monthYearFormat = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 const monthDayFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
 function yearOptions(date: Date, today: Date): Intl.DateTimeFormatOptions {
@@ -38,6 +29,22 @@ export function formatTime(instant: Date): string {
 
 export function formatHour(instant: Date): string {
   return hourFormat.format(instant);
+}
+
+export function toolbarTitle(date: Date, today: Date): string {
+  return new Intl.DateTimeFormat(undefined, { month: "long", ...yearOptions(date, today) }).format(
+    date,
+  );
+}
+
+export function slotWhenLabel(start: Date, end: Date): string {
+  const day = new Intl.DateTimeFormat(undefined, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  }).format(start);
+
+  return `${day} · ${formatTimeRange(start, end)}`;
 }
 
 export function formatTimeRange(start: Date, end: Date): string {
@@ -81,39 +88,6 @@ export function dayHeading(day: Date, today: Date): string {
   }
 
   return formatLongDate(day, today);
-}
-
-export function periodTitle(
-  view: CalendarView,
-  date: Date,
-  options?: { firstDay?: number; today?: Date },
-): string {
-  const firstDay = options?.firstDay ?? 0;
-  const today = options?.today ?? new Date();
-
-  if (view === "day") {
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      ...yearOptions(date, today),
-    }).format(date);
-  }
-
-  if (view === "week") {
-    const days = weekDays(date, firstDay);
-    const first = days[0] ?? date;
-    const last = days[6] ?? date;
-    const format = new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      ...yearOptions(last, today),
-    });
-
-    return format.formatRange(first, last);
-  }
-
-  return monthYearFormat.format(date);
 }
 
 export function eventTimeLabel(event: EventTiming, day: Date): EventTimeLabel {

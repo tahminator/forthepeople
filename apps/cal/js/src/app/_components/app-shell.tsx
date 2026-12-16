@@ -1,9 +1,10 @@
-import { UNSAFE_LocationContext } from "react-router";
+import { UNSAFE_LocationContext, useLocation } from "react-router";
 
+import { NewEventButton } from "@/app/_components/new-event-button";
 import { ReconnectBanner } from "@/app/_components/reconnect-banner";
-import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
 import { PullIndicator } from "@/components/pull-indicator";
+import { isTimeGridPath } from "@/lib/calendar-views";
 import { useAppSync } from "@/lib/hooks/use-app-sync";
 import { useBackgroundOutlet } from "@/lib/hooks/use-background-outlet";
 import { useMe } from "@/lib/queries/me";
@@ -29,13 +30,16 @@ export function AppShell() {
     me.data?.termsAccepted === true,
   );
   const { background, overlay } = useBackgroundOutlet(isOverlay);
+  const location = useLocation();
+  const backgroundPath = background?.context.location.pathname ?? location.pathname;
+  const fullBleed = isTimeGridPath(backgroundPath);
 
   return (
     <div className="flex min-h-dvh flex-col">
       <Toolbar onRefresh={triggerSync} refreshing={syncing} />
       <main
         ref={pullRef}
-        className={`relative mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-1 ${TAB_BAR_CLEARANCE}`}
+        className={`relative mx-auto flex w-full flex-1 flex-col ${fullBleed ? "max-w-5xl pb-24" : `max-w-2xl gap-6 px-4 pt-1 ${TAB_BAR_CLEARANCE}`}`}
         style={{
           transform: pull.distance > 0 ? `translateY(${pull.distance}px)` : undefined,
           transition: pull.settling && !pull.reducedMotion ? "transform 200ms ease" : undefined,
@@ -47,7 +51,7 @@ export function AppShell() {
           <LocationProvider value={background.context}>{background.outlet}</LocationProvider>
         )}
       </main>
-      <TabBar />
+      <NewEventButton />
       {overlay}
     </div>
   );

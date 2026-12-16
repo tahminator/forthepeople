@@ -1,4 +1,4 @@
-import { ChevronLeftIcon } from "lucide-react";
+import { ChevronLeftIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { To } from "react-router";
@@ -15,6 +15,7 @@ interface DetailPanelProps {
   backTo: To;
   actions?: ReactNode;
   trailing?: ReactNode;
+  dismiss?: "back" | "close";
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function DetailPanel({
   backTo,
   actions,
   trailing,
+  dismiss = "back",
   children,
 }: DetailPanelProps) {
   const navigate = useNavigate();
@@ -44,14 +46,26 @@ export function DetailPanel({
     >
       <header className="sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-between gap-3 px-4">
-          <Button
-            variant="ghost"
-            className="h-11 gap-0.5 rounded-full glass-sm pr-4 pl-2 text-primary"
-            onClick={back}
-          >
-            <ChevronLeftIcon className="size-6" />
-            <span className="max-w-48 truncate">{backLabel}</span>
-          </Button>
+          {dismiss === "close" ? (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="rounded-full glass-sm text-foreground"
+              aria-label="Close"
+              onClick={back}
+            >
+              <XIcon className="size-6" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              className="h-11 gap-0.5 rounded-full glass-sm pr-4 pl-2 text-primary"
+              onClick={back}
+            >
+              <ChevronLeftIcon className="size-6" />
+              <span className="max-w-48 truncate">{backLabel}</span>
+            </Button>
+          )}
           {trailing}
         </div>
       </header>

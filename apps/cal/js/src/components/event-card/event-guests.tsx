@@ -72,7 +72,7 @@ function GuestRow({ guest }: { guest: CardGuest }) {
   );
 }
 
-export function EventGuests({ event }: { event: Event }) {
+export function EventGuests({ event, spacious = false }: { event: Event; spacious?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const guests = eventGuests(event);
 
@@ -84,8 +84,15 @@ export function EventGuests({ event }: { event: Event }) {
   const summary = guestSummary(guests);
 
   return (
-    <div className="flex gap-3">
-      <UsersIcon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+    <div className={spacious ? "flex gap-5" : "flex gap-3"}>
+      <UsersIcon
+        aria-hidden="true"
+        className={
+          spacious
+            ? "size-6 shrink-0 text-muted-foreground"
+            : "mt-0.5 size-5 shrink-0 text-muted-foreground"
+        }
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="flex flex-col">
           <span className="type-subheadline font-medium">{summary.total}</span>

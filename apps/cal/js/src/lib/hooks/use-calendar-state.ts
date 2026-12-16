@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -20,7 +20,6 @@ export function useCalendarState() {
   const accounts = useAccounts();
   const calendars = useCalendars();
   const openEventMutation = useOpenEvent();
-  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const accountList = accounts.data?.items ?? [];
   const calendarItems = calendars.data?.items;
@@ -67,21 +66,10 @@ export function useCalendarState() {
     calendarColors,
     scope,
     selectedAccount,
-    switcherOpen,
-    setSwitcherOpen,
+    backLabel,
+    canCompose: calendarList.some((cal) => cal.writable),
     openEvent: (event: Event) => {
       void openEvent(event);
-    },
-    composeAt: (start: Date) => {
-      const hasWritable = calendarList.some((cal) => cal.writable);
-
-      if (!hasWritable) {
-        return;
-      }
-
-      void navigate(`/compose/new?start=${encodeURIComponent(start.toISOString())}`, {
-        state: { backLabel },
-      });
     },
   };
 }

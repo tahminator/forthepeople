@@ -1,12 +1,15 @@
-import { PencilIcon, RefreshCwIcon, SearchIcon, SettingsIcon } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useState } from "react";
+import { useLocation } from "react-router";
 
-import { Button } from "@/components/ui/button";
-import { tabTitle } from "@/lib/back-label";
-import { isSameDay } from "@/lib/calendar-time";
+import { MonthPicker } from "@/app/_components/month-picker";
+import { NavDrawer } from "@/app/_components/nav-drawer";
+import { ToolbarActions } from "@/app/_components/toolbar-actions";
+import { ToolbarTitle } from "@/app/_components/toolbar-title";
+import { viewForPath } from "@/lib/calendar-views";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
 import { useIsScrolled } from "@/lib/hooks/use-is-scrolled";
-import { useCalendars } from "@/lib/queries/calendars";
+
+type ToolbarPanel = "none" | "drawer" | "picker";
 
 interface ToolbarProps {
   onRefresh?: (() => void) | undefined;
@@ -16,82 +19,67 @@ interface ToolbarProps {
 export function Toolbar({ onRefresh, refreshing = false }: ToolbarProps) {
   const scrolled = useIsScrolled();
   const location = useLocation();
-  const navigate = useNavigate();
-  const calendars = useCalendars();
-  const { date, today, hasCustomDate, setDate } = useFocusedDate();
-  const showToday = hasCustomDate && !isSameDay(date, today);
-  const canCompose = calendars.data?.items.some((cal) => cal.writable) ?? false;
+  const { date, today, setDate, step } = useFocusedDate();
+  const [panel, setPanel] = useState<ToolbarPanel>("none");
+  const view = viewForPath(location.pathname);
+  const pickerOpen = panel === "picker";
+  let background = "";
 
-  const headerClass = [
-    "sticky top-0 z-20 border-b border-transparent pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-250",
-    scrolled ? "toolbar-uniform" : "",
-  ].join(" ");
+  if (pickerOpen) {
+    background = "bg-background";
+  } else if (scrolled) {
+    background = "toolbar-uniform";
+  }
 
   return (
-    <header className={headerClass}>
-      <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-between gap-2 px-4">
-        <div>
-          {showToday ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="rounded-full"
-              onClick={() => {
-                setDate(null);
-              }}
-            >
-              Today
-            </Button>
-          ) : null}
-        </div>
-        <div className="flex items-center rounded-full glass-sm">
-          {onRefresh === undefined ? null : (
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              className="hidden text-foreground [@media(hover:hover)_and_(pointer:fine)]:inline-flex"
-              aria-label="Refresh"
-              disabled={refreshing}
-              onClick={onRefresh}
-            >
-              <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
-            </Button>
-          )}
-          <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link
-              to="/search"
-              state={{ backLabel: tabTitle(location.pathname) }}
-              aria-label="Search"
-            >
-              <SearchIcon />
-            </Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="text-foreground"
-            aria-label="New event"
-            disabled={!canCompose}
-            onClick={() => {
-              void navigate("/compose/new", {
-                state: { backLabel: tabTitle(location.pathname) },
-              });
-            }}
-          >
-            <PencilIcon />
-          </Button>
-          <span aria-hidden="true" className="h-5 w-px bg-foreground/15" />
-          <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
-            <Link
-              to="/settings"
-              state={{ backLabel: tabTitle(location.pathname) }}
-              aria-label="Settings"
-            >
-              <SettingsIcon />
-            </Link>
-          </Button>
-        </div>
+    <header
+      className={`sticky top-0 z-20 border-b border-transparent pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-250 ${background}`}
+    >
+      <div className="mx-auto flex h-13.5 max-w-5xl items-center gap-2 px-4">
+        <ToolbarTitle
+          date={date}
+          today={today}
+          onMenu={() => {
+            setPanel("drawer");
+          }}
+          expanded={pickerOpen}
+          onToggle={() => {
+            setPanel(pickerOpen ? "none" : "picker");
+          }}
+          onStep={
+            view === null || view === "schedule"
+              ? undefined
+              : (direction) => {
+                  step(view, direction);
+                }
+          }
+        />
+        <ToolbarActions
+          today={today}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          onToday={() => {
+            setDate(null);
+            setPanel("none");
+          }}
+        />
       </div>
+      {pickerOpen ? (
+        <MonthPicker
+          date={date}
+          today={today}
+          onPick={(day) => {
+            setDate(day);
+            setPanel("none");
+          }}
+        />
+      ) : null}
+      <NavDrawer
+        open={panel === "drawer"}
+        onOpenChange={(open) => {
+          setPanel(open ? "drawer" : "none");
+        }}
+      />
     </header>
   );
 }
