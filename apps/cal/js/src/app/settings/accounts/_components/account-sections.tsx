@@ -74,7 +74,9 @@ export function AccountSyncSection({ account }: { account: Account }) {
           size="sm"
           variant={account.status === "needs_reauth" ? "default" : "outline"}
           onClick={() => {
-            globalThis.location.assign(`/accounts/google/start?reconnect=${account.id}`);
+            globalThis.location.assign(
+              `/accounts/google/start?account=${account.id}&email=${encodeURIComponent(account.email)}`,
+            );
           }}
         >
           Reconnect

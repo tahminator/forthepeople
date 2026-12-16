@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,6 +18,13 @@ import (
 	"github.com/tahminator/cal/internal/domain"
 	"github.com/tahminator/cal/internal/service"
 )
+
+const googleCallbackStyle = `:root{color-scheme:light dark;background:#f2f2f7;color:#000}` +
+	`@media (prefers-color-scheme:dark){:root{background:#000;color:#fff}}` +
+	`body{margin:0;min-height:100dvh;display:grid;place-items:center;font:17px -apple-system,BlinkMacSystemFont,system-ui,sans-serif}` +
+	`main{text-align:center}p{margin:0 0 12px;opacity:.6}` +
+	`a{color:#007aff;text-decoration:none;opacity:0;animation:reveal 0s 4s forwards}` +
+	`@keyframes reveal{to{opacity:1}}`
 
 const (
 	accountOAuthCookie     = "cal_account_oauth"
@@ -35,10 +43,16 @@ type AccountHandler struct {
 	accounts *service.AccountService
 	sessions SessionResolver
 	cookies  CookieConfig
+	finishes *googleFinishes
 }
 
 func NewAccountHandler(accounts *service.AccountService, sessions SessionResolver, cookies CookieConfig) *AccountHandler {
-	return &AccountHandler{accounts: accounts, sessions: sessions, cookies: cookies}
+	return &AccountHandler{
+		accounts: accounts,
+		sessions: sessions,
+		cookies:  cookies,
+		finishes: newGoogleFinishes(time.Now, googleFinishReplayTTL),
+	}
 }
 
 func (h *AccountHandler) Register(api huma.API) {
@@ -168,18 +182,25 @@ func (h *AccountHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	target := googleFinishPath + "?" + forward.Encode()
-	next := html.EscapeString(target)
-	scriptTarget := strconv.Quote(target)
+	next := googleFinishPath + "?" + forward.Encode()
+	href := html.EscapeString(next)
+	script := strings.ReplaceAll(strconv.Quote(next), "<", `\u003c`)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 	w.WriteHeader(http.StatusOK)
 
-	_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`+
-		`<meta http-equiv="refresh" content="0;url=`+next+`"><script>globalThis.location.replace(`+scriptTarget+`)</script>`+
-		`<title>Adding account</title><p>Adding your Google account. <a href="`+next+`">Continue</a></p>`)
+	_, _ = io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8">`+
+		`<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">`+
+		`<meta name="color-scheme" content="light dark">`+
+		`<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">`+
+		`<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000">`+
+		`<title>Adding account</title><style>`+googleCallbackStyle+`</style>`+
+		`<script>location.replace(`+script+`)</script>`+
+		`<noscript><meta http-equiv="refresh" content="0;url=`+href+`"></noscript>`+
+		`<main><p>Adding your Google account…</p><a href="`+href+`">Continue</a></main></html>`)
 }
 
 func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
@@ -191,36 +212,40 @@ func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	query := r.URL.Query()
+	key := user.ID.String() + oauthCookieDivider + r.URL.Query().Get("state")
+	pending := pendingAccountFrom(r)
 
+	location, ok := h.finishes.do(r.Context(), key, func(ctx context.Context) string {
+		return h.finishGoogle(ctx, user, r.URL.Query(), pending)
+	})
+	if !ok {
+		return
+	}
+
+	http.Redirect(w, r, location, http.StatusSeeOther)
+}
+
+func (h *AccountHandler) finishGoogle(ctx context.Context, user domain.User, query url.Values, pending service.PendingLogin) string {
 	switch query.Get("error") {
 	case "":
 	case "access_denied":
-		redirectAddAccount(w, r, "denied")
-
-		return
+		return addAccountError("denied")
 	case "admin_policy_enforced":
-		redirectAddAccount(w, r, "admin_policy")
-
-		return
+		return addAccountError("admin_policy")
 	default:
-		redirectAddAccount(w, r, "failed")
-
-		return
+		return addAccountError("failed")
 	}
 
-	account, err := h.accounts.FinishGoogle(r.Context(), user, service.GoogleAccountCallback{
+	account, err := h.accounts.FinishGoogle(ctx, user, service.GoogleAccountCallback{
 		Code:    query.Get("code"),
 		State:   query.Get("state"),
-		Pending: pendingAccountFrom(r),
+		Pending: pending,
 	})
 	if err != nil {
-		redirectAddAccount(w, r, googleFailureReason(r.Context(), err))
-
-		return
+		return addAccountError(googleFailureReason(ctx, err))
 	}
 
-	http.Redirect(w, r, "/settings/accounts/"+account.ID.String()+"?added=1", http.StatusSeeOther)
+	return "/settings/accounts/" + account.ID.String() + "?added=1"
 }
 
 func (h *AccountHandler) user(w http.ResponseWriter, r *http.Request) (domain.User, string, bool) {
@@ -330,5 +355,9 @@ func googleFailureReason(ctx context.Context, err error) string {
 }
 
 func redirectAddAccount(w http.ResponseWriter, r *http.Request, reason string) {
-	http.Redirect(w, r, addAccountPath+"?"+url.Values{"error": {reason}}.Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, addAccountError(reason), http.StatusSeeOther)
+}
+
+func addAccountError(reason string) string {
+	return addAccountPath + "?" + url.Values{"error": {reason}}.Encode()
 }
