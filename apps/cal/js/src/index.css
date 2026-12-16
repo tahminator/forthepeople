@@ -409,3 +409,9 @@
   );
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted-foreground) 22%, transparent);
 }
+
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
