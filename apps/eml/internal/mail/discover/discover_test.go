@@ -94,6 +94,25 @@ const localPartConfig = `<clientConfig version="1.1">
   </emailProvider>
 </clientConfig>`
 
+const gmailConfig = `<clientConfig version="1.1">
+  <emailProvider id="googlemail.com">
+    <domain>nyu.edu</domain>
+    <displayName>Google Mail</displayName>
+    <incomingServer type="imap">
+      <hostname>imap.gmail.com</hostname>
+      <port>993</port>
+      <socketType>SSL</socketType>
+      <username>%EMAILADDRESS%</username>
+    </incomingServer>
+    <outgoingServer type="smtp">
+      <hostname>smtp.gmail.com</hostname>
+      <port>465</port>
+      <socketType>SSL</socketType>
+      <username>%EMAILADDRESS%</username>
+    </outgoingServer>
+  </emailProvider>
+</clientConfig>`
+
 const plainOnlyConfig = `<clientConfig version="1.1">
   <emailProvider id="plain.example">
     <incomingServer type="imap">
@@ -135,6 +154,15 @@ func TestDiscover(t *testing.T) {
 				"company.example": {{Host: "smtp.google.com."}},
 			}},
 			want: domain.MailboxDiscovery{Google: true, Username: "me@company.example", Source: domain.DiscoverySourceMX},
+		},
+		{
+			name:  "workspace behind a mail filter found through ispdb",
+			email: "me@school.example",
+			resolver: fakeResolver{mx: map[string][]*net.MX{
+				"school.example": {{Host: "mxa-00256a01.gslb.pphosted.com."}},
+			}},
+			fetcher: fakeFetcher{"https://autoconfig.thunderbird.net/v1.1/school.example": gmailConfig},
+			want:    domain.MailboxDiscovery{Google: true, Username: "me@school.example", Source: domain.DiscoverySourceISPDB},
 		},
 		{
 			name:  "domain autoconfig prefers implicit tls",

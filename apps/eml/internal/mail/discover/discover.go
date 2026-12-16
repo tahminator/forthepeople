@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/tahminator/eml/internal/domain"
@@ -13,6 +14,8 @@ import (
 const ispdbURL = "https://autoconfig.thunderbird.net/v1.1/"
 
 var googleMXSuffixes = []string{".google.com", ".googlemail.com"}
+
+var googleIMAPHosts = []string{"imap.gmail.com", "imap.googlemail.com"}
 
 type Resolver interface {
 	LookupMX(ctx context.Context, name string) ([]*net.MX, error)
@@ -42,24 +45,11 @@ func (d *Discoverer) Discover(ctx context.Context, email string) (domain.Mailbox
 		return domain.MailboxDiscovery{Google: true, Username: address.email, Source: domain.DiscoverySourceMX}, nil
 	}
 
-	for _, configURL := range []string{
-		"https://autoconfig." + address.domain + "/mail/config-v1.1.xml?emailaddress=" + url.QueryEscape(address.email),
-		"https://" + address.domain + "/.well-known/autoconfig/mail/config-v1.1.xml",
-	} {
-		if result, ok := d.autoconfig(ctx, configURL, address); ok {
-			result.Source = domain.DiscoverySourceAutoconfig
-
-			return result, nil
+	if result, ok := d.servers(ctx, address); ok {
+		if slices.Contains(googleIMAPHosts, result.IMAP.Host) {
+			return domain.MailboxDiscovery{Google: true, Username: address.email, Source: result.Source}, nil
 		}
-	}
 
-	if result, ok := d.autoconfig(ctx, ispdbURL+address.domain, address); ok {
-		result.Source = domain.DiscoverySourceISPDB
-
-		return result, nil
-	}
-
-	if result, ok := d.srv(ctx, address); ok {
 		return result, nil
 	}
 
@@ -69,6 +59,27 @@ func (d *Discoverer) Discover(ctx context.Context, email string) (domain.Mailbox
 		SMTP:     domain.ServerSettings{Host: "smtp." + address.domain, Port: 465, Security: domain.ConnectionSecurityTLS},
 		Source:   domain.DiscoverySourceGuess,
 	}, nil
+}
+
+func (d *Discoverer) servers(ctx context.Context, address emailAddress) (domain.MailboxDiscovery, bool) {
+	for _, configURL := range []string{
+		"https://autoconfig." + address.domain + "/mail/config-v1.1.xml?emailaddress=" + url.QueryEscape(address.email),
+		"https://" + address.domain + "/.well-known/autoconfig/mail/config-v1.1.xml",
+	} {
+		if result, ok := d.autoconfig(ctx, configURL, address); ok {
+			result.Source = domain.DiscoverySourceAutoconfig
+
+			return result, true
+		}
+	}
+
+	if result, ok := d.autoconfig(ctx, ispdbURL+address.domain, address); ok {
+		result.Source = domain.DiscoverySourceISPDB
+
+		return result, true
+	}
+
+	return d.srv(ctx, address)
 }
 
 func (d *Discoverer) googleMX(ctx context.Context, domainName string) bool {
