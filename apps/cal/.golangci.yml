@@ -1,0 +1,112 @@
+version: "2"
+
+linters:
+  default: standard
+
+  enable:
+    - bodyclose
+    - contextcheck
+    - depguard
+    - errorlint
+    - exhaustive
+    - gocritic
+    - gosec
+    - misspell
+    - noctx
+    - rowserrcheck
+    - sqlclosecheck
+    - unparam
+
+  settings:
+    depguard:
+      rules:
+        handlers:
+          files:
+            - "**/internal/handler/**"
+            - "**/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/cal/internal/encryption
+              desc: handlers never encrypt or decrypt; mailbox secrets are sealed and opened in the service layer
+            - pkg: github.com/tahminator/cal/internal/calendar
+              desc: handlers never reach a calendar provider; go through AccountService, SyncService, EventService or DraftService
+            - pkg: github.com/tahminator/cal/internal/repository/postgres
+              desc: handlers depend on repository interfaces, not the pgx implementation
+        repositories:
+          files:
+            - "**/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/cal/internal/encryption
+              desc: repositories store opaque ciphertext; encryption belongs to the service layer
+            - pkg: github.com/tahminator/cal/internal/calendar
+              desc: repositories never talk to calendar providers
+        providers:
+          files:
+            - "**/internal/calendar/**"
+          deny:
+            - pkg: github.com/tahminator/cal/internal/encryption
+              desc: providers take plaintext secrets from the service and never decrypt anything themselves
+            - pkg: github.com/tahminator/cal/internal/repository
+              desc: providers are stateless; the service loads and saves accounts
+            - pkg: github.com/tahminator/cal/internal/service
+              desc: providers sit below the service layer
+        domain:
+          files:
+            - "**/internal/domain/**"
+          deny:
+            - pkg: github.com/tahminator/cal/internal/encryption
+              desc: domain types carry ciphertext and secret.String, never a cipher
+        mcpserver:
+          files:
+            - "**/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/cal/internal/calendar
+              desc: the MCP server must never reach a calendar provider directly; it only gets narrow read and draft interfaces
+            - pkg: github.com/tahminator/cal/internal/encryption
+              desc: the MCP server must never see mailbox tokens or passwords
+            - pkg: github.com/tahminator/cal/internal/service
+              desc: depend on the narrow interfaces declared in mcpserver, not on services that can link, remove or send
+
+    staticcheck:
+      checks:
+        - all
+        - -ST1000
+        - -ST1020
+        - -ST1021
+        - -ST1022
+
+  exclusions:
+    rules:
+      - path: internal/encryption/cipher.go
+        linters: [gosec]
+        text: G407
+
+      - path: internal/handler/(auth|account)\.go
+        linters: [gosec]
+        text: G124
+
+      - path: internal/repository/postgres/
+        linters: [gosec]
+        text: G101
+
+      - path: (internal/server/spa.go|tools/nocomments/main.go|tools/secretguard/main.go)
+        linters: [gosec]
+        text: G703
+
+      - path: (internal/domain/rate_limit.go|internal/handler/oauth.go|internal/service/oauth_test.go)
+        linters: [gosec]
+        text: G101
+
+      - path: internal/handler/oauth.go
+        linters: [gosec]
+        text: G710
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/tahminator/cal

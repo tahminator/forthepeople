@@ -1,0 +1,16 @@
+name: cal
+
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: cal
+      POSTGRES_PASSWORD: cal
+      POSTGRES_DB: cal
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

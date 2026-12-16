@@ -1,0 +1,130 @@
+set dotenv-load
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+[doc("List recipes")]
+default:
+    @just --list
+
+[doc("Install Go modules and JS dependencies")]
+install:
+    go mod download
+    pnpm --dir js install
+
+[doc("Start local Postgres")]
+db:
+    docker compose -f infra/compose.yaml up -d postgres
+
+[doc("Stop local Postgres")]
+db-stop:
+    docker compose -f infra/compose.yaml down
+
+[doc("Apply all migrations with the golang-migrate CLI")]
+migrate:
+    migrate -path db -database "$DATABASE_URL" up
+
+[doc("Roll back N migrations")]
+migrate-down n="1":
+    migrate -path db -database "$DATABASE_URL" down {{n}}
+
+[doc("Show the current migration version")]
+migrate-version:
+    migrate -path db -database "$DATABASE_URL" version
+
+[doc("Create a new sequential migration pair")]
+migration name:
+    migrate create -ext sql -dir db -seq -digits 6 {{name}}
+
+[doc("Allow a Google account email to sign in (DATABASE_URL from .env)")]
+seed email:
+    @go run ./cmd/seed -email {{quote(email)}}
+
+[doc("Allow an email and grant it admin access (DATABASE_URL from .env)")]
+seed-admin email:
+    @go run ./cmd/seed -email {{quote(email)}} -admin
+
+[doc("Add a local user with a display name to the local database")]
+seed-dev email:
+    psql "$DATABASE_URL" -v email={{quote(email)}} -f db/seed/local.sql
+
+[doc("Generate a VAPID key pair for push notifications")]
+vapid-keys:
+    pnpm dlx web-push generate-vapid-keys
+
+[doc("Generate openapi.json and TypeScript API types")]
+gen:
+    go run . openapi > openapi.json
+    pnpm --dir js gen
+
+[doc("Run the Go API")]
+dev-api:
+    go run . serve
+
+[doc("Run the Vite dev server")]
+dev-web:
+    pnpm --dir js dev
+
+[doc("Run DB (skip with --no-db), migrations, codegen, API and web together")]
+dev *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    skip_db=false
+    for f in {{flags}}; do
+        case "$f" in
+            --no-db) skip_db=true ;;
+            *) echo "dev: unknown flag '$f' (expected --no-db)" >&2; exit 1 ;;
+        esac
+    done
+    if [ "$skip_db" = false ]; then just db; fi
+    just migrate
+    just gen
+    trap 'kill 0' EXIT; npx mprocs "just dev-api" "just dev-web"
+
+[doc("Lint everything")]
+lint: lint-go lint-js
+
+[doc("Lint Go with golangci-lint, the no-comments check and the secret handling check")]
+lint-go:
+    golangci-lint run ./...
+    go run ./tools/nocomments .
+    go run ./tools/secretguard .
+
+[doc("Typecheck, oxlint and oxfmt --check the frontend")]
+lint-js: gen
+    pnpm --dir js check
+
+[doc("Apply lint autofixes")]
+fix:
+    golangci-lint run --fix ./...
+    pnpm --dir js lint:fix
+
+[doc("Format Go (gofumpt, goimports) and JS (oxfmt)")]
+fmt:
+    golangci-lint fmt ./...
+    pnpm --dir js fmt
+
+[doc("Run Go unit tests")]
+test:
+    go test -race ./...
+
+[doc("Run Go unit tests with a coverage report")]
+cover:
+    go test -race -coverprofile=coverage.out ./...
+    go tool cover -func=coverage.out
+
+[doc("Build frontend and backend binary")]
+build: gen
+    pnpm --dir js build
+    go build -o bin/cal .
+
+[doc("Build the production image")]
+docker-build:
+    docker build -f infra/Dockerfile \
+        --build-arg GO_VERSION="$(go mod edit -json | jq -r .Go)" \
+        --build-arg NODE_VERSION="$(jq -r .devEngines.runtime.version js/package.json)" \
+        --build-arg PNPM_VERSION="$(jq -r .packageManager js/package.json | cut -d@ -f2 | cut -d+ -f1)" \
+        -t cal .
+
+[doc("Show outdated Go and JS dependencies")]
+outdated:
+    go list -u -m all
+    pnpm --dir js outdated
