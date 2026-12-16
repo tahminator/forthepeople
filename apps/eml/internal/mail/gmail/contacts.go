@@ -2,6 +2,7 @@ package gmail
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -48,7 +49,9 @@ func (p *Provider) Contacts(ctx context.Context, account mail.Account, query str
 
 			people, loadErr := src.load()
 			if loadErr != nil {
-				slog.DebugContext(ctx, "lookup google contacts", "source", src.name, "err", loadErr)
+				if !errors.Is(loadErr, context.Canceled) {
+					slog.WarnContext(ctx, "lookup google contacts", "source", src.name, "err", loadErr)
+				}
 
 				return
 			}
