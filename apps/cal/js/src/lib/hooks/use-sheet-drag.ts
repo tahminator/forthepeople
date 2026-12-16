@@ -1,6 +1,8 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
+import { useScrollLock } from "@/lib/hooks/use-scroll-lock";
+
 export type SheetSnap = "peek" | "full";
 
 const dismissDistance = 90;
@@ -14,6 +16,24 @@ interface DragSession {
   lastY: number;
   lastTime: number;
   velocity: number;
+}
+
+function isInteractiveChild(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("button:not([data-sheet-handle]), input, a") !== null
+  );
+}
+
+function computePeekOffset(sheet: HTMLElement | null, peek: HTMLDivElement | null): number {
+  return sheet === null || peek === null ? 0 : Math.max(0, sheet.offsetHeight - peek.offsetHeight);
+}
+
+function applySheetOffset(sheet: HTMLElement | null, offset: number, animate: boolean) {
+  if (sheet !== null) {
+    sheet.style.transition = animate ? settle : "none";
+    sheet.style.transform = `translateY(${offset}px)`;
+  }
 }
 
 function resist(offset: number, peek: number): number {
@@ -80,22 +100,12 @@ export function useSheetDrag(onDismiss: () => void) {
   const [snap, setSnap] = useState<SheetSnap>("peek");
   const snapRef = useRef<SheetSnap>("peek");
 
-  const peekOffset = () => {
-    const sheet = sheetRef.current;
-    const peek = peekRef.current;
+  useScrollLock(sheetRef, snap === "full");
 
-    return sheet === null || peek === null
-      ? 0
-      : Math.max(0, sheet.offsetHeight - peek.offsetHeight);
-  };
+  const peekOffset = () => computePeekOffset(sheetRef.current, peekRef.current);
 
   const place = (offset: number, animate: boolean) => {
-    const sheet = sheetRef.current;
-
-    if (sheet !== null) {
-      sheet.style.transition = animate ? settle : "none";
-      sheet.style.transform = `translateY(${offset}px)`;
-    }
+    applySheetOffset(sheetRef.current, offset, animate);
   };
 
   const settleTo = (next: SheetSnap | "dismiss") => {
@@ -142,6 +152,10 @@ export function useSheetDrag(onDismiss: () => void) {
     snap,
     dragHandlers: {
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        if (event.button !== 0 || isInteractiveChild(event.target)) {
+          return;
+        }
+
         session.current = startSession(event, snapRef.current === "full" ? 0 : peekOffset());
       },
       onPointerMove: (event: PointerEvent<HTMLElement>) => {
@@ -156,6 +170,12 @@ export function useSheetDrag(onDismiss: () => void) {
 
         if (current !== null) {
           settleTo(release(current, event.clientY, { peek: peekOffset(), snap: snapRef.current }));
+        }
+      },
+      onPointerCancel: () => {
+        if (session.current !== null) {
+          session.current = null;
+          settleTo(snapRef.current);
         }
       },
     },

@@ -3,7 +3,10 @@ package mcpserver
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -135,5 +138,30 @@ func TestListEventsValidatesRangeAndCreateEventDeletesFailedDraft(t *testing.T) 
 	rsvpOut, err := tools.respondToEvent(t.Context(), RespondToEventInput{EventID: uuid.New().String(), Status: "accepted"})
 	if err != nil || events.responded != domain.AttendeeStatusAccepted || rsvpOut.URL == "" {
 		t.Fatalf("respondToEvent = %+v, %v", rsvpOut, err)
+	}
+}
+
+func TestRequireBearerAdvertisesOnlyMCPScopes(t *testing.T) {
+	handler := requireBearer(Deps{
+		Config: Config{ResourceMetadataURL: "https://cal.example.test/.well-known/oauth-protected-resource/mcp"},
+	}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/mcp", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", rec.Code)
+	}
+
+	header := rec.Header().Get("WWW-Authenticate")
+	if !strings.Contains(header, `scope="cal:read cal:draft cal:write"`) {
+		t.Fatalf("WWW-Authenticate = %q, want MCP scopes only", header)
+	}
+
+	if strings.Contains(header, string(domain.ScopeEmbed)) {
+		t.Fatalf("WWW-Authenticate = %q, must not advertise cal:embed", header)
 	}
 }

@@ -107,8 +107,8 @@ export function ConsentView({ request, authorization }: ConsentViewProps) {
       />
 
       <p className="px-1 type-footnote text-muted-foreground">
-        {limits} The assistant will read mail written by other people, which can contain
-        instructions it should not follow. Your mail will be sent to this app and the AI model it
+        {limits} The assistant will read events written by other people, which can contain
+        instructions it should not follow. Your events will be sent to this app and the AI model it
         uses. After you choose, you return to{" "}
         <span className="font-medium text-foreground">{authorization.redirectHost}</span>.
         {authorization.verified

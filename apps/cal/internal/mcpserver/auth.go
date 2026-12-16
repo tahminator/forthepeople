@@ -22,8 +22,8 @@ func grantFrom(ctx context.Context) (domain.AccessGrant, bool) {
 	return grant, ok
 }
 
-func allScopeNames() string {
-	scopes := domain.AllScopes()
+func mcpScopeNames() string {
+	scopes := domain.MCPScopes()
 	names := make([]string, 0, len(scopes))
 
 	for _, scope := range scopes {
@@ -34,7 +34,7 @@ func allScopeNames() string {
 }
 
 func requireBearer(deps Deps, next http.Handler) http.Handler {
-	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, allScopeNames())
+	challenge := fmt.Sprintf(`Bearer resource_metadata=%q, scope=%q`, deps.Config.ResourceMetadataURL, mcpScopeNames())
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if origin := r.Header.Get("Origin"); origin != "" && !slices.Contains(deps.Config.AllowedOrigins, origin) {

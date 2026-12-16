@@ -6,6 +6,7 @@ import type { To } from "react-router";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { useScrollLock } from "@/lib/hooks/use-scroll-lock";
 import { useSwipeBack } from "@/lib/hooks/use-swipe-back";
 import type { PanelMotion } from "@/lib/hooks/use-swipe-back";
 import { pointerOrigin } from "@/lib/pointer-origin";
@@ -44,9 +45,12 @@ export function DetailPanel({
     }
   }, motion);
 
+  useScrollLock(panelRef);
+
   return (
     <div
       ref={panelRef}
+      data-scroll-lock=""
       {...handlers}
       style={motion === "push" ? undefined : { transformOrigin: origin }}
       className={cn(

@@ -71,35 +71,41 @@ export function QuickCreateSheet({
       ref={sheetRef}
       aria-label="New event"
       data-snap={snap}
-      className="fixed inset-x-0 bottom-0 z-60 mx-auto flex w-full max-w-2xl flex-col overflow-hidden rounded-t-[26px] bg-popover/95 text-popover-foreground shadow-[0_-8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl will-change-transform dark:ring-[0.5px] dark:ring-white/10"
+      data-scroll-lock=""
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-2xl flex-col overflow-hidden overscroll-contain rounded-t-[26px] bg-popover/95 text-popover-foreground shadow-[0_-8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl will-change-transform dark:ring-[0.5px] dark:ring-white/10"
       style={{
         bottom: keyboardInset,
         height: `calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${keyboardInset}px)`,
       }}
     >
       <div ref={peekRef} className="shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <button
-          type="button"
-          aria-label={snap === "full" ? "Collapse" : "Expand"}
+        <div
           {...dragHandlers}
-          className="block h-8 w-full cursor-grab touch-none pt-2.5 outline-none active:cursor-grabbing"
+          className="cursor-grab touch-none select-none active:cursor-grabbing"
         >
-          <span className="mx-auto block h-1.25 w-9 rounded-full bg-label-tertiary" />
-        </button>
-        <div className="flex items-center justify-between px-4">
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="rounded-full glass-sm text-foreground"
-            aria-label="Discard"
-            onClick={onCancel}
+          <button
+            type="button"
+            data-sheet-handle=""
+            aria-label={snap === "full" ? "Collapse" : "Expand"}
+            className="block h-8 w-full pt-2.5 outline-none"
           >
-            <XIcon />
-          </Button>
-          <Button className="h-10 rounded-full px-5" disabled={busy} onClick={onSave}>
-            {busy ? <Spinner /> : null}
-            Save
-          </Button>
+            <span className="mx-auto block h-1.25 w-9 rounded-full bg-label-tertiary" />
+          </button>
+          <div className="flex items-center justify-between px-4">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="rounded-full glass-sm text-foreground"
+              aria-label="Discard"
+              onClick={onCancel}
+            >
+              <XIcon />
+            </Button>
+            <Button className="h-10 rounded-full px-5" disabled={busy} onClick={onSave}>
+              {busy ? <Spinner /> : null}
+              Save
+            </Button>
+          </div>
         </div>
         <TitleField title={draft.title} onTitleChange={onTitleChange} onSave={onSave} />
         <div className="mx-4 mt-3 divide-y divide-border/40 overflow-hidden rounded-2xl bg-card/80">
