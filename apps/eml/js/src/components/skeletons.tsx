@@ -37,7 +37,7 @@ export function LoadingRegion({
 
 function MessageRowSkeleton({ index }: { index: number }) {
   return (
-    <ListRow className="items-start gap-2.5 px-4 py-3 not-first:before:left-8">
+    <ListRow className="items-start gap-2.5 px-4 py-2 not-first:before:left-8">
       <span className="flex w-2 shrink-0 justify-center pt-1.5" aria-hidden="true">
         {index === 0 ? <Skeleton className="size-2 rounded-full" /> : null}
       </span>

@@ -49,14 +49,19 @@ export function ThreadRowLink({ thread, folder, now, backLabel }: ThreadRowLinkP
       to={threadPath(thread.id)}
       state={{ backLabel }}
       preventScrollReset
-      className="flex w-full items-start gap-2 px-4 py-2.5 outline-none focus-visible:bg-fill active:bg-fill"
+      className="flex w-full items-start gap-2 px-4 py-1.5 outline-none focus-visible:bg-fill active:bg-fill"
     >
-      <span className="flex h-5.5 w-2.5 shrink-0 items-center justify-center">
+      <span className="flex h-5 w-2.5 shrink-0 items-center justify-center">
         {unread ? <span aria-hidden="true" className="size-2.5 rounded-full bg-primary" /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2">
-          <span className={cn("min-w-0 truncate type-body", unread ? "font-semibold" : null)}>
+          <span
+            className={cn(
+              "min-w-0 truncate type-body leading-[calc(20*var(--type-unit))]",
+              unread ? "font-semibold" : null,
+            )}
+          >
             {unread ? <span className="sr-only">Unread, </span> : null}
             {rowSender(thread, folder)}
           </span>
@@ -73,7 +78,7 @@ export function ThreadRowLink({ thread, folder, now, backLabel }: ThreadRowLinkP
         <span className="flex items-center gap-2">
           <span
             className={cn(
-              "min-w-0 flex-1 truncate type-subheadline",
+              "min-w-0 flex-1 truncate type-subheadline leading-[calc(18*var(--type-unit))]",
               unread ? "font-medium" : null,
             )}
           >
@@ -81,7 +86,7 @@ export function ThreadRowLink({ thread, folder, now, backLabel }: ThreadRowLinkP
           </span>
           <RowMeta thread={thread} />
         </span>
-        <span className="line-clamp-2 h-[2lh] type-subheadline text-muted-foreground">
+        <span className="line-clamp-2 h-[2lh] type-subheadline leading-[calc(18*var(--type-unit))] text-muted-foreground">
           {thread.snippet}
         </span>
       </span>
