@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"uuid"
 
@@ -20,6 +21,8 @@ import (
 const (
 	accountOAuthCookie     = "cal_account_oauth"
 	accountOAuthCookiePath = "/accounts/google/"
+	accountSessionCookie   = "cal_account_session"
+	accountSessionPath     = "/accounts/google/finish"
 	googleFinishPath       = "/accounts/google/finish"
 	addAccountPath         = "/settings/accounts/new"
 )
@@ -123,7 +126,7 @@ func (h *AccountHandler) remove(ctx context.Context, input *AccountPathInput) (*
 }
 
 func (h *AccountHandler) GoogleStart(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.user(w, r)
+	user, sessionToken, ok := h.user(w, r)
 	if !ok {
 		return
 	}
@@ -151,6 +154,7 @@ func (h *AccountHandler) GoogleStart(w http.ResponseWriter, r *http.Request) {
 	pending := strings.Join([]string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}, oauthCookieDivider)
 
 	http.SetCookie(w, h.oauthCookie(pending, oauthCookieMaxAge))
+	http.SetCookie(w, h.sessionHandoffCookie(sessionToken, oauthCookieMaxAge))
 	http.Redirect(w, r, start.URL, http.StatusFound)
 }
 
@@ -164,21 +168,25 @@ func (h *AccountHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	next := html.EscapeString(googleFinishPath + "?" + forward.Encode())
+	target := googleFinishPath + "?" + forward.Encode()
+	next := html.EscapeString(target)
+	scriptTarget := strconv.Quote(target)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.WriteHeader(http.StatusOK)
 
-	_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=`+next+`">`+
+	_, _ = io.WriteString(w, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`+
+		`<meta http-equiv="refresh" content="0;url=`+next+`"><script>globalThis.location.replace(`+scriptTarget+`)</script>`+
 		`<title>Adding account</title><p>Adding your Google account. <a href="`+next+`">Continue</a></p>`)
 }
 
 func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, h.oauthCookie("", -1))
+	http.SetCookie(w, h.sessionHandoffCookie("", -1))
 
-	user, ok := h.user(w, r)
+	user, ok := h.finishUser(w, r)
 	if !ok {
 		return
 	}
@@ -215,35 +223,51 @@ func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/settings/accounts/"+account.ID.String()+"?added=1", http.StatusSeeOther)
 }
 
-func (h *AccountHandler) user(w http.ResponseWriter, r *http.Request) (domain.User, bool) {
+func (h *AccountHandler) user(w http.ResponseWriter, r *http.Request) (domain.User, string, bool) {
 	cookie, err := r.Cookie(SessionCookie)
+
+	return h.resolveUser(w, r, cookie, err)
+}
+
+func (h *AccountHandler) finishUser(w http.ResponseWriter, r *http.Request) (domain.User, bool) {
+	cookie, err := r.Cookie(SessionCookie)
+	if err != nil {
+		cookie, err = r.Cookie(accountSessionCookie)
+	}
+
+	user, _, ok := h.resolveUser(w, r, cookie, err)
+
+	return user, ok
+}
+
+func (h *AccountHandler) resolveUser(w http.ResponseWriter, r *http.Request, cookie *http.Cookie, err error) (domain.User, string, bool) {
 	if err != nil {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 
-		return domain.User{}, false
+		return domain.User{}, "", false
 	}
 
 	user, err := h.sessions.ResolveSession(r.Context(), cookie.Value)
 	if errors.Is(err, service.ErrUnauthenticated) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 
-		return domain.User{}, false
+		return domain.User{}, "", false
 	}
 
 	if err != nil {
 		slog.ErrorContext(r.Context(), "resolve session", "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 
-		return domain.User{}, false
+		return domain.User{}, "", false
 	}
 
 	if !user.AcceptedTerms() {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 
-		return domain.User{}, false
+		return domain.User{}, "", false
 	}
 
-	return user, true
+	return user, cookie.Value, true
 }
 
 func (h *AccountHandler) oauthCookie(value string, maxAge int) *http.Cookie {
@@ -251,6 +275,18 @@ func (h *AccountHandler) oauthCookie(value string, maxAge int) *http.Cookie {
 		Name:     accountOAuthCookie,
 		Value:    value,
 		Path:     accountOAuthCookiePath,
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   h.cookies.Secure,
+		SameSite: http.SameSiteLaxMode,
+	}
+}
+
+func (h *AccountHandler) sessionHandoffCookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name:     accountSessionCookie,
+		Value:    value,
+		Path:     accountSessionPath,
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   h.cookies.Secure,

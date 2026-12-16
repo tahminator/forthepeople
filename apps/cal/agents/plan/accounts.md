@@ -81,8 +81,8 @@ Any provider call answering `ErrReauthRequired` (Google `invalid_grant`) sets `s
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `GET /api/accounts`                  | `{ items, limit }` in `position` order. Not paginated                                                           |
 | `GET /accounts/google/start`         | Plain mux route; optional `account` (reconnect) and `email` (`login_hint`) query                                |
-| `GET /accounts/google/callback`      | Plain mux route Google redirects to; reads no session and answers a page that navigates to `/accounts/google/finish` with `code`, `state` and `error`, because the `SameSite=Strict` session is not sent on a navigation from Google |
-| `GET /accounts/google/finish`        | Needs the session; finishes and redirects to `/settings/accounts/<id>?added=1`, or `/settings/accounts/new?error=<reason>` |
+| `GET /accounts/google/callback`      | Plain mux route Google redirects to; reads no session and answers a page that immediately navigates to `/accounts/google/finish` with `code`, `state` and `error`, with refresh and link fallbacks |
+| `GET /accounts/google/finish`        | Uses the `SameSite=Strict` session or a 10-minute `HttpOnly; Secure; SameSite=Lax` session handoff cookie scoped to this path; clears the handoff, finishes and redirects to `/settings/accounts/<id>?added=1`, or `/settings/accounts/new?error=<reason>` |
 | `PATCH /api/accounts/{accountId}`    | `{ displayName?, color?, position?, notify?, isDefault? }`                                                       |
 | `DELETE /api/accounts/{accountId}`   | Remove                                                                                                          |
 
