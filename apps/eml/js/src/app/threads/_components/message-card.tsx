@@ -104,7 +104,7 @@ export function MessageCard({
       <Card>
         <div className="flex flex-col gap-4 px-(--card-spacing)">
           <MessageHeader message={message} />
-          <MessageBody message={message} />
+          <MessageBody message={message} mailboxId={thread.mailboxId} />
           <AttachmentRows messageId={message.id} attachments={message.attachments} />
           <ReplyActions messageId={message.id} />
         </div>

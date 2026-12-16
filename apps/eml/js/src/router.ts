@@ -113,6 +113,14 @@ export const router = createMemoryRouter(
                   },
                 },
                 {
+                  path: "cal",
+                  lazy: async () => {
+                    const { CalPage } = await import("@/app/settings/cal/cal.Page");
+
+                    return { Component: CalPage };
+                  },
+                },
+                {
                   path: "mailboxes",
                   loader: () => redirect("/settings"),
                 },

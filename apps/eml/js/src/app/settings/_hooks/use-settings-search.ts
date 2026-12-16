@@ -51,6 +51,8 @@ export const mcpTerms = [
   "bot",
 ] as const;
 
+export const calTerms = ["cal", "calendar", "embed", "invite", "invites", "rsvp"] as const;
+
 export const adminTerms = [
   "admin",
   "users",
@@ -124,7 +126,8 @@ export function useSettingsSearch(): SettingsSearchState {
     matches(storageTerms) ||
     matches(signatureTerms);
   const showAccount = matches([...accountBaseTerms, me.data?.email ?? "", me.data?.name ?? ""]);
-  const showWorkspace = matches(mcpTerms) || (me.data?.isAdmin === true && matches(adminTerms));
+  const showWorkspace =
+    matches(mcpTerms) || matches(calTerms) || (me.data?.isAdmin === true && matches(adminTerms));
   const searching = tokens.length > 0;
 
   return {

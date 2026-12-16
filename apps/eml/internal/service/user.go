@@ -13,17 +13,17 @@ import (
 
 const AccountDeletionPhrase = "I want to delete my account"
 
-type MailboxRevoker interface {
+type GrantRevoker interface {
 	RevokeAll(ctx context.Context, userID uuid.UUID) error
 }
 
 type UserService struct {
-	users     repository.UserRepository
-	mailboxes MailboxRevoker
+	users    repository.UserRepository
+	revokers []GrantRevoker
 }
 
-func NewUserService(users repository.UserRepository, mailboxes MailboxRevoker) *UserService {
-	return &UserService{users: users, mailboxes: mailboxes}
+func NewUserService(users repository.UserRepository, revokers ...GrantRevoker) *UserService {
+	return &UserService{users: users, revokers: revokers}
 }
 
 func (s *UserService) Create(ctx context.Context, email string, isAdmin bool) (domain.User, error) {
@@ -81,8 +81,10 @@ func (s *UserService) DeleteAccount(ctx context.Context, user domain.User, confi
 }
 
 func (s *UserService) delete(ctx context.Context, id uuid.UUID) error {
-	if err := s.mailboxes.RevokeAll(ctx, id); err != nil {
-		slog.WarnContext(ctx, "revoke mailboxes before deleting user", "user", id, "err", err)
+	for _, revoker := range s.revokers {
+		if err := revoker.RevokeAll(ctx, id); err != nil {
+			slog.WarnContext(ctx, "revoke grants before deleting user", "user", id, "err", err)
+		}
 	}
 
 	return s.users.Delete(ctx, id)

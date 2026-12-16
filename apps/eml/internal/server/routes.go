@@ -18,6 +18,7 @@ type Handlers struct {
 	AdminUsers     *handler.AdminUserHandler
 	Deletion       *handler.AccountDeletionHandler
 	Mailboxes      *handler.MailboxHandler
+	Cal            *handler.CalHandler
 	Threads        *handler.ThreadHandler
 	Drafts         *handler.DraftHandler
 	OAuth          *handler.OAuthHandler
@@ -33,6 +34,9 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /mailboxes/google/start", h.Mailboxes.GoogleStart)
 	mux.HandleFunc("GET /mailboxes/google/callback", h.Mailboxes.GoogleCallback)
 	mux.HandleFunc("GET /mailboxes/google/finish", h.Mailboxes.GoogleFinish)
+	mux.HandleFunc("GET /cal/connect/start", h.Cal.ConnectStart)
+	mux.HandleFunc("GET /cal/connect/callback", h.Cal.ConnectCallback)
+	mux.HandleFunc("GET /cal/connect/finish", h.Cal.ConnectFinish)
 
 	h.Version.Register(api)
 
@@ -47,6 +51,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Push.Register(authed)
 	h.Notifications.Register(authed)
 	h.Mailboxes.Register(authed)
+	h.Cal.Register(authed)
 	h.Threads.Register(authed)
 	h.Drafts.Register(authed)
 	h.OAuthConsent.Register(authed)

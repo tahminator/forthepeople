@@ -61,6 +61,7 @@ export default defineConfig({
       "/readyz": apiTarget,
       "/metrics": apiTarget,
       "/auth": apiTarget,
+      "/cal": apiTarget,
       "/mailboxes": apiTarget,
       "/openapi.json": apiTarget,
       "/swagger": apiTarget,

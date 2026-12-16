@@ -35,6 +35,7 @@ type Config struct {
 	GoogleSecret   string
 	SecretKey      []byte
 	Version        string
+	CalURL         string
 	MCP            MCPConfig
 	Push           PushConfig
 	Sync           SyncConfig
@@ -85,6 +86,7 @@ func NewFromEnv() (Config, error) {
 		GoogleSecret:   env.required("GOOGLE_CLIENT_SECRET"),
 		SecretKey:      []byte(env.required("SECRET_KEY")),
 		Version:        env.optional("VERSION", ""),
+		CalURL:         strings.TrimRight(env.optional("CAL_URL", ""), "/"),
 		MCP: MCPConfig{
 			Enabled:         env.boolean("MCP_ENABLED", true),
 			AccessTokenTTL:  env.duration("MCP_ACCESS_TOKEN_TTL", time.Hour),
@@ -128,6 +130,7 @@ func (c Config) validate() []error {
 	errs = append(errs, c.validateMCP()...)
 	errs = append(errs, c.validatePush()...)
 	errs = append(errs, c.validateSync()...)
+	errs = append(errs, c.validateCal()...)
 
 	if c.AppEnv == Production && c.CookieDomain == "" {
 		errs = append(errs, errors.New("COOKIE_DOMAIN is required in production"))
@@ -162,6 +165,19 @@ func (c Config) validateSync() []error {
 	}
 
 	return errs
+}
+
+func (c Config) validateCal() []error {
+	if c.CalURL == "" {
+		return nil
+	}
+
+	parsed, err := url.Parse(c.CalURL)
+	if err != nil || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.Host == "" || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return []error{errors.New("CAL_URL must be an absolute http or https URL such as https://cal.example.com")}
+	}
+
+	return nil
 }
 
 func (c Config) validateMCP() []error {
@@ -215,6 +231,19 @@ func (c Config) validatePush() []error {
 
 func (c Config) GoogleMailboxRedirectURL() string {
 	return c.PublicURL + "/mailboxes/google/callback"
+}
+
+func (c Config) CalRedirectURL() string {
+	return c.PublicURL + "/cal/connect/callback"
+}
+
+func (c Config) PublicOrigin() string {
+	parsed, err := url.Parse(c.PublicURL)
+	if err != nil {
+		return c.PublicURL
+	}
+
+	return parsed.Scheme + "://" + parsed.Host
 }
 
 func (c Config) GoogleRedirectURL() string {

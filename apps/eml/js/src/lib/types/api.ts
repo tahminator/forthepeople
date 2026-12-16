@@ -79,6 +79,12 @@ export type SaveDraftBody = Schemas["SaveDraftBody"];
 
 export type CreateDraftBody = Schemas["CreateDraftBody"];
 
+export type CalStatus = Schemas["CalStatus"];
+
+export type CalEmbed = Schemas["CalEmbed"];
+
+export type CreateCalEmbedBody = Schemas["CreateCalEmbedBody"];
+
 export type ConsentRequest = Schemas["ConsentRequest"];
 
 export type OAuthGrant = Schemas["OAuthGrant"];

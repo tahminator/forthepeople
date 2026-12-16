@@ -38,6 +38,7 @@ registerRoute(
       /^\/\.well-known\//u,
       /^\/mcp$/u,
       /^\/mailboxes\//u,
+      /^\/cal\/connect\//u,
       /^\/swagger/u,
       /^\/openapi/u,
       /^\/version$/u,

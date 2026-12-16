@@ -10,6 +10,7 @@ import {
 
 import { useTextSize } from "@/app/_components/text-size-provider";
 import { useTheme } from "@/app/_components/theme-provider";
+import { CalSettingsRow } from "@/app/settings/_components/cal-settings-row";
 import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
 import {
   adminTerms,
@@ -142,6 +143,7 @@ export function AccountSections({ matches }: { matches?: SettingsMatchFn }) {
               subtitle="Connected AI apps"
             />
           ) : null}
+          <CalSettingsRow {...(matches === undefined ? {} : { matches })} />
           {showAdmin ? (
             <SettingsLinkRow
               to="/settings/admin"

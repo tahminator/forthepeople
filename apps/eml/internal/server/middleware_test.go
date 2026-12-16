@@ -23,6 +23,8 @@ func TestRouteGroupOf(t *testing.T) {
 		{path: "/apiary", group: metrics.RouteGroupStatic},
 		{path: "/auth/google/login", group: metrics.RouteGroupAuth},
 		{path: "/auth/google/callback", group: metrics.RouteGroupAuth},
+		{path: "/cal/connect/start", group: metrics.RouteGroupAuth},
+		{path: "/cal/connect/finish", group: metrics.RouteGroupAuth},
 		{path: "/openapi.json", group: metrics.RouteGroupDocs},
 		{path: "/openapi.yaml", group: metrics.RouteGroupDocs},
 		{path: "/swagger", group: metrics.RouteGroupDocs},

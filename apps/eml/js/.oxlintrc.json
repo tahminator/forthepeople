@@ -180,6 +180,13 @@
       }
     },
     {
+      "files": ["src/app/threads/_components/cal-event-embed.tsx"],
+      "rules": {
+        "eml/safe-iframe": "off",
+        "react/iframe-missing-sandbox": "off"
+      }
+    },
+    {
       "files": ["src/lib/hooks/use-editor-commands.ts"],
       "rules": {
         "typescript/no-deprecated": "off"

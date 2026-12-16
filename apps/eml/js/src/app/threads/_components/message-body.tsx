@@ -1,7 +1,7 @@
 import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 
-import { CalendarEventCard } from "@/app/threads/_components/calendar-event-card";
+import { CalEventEmbed } from "@/app/threads/_components/cal-event-embed";
 import { ErrorState } from "@/components/error-state";
 import { MessageFrame } from "@/components/message-frame";
 import { LoadingRegion } from "@/components/skeletons";
@@ -53,7 +53,7 @@ function LoadedBody({ message, body }: { message: ThreadMessage; body: MessageBo
   );
 }
 
-export function MessageBody({ message }: { message: ThreadMessage }) {
+export function MessageBody({ message, mailboxId }: { message: ThreadMessage; mailboxId: string }) {
   const [images, setImages] = useState(false);
   const body = useMessageBody(message.id, images);
   const allow = useAllowImages();
@@ -69,7 +69,11 @@ export function MessageBody({ message }: { message: ThreadMessage }) {
   return (
     <div className="flex flex-col gap-3">
       {body.data.calendarEvent === undefined ? null : (
-        <CalendarEventCard event={body.data.calendarEvent} subject={message.subject} />
+        <CalEventEmbed
+          event={body.data.calendarEvent}
+          subject={message.subject}
+          mailboxId={mailboxId}
+        />
       )}
       {body.data.hasRemoteImages && !body.data.imagesAllowed ? (
         <ImagesBar

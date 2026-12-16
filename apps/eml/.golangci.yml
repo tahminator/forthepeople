@@ -34,6 +34,8 @@ linters:
               desc: handlers depend on repository interfaces, not the pgx implementation
             - pkg: github.com/tahminator/eml/internal/sanitize
               desc: handlers never sanitize mail; MessageService returns bodies that are already safe
+            - pkg: github.com/tahminator/eml/internal/cal
+              desc: handlers never call cal; go through CalService
         bluemonday:
           files:
             - "**/internal/**"
@@ -60,6 +62,16 @@ linters:
               desc: providers are stateless; the service loads and saves mailboxes
             - pkg: github.com/tahminator/eml/internal/service
               desc: providers sit below the service layer
+        cal:
+          files:
+            - "**/internal/cal/**"
+          deny:
+            - pkg: github.com/tahminator/eml/internal/encryption
+              desc: the cal client takes plaintext tokens from the service and never decrypts anything itself
+            - pkg: github.com/tahminator/eml/internal/repository
+              desc: the cal client is stateless; CalService loads and saves the connection
+            - pkg: github.com/tahminator/eml/internal/service
+              desc: the cal client sits below the service layer
         domain:
           files:
             - "**/internal/domain/**"
@@ -91,7 +103,7 @@ linters:
         linters: [gosec]
         text: G407
 
-      - path: internal/handler/(auth|mailbox).go
+      - path: internal/handler/(auth|mailbox|cal).go
         linters: [gosec]
         text: G124
 

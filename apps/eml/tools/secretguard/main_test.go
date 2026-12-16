@@ -18,7 +18,13 @@ func TestCheckFile(t *testing.T) {
 			path: "internal/handler/mailbox.go",
 			source: `package handler
 func f(input Input) { use(input.Body.Password.Reveal()) }`,
-			want: []string{"only internal/service and internal/mail may call Reveal"},
+			want: []string{"only internal/service, internal/mail and internal/cal may call Reveal"},
+		},
+		{
+			name: "cal client reveals a token",
+			path: "internal/cal/client.go",
+			source: `package cal
+func f(t Token) { use(t.Reveal()) }`,
 		},
 		{
 			name: "handler forwards a secret",

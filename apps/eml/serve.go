@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/tahminator/eml/internal/cal"
 	"github.com/tahminator/eml/internal/config"
 	"github.com/tahminator/eml/internal/encryption"
 	"github.com/tahminator/eml/internal/handler"
@@ -36,6 +37,7 @@ const (
 	mailTimeout       = 15 * time.Second
 	discoverTimeout   = 5 * time.Second
 	imageTimeout      = 10 * time.Second
+	calTimeout        = 10 * time.Second
 	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
@@ -83,6 +85,7 @@ func serve() error {
 	imageSenders := postgres.NewImageSenderRepository(pool)
 	drafts := postgres.NewDraftRepository(pool)
 	contacts := postgres.NewContactRepository(pool)
+	calConnections := postgres.NewCalConnectionRepository(pool)
 	pinger := postgres.NewPinger(pool)
 	oauthRepos := service.OAuthRepositories{
 		Clients:        postgres.NewOAuthClientRepository(pool),
@@ -148,7 +151,22 @@ func serve() error {
 		recorder,
 	)
 	notificationService := service.NewNotificationService(notifications, pushService)
-	userService := service.NewUserService(users, mailboxService)
+
+	var calClient service.CalClient
+
+	if cfg.CalURL != "" {
+		calClient = cal.NewClient(cfg.CalURL, &http.Client{Timeout: calTimeout})
+	}
+
+	calService := service.NewCalService(
+		calConnections,
+		mailboxes,
+		sealer,
+		calClient,
+		service.CalConfig{URL: cfg.CalURL, RedirectURL: cfg.CalRedirectURL(), Origin: cfg.PublicOrigin()},
+		time.Now,
+	)
+	userService := service.NewUserService(users, mailboxService, calService)
 	messageService := service.NewMessageService(
 		mailboxes,
 		folders,
@@ -211,6 +229,7 @@ func serve() error {
 		AdminUsers:     handler.NewAdminUserHandler(users, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
 		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
+		Cal:            handler.NewCalHandler(calService, authService, cookies),
 		Threads:        handler.NewThreadHandler(messageService, syncService),
 		Drafts:         handler.NewDraftHandler(draftService),
 		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),

@@ -19,7 +19,7 @@ var skippedDirs = map[string]bool{
 }
 
 var (
-	revealAllowed = []string{"internal/service/", "internal/mail/", "internal/secret/"}
+	revealAllowed = []string{"internal/service/", "internal/mail/", "internal/cal/", "internal/secret/"}
 
 	ciphertextAllowed = []string{"internal/domain/", "internal/repository/", "internal/service/"}
 
@@ -136,7 +136,7 @@ func checkFile(fileSet *token.FileSet, path string, source []byte) ([]string, er
 		switch node := node.(type) {
 		case *ast.CallExpr:
 			if isReveal(node) && !under(path, revealAllowed) {
-				report(node, "only internal/service and internal/mail may call Reveal on a secret; pass the secret.String along instead")
+				report(node, "only internal/service, internal/mail and internal/cal may call Reveal on a secret; pass the secret.String along instead")
 			}
 
 			if isLogCall(node) {

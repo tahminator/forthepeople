@@ -1,4 +1,11 @@
-const serverPaths = [/^\/oauth\//u, /^\/\.well-known\//u, /^\/mcp$/u, /^\/auth\//u, /^\/api\//u];
+const serverPaths = [
+  /^\/oauth\//u,
+  /^\/\.well-known\//u,
+  /^\/mcp$/u,
+  /^\/auth\//u,
+  /^\/cal\/connect\//u,
+  /^\/api\//u,
+];
 
 export function isServerPath(pathname: string): boolean {
   return serverPaths.some((path) => path.test(pathname));
