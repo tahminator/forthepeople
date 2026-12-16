@@ -15,14 +15,14 @@ const viewIcons: Record<CalendarView, ReactNode> = {
 };
 
 export const drawerRowClass =
-  "flex min-h-12 items-center gap-6 rounded-full px-5 type-body outline-none active:bg-fill [&_svg]:size-6 [&_svg]:shrink-0";
+  "mx-3 flex min-h-11 items-center gap-3.5 rounded-xl px-3.5 type-body outline-none active:bg-fill [&_svg]:size-5 [&_svg]:shrink-0";
 
 export function NavDrawerViews({ onNavigate }: { onNavigate: () => void }) {
   const location = useLocation();
   const query = preservedViewSearch(location.search);
 
   return (
-    <nav aria-label="Views" className="flex flex-col gap-0.5 pr-4 pb-3">
+    <nav aria-label="Views" className="flex flex-col gap-0.5 pb-3">
       {calendarViews.map((entry) => (
         <NavLink
           key={entry.view}
@@ -32,9 +32,8 @@ export function NavDrawerViews({ onNavigate }: { onNavigate: () => void }) {
           className={({ isActive }) =>
             cn(
               drawerRowClass,
-              "rounded-l-none",
               isActive
-                ? "bg-primary/15 font-semibold text-primary"
+                ? "bg-primary/12 font-semibold text-primary"
                 : "text-foreground [&_svg]:text-muted-foreground",
             )
           }

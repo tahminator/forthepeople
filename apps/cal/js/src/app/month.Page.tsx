@@ -2,11 +2,11 @@ import { useState } from "react";
 
 import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
 import { MonthGrid } from "@/app/_components/calendar/month-grid";
+import { SwipePager } from "@/app/_components/calendar/swipe-pager";
 import { MonthSkeleton } from "@/components/skeletons";
 import { isSameMonth, rangeQuery, shiftDate, viewRange, weekStartDay } from "@/lib/calendar-time";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
-import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
 import { useEventsRange } from "@/lib/queries/events";
 
 export function MonthPage() {
@@ -17,22 +17,42 @@ export function MonthPage() {
   const selectedDay = pickedDay !== null && isSameMonth(pickedDay, date) ? pickedDay : date;
   const range = viewRange("month", date, firstDay);
   const events = useEventsRange({ ...rangeQuery(range), account: cal.scope.accountId });
-  const goPrev = () => {
-    const next = shiftDate("month", date, -1);
+  const stepMonth = (direction: number) => {
+    const next = shiftDate("month", date, direction);
 
     setDate(next);
     setPickedDay(next);
   };
-  const goNext = () => {
-    const next = shiftDate("month", date, 1);
+  const currentEvents = events.data?.items ?? [];
 
-    setDate(next);
-    setPickedDay(next);
-  };
-  const swipe = useHorizontalSwipe(goNext, goPrev);
+  const renderMonth = (monthDate: Date, selected: Date) => (
+    <MonthGrid
+      monthDate={monthDate}
+      selectedDay={selected}
+      today={today}
+      firstDay={firstDay}
+      events={currentEvents}
+      calendarColors={cal.calendarColors}
+      onSelectDay={setPickedDay}
+      onSelectEvent={cal.openEvent}
+    />
+  );
+
+  const prevMonth = shiftDate("month", date, -1);
+  const nextMonth = shiftDate("month", date, 1);
 
   return (
-    <div {...swipe} className="flex flex-1 flex-col gap-6">
+    <SwipePager
+      onNext={() => {
+        stepMonth(1);
+      }}
+      onPrev={() => {
+        stepMonth(-1);
+      }}
+      className="gap-6"
+      prev={renderMonth(prevMonth, prevMonth)}
+      next={renderMonth(nextMonth, nextMonth)}
+    >
       <CalendarViewShell
         pending={events.isPending}
         error={events.error}
@@ -41,17 +61,8 @@ export function MonthPage() {
         onRetry={events.refetch}
         skeleton={<MonthSkeleton />}
       >
-        <MonthGrid
-          monthDate={date}
-          selectedDay={selectedDay}
-          today={today}
-          firstDay={firstDay}
-          events={events.data?.items ?? []}
-          calendarColors={cal.calendarColors}
-          onSelectDay={setPickedDay}
-          onSelectEvent={cal.openEvent}
-        />
+        {renderMonth(date, selectedDay)}
       </CalendarViewShell>
-    </div>
+    </SwipePager>
   );
 }

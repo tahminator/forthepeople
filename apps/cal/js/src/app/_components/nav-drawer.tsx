@@ -31,7 +31,7 @@ function LinkRow({
       to={to}
       state={{ backLabel: "Back" }}
       onClick={onNavigate}
-      className={cn(drawerRowClass, "mr-4 text-foreground [&_svg]:text-muted-foreground")}
+      className={cn(drawerRowClass, "text-foreground [&_svg]:text-muted-foreground")}
     >
       {icon}
       {label}
@@ -51,9 +51,10 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-[min(22rem,85vw)] pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <SheetTitle className="flex items-center gap-2.5 px-5 pb-5">
-          <img src="/logo.svg" alt="cal" className="size-11 rounded-xl" />
+      <SheetContent className="w-[min(21rem,84vw)] pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+        <SheetTitle className="flex items-center gap-2.5 px-5 pb-4">
+          <img src="/logo.svg" alt="cal" className="size-10 rounded-xl" />
+          <span className="type-title3 font-semibold">cal</span>
         </SheetTitle>
         <SheetDescription className="sr-only">Views and calendars</SheetDescription>
 
@@ -66,7 +67,7 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
             onClick={() => {
               scope.setAccountScope();
             }}
-            className="flex min-h-12 items-center justify-between border-t border-border/60 px-5 text-left type-subheadline font-medium outline-none active:bg-fill"
+            className="flex min-h-11 items-center justify-between border-t border-border/40 px-4 text-left type-subheadline font-medium outline-none active:bg-fill"
           >
             All calendars
             {scope.accountId === undefined ? (
@@ -87,7 +88,7 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
           />
         ))}
 
-        <div className="flex flex-col border-t border-border/60 pt-2">
+        <div className="flex flex-col gap-0.5 border-t border-border/40 pt-2">
           <LinkRow to="/drafts" icon={<FileEditIcon />} label="Drafts" onNavigate={close} />
           {accountList.length < (accounts.data?.limit ?? 10) ? (
             <LinkRow

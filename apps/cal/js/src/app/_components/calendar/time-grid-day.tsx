@@ -135,7 +135,7 @@ export function DayColumn({
   return (
     <div
       data-day-column
-      className="relative border-l border-border/60"
+      className="relative border-l border-border/40"
       style={{ height: `calc(var(--hour-height) * ${hours.length})` }}
     >
       <SlotGrid hours={hours} onSelectSlot={onSelectSlot} />
@@ -145,7 +145,7 @@ export function DayColumn({
           <div
             key={hour.getTime()}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 border-t border-border/60"
+            className="pointer-events-none absolute inset-x-0 border-t border-border/40"
             style={{ top: `calc(var(--hour-height) * ${index})` }}
           />
         ),

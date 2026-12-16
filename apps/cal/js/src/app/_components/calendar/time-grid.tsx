@@ -135,7 +135,7 @@ function DayHeaders({
               </span>
               <span
                 className={cn(
-                  "flex size-10 items-center justify-center rounded-full type-title3 tabular-nums",
+                  "flex size-8 items-center justify-center rounded-full type-callout tabular-nums",
                   isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground",
                 )}
               >
@@ -229,11 +229,11 @@ export function TimeGrid({
   const showsToday = days.some((day) => isSameDay(day, now));
   const scrollMinutes = showsToday ? minutesIntoDay(now, now) : defaultScrollHour * 60;
 
-  useScrollIntoViewOnce(anchorRef, `${formatDateParam(anchor)}-${days.length}`);
+  useScrollIntoViewOnce(anchorRef, String(days.length));
 
   return (
     <div className="flex flex-col" style={{ "--hour-height": hourHeightValue() }}>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b border-border/60 bg-background">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b border-border/40 bg-background/85 backdrop-blur-md">
         <DayHeaders days={days} today={today} onSelectDay={onSelectDay} />
         <AllDayStrip
           days={days}
@@ -250,7 +250,7 @@ export function TimeGrid({
           style={{ top: `calc(${minutesToOffset(scrollMinutes)} + 0.75rem)` }}
         />
         <HourGutter hours={hours} />
-        <div className="grid flex-1 border-r border-border/60" style={columnsStyle(days.length)}>
+        <div className="grid flex-1 border-r border-border/40" style={columnsStyle(days.length)}>
           {days.map((day) => {
             const bounds = dayRange(day);
 
@@ -258,7 +258,7 @@ export function TimeGrid({
               <DayColumn
                 key={formatDateParam(day)}
                 day={day}
-                hours={hours}
+                hours={hourMarks(day)}
                 totalMinutes={rangeMinutes(bounds)}
                 wide={days.length <= 3}
                 placements={timedForDay(events, day)}

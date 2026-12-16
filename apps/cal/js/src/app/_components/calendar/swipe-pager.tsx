@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+
+import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
+import { cn } from "@/lib/utils";
+
+interface SwipePagerProps {
+  onNext: () => void;
+  onPrev: () => void;
+  prev: ReactNode;
+  next: ReactNode;
+  children: ReactNode;
+  className?: string;
+}
+
+export function SwipePager({ onNext, onPrev, prev, next, children, className }: SwipePagerProps) {
+  const { trackRef, neighbor, handlers } = useHorizontalSwipe(onNext, onPrev);
+
+  return (
+    <div className="flex flex-1 flex-col overflow-x-clip">
+      <div
+        ref={trackRef}
+        {...handlers}
+        className={cn("relative flex flex-1 touch-pan-y flex-col will-change-transform", className)}
+      >
+        {neighbor === -1 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-full w-full"
+          >
+            {prev}
+          </div>
+        ) : null}
+        {children}
+        {neighbor === 1 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-full w-full"
+          >
+            {next}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

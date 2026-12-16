@@ -1,52 +1,203 @@
-import { useRef } from "react";
-import type { TouchEvent } from "react";
+import { useRef, useState } from "react";
+import type { TouchEvent, TransitionEvent } from "react";
 
 const edgeWidth = 32;
-const minDistance = 48;
-const dominance = 1.5;
+const lockDistance = 8;
+const minFlickDistance = 40;
+const maxFlickMs = 260;
+const commitRatio = 0.25;
+const settleTransition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
 
-interface Start {
+export type SwipeNeighbor = -1 | 0 | 1;
+
+interface DragState {
   startX: number;
   startY: number;
+  startTime: number;
+  dx: number;
+  active: boolean;
+}
+
+function prefersReducedMotion(): boolean {
+  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function isInteractiveDragTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-drag-mode]") !== null;
+}
+
+function applyTrackOffset(track: HTMLDivElement | null, offset: number, animate: boolean) {
+  if (track === null) {
+    return;
+  }
+
+  track.style.transition = animate ? settleTransition : "none";
+  track.style.transform = offset === 0 ? "" : `translate3d(${offset}px, 0, 0)`;
+}
+
+function lockHorizontalDrag(
+  current: DragState,
+  dx: number,
+  dy: number,
+): "pending" | "cancel" | "ok" {
+  if (current.active) {
+    return "ok";
+  }
+
+  if (Math.abs(dx) < lockDistance && Math.abs(dy) < lockDistance) {
+    return "pending";
+  }
+
+  if (Math.abs(dy) > Math.abs(dx)) {
+    return "cancel";
+  }
+
+  current.active = true;
+
+  return "ok";
+}
+
+function resolveSwipeEnd(
+  current: DragState,
+  width: number,
+  canSwipe: boolean,
+): { commitDir: SwipeNeighbor; targetOffset: number } {
+  const dir: -1 | 1 = current.dx < 0 ? 1 : -1;
+  const elapsed = Date.now() - current.startTime;
+  const passed =
+    Math.abs(current.dx) > width * commitRatio ||
+    (Math.abs(current.dx) > minFlickDistance && elapsed < maxFlickMs);
+
+  if (!canSwipe || !passed) {
+    return { commitDir: 0, targetOffset: 0 };
+  }
+
+  return { commitDir: dir, targetOffset: dir === 1 ? -width : width };
+}
+
+function createTouchStart(
+  event: TouchEvent<HTMLDivElement>,
+  isSettling: boolean,
+): DragState | null {
+  if (isSettling || event.touches.length !== 1 || isInteractiveDragTarget(event.target)) {
+    return null;
+  }
+
+  const touch = event.touches.item(0);
+
+  return touch.clientX > edgeWidth
+    ? { startX: touch.clientX, startY: touch.clientY, startTime: Date.now(), dx: 0, active: false }
+    : null;
+}
+
+function invokeSwipe(
+  dir: SwipeNeighbor,
+  onNext: (() => void) | undefined,
+  onPrev: (() => void) | undefined,
+) {
+  if (dir === 1) {
+    onNext?.();
+  } else if (dir === -1) {
+    onPrev?.();
+  }
 }
 
 export function useHorizontalSwipe(
-  onLeft: (() => void) | undefined,
-  onRight: (() => void) | undefined,
+  onNext: (() => void) | undefined,
+  onPrev: (() => void) | undefined,
 ) {
-  const start = useRef<Start | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<DragState | null>(null);
+  const pending = useRef<SwipeNeighbor>(0);
+  const settling = useRef(false);
+  const [neighbor, setNeighbor] = useState<SwipeNeighbor>(0);
+
+  function resetTrack() {
+    applyTrackOffset(trackRef.current, 0, false);
+    pending.current = 0;
+    settling.current = false;
+    setNeighbor(0);
+  }
+
+  function onTouchStart(event: TouchEvent<HTMLDivElement>) {
+    drag.current = createTouchStart(event, settling.current);
+  }
+
+  function onTouchMove(event: TouchEvent<HTMLDivElement>) {
+    const { current } = drag;
+
+    if (current === null || event.touches.length !== 1) {
+      return;
+    }
+
+    const touch = event.touches.item(0);
+    const dx = touch.clientX - current.startX;
+    const status = lockHorizontalDrag(current, dx, touch.clientY - current.startY);
+
+    if (status !== "ok") {
+      drag.current = status === "cancel" ? null : current;
+
+      return;
+    }
+
+    const dir: SwipeNeighbor = dx < 0 ? 1 : -1;
+    const canSwipe = dir === 1 ? onNext !== undefined : onPrev !== undefined;
+
+    current.dx = canSwipe ? dx : dx * 0.25;
+    setNeighbor(canSwipe ? dir : 0);
+
+    if (!prefersReducedMotion()) {
+      applyTrackOffset(trackRef.current, current.dx, false);
+    }
+  }
+
+  function onTouchEnd() {
+    const { current } = drag;
+
+    drag.current = null;
+
+    if (current === null || !current.active) {
+      return;
+    }
+
+    const { current: track } = trackRef;
+    const canSwipe = current.dx < 0 ? onNext !== undefined : onPrev !== undefined;
+    const { commitDir, targetOffset } = resolveSwipeEnd(
+      current,
+      track?.offsetWidth ?? 390,
+      canSwipe,
+    );
+
+    if (prefersReducedMotion() || track === null) {
+      invokeSwipe(commitDir, onNext, onPrev);
+      resetTrack();
+
+      return;
+    }
+
+    pending.current = commitDir;
+    settling.current = true;
+    applyTrackOffset(track, targetOffset, true);
+  }
+
+  function onTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
+    if (
+      event.target !== trackRef.current ||
+      event.propertyName !== "transform" ||
+      !settling.current
+    ) {
+      return;
+    }
+
+    const { current: dir } = pending;
+
+    resetTrack();
+    invokeSwipe(dir, onNext, onPrev);
+  }
 
   return {
-    onTouchStart: (event: TouchEvent<HTMLElement>) => {
-      const touch = event.touches.item(0);
-
-      start.current =
-        event.touches.length === 1 && touch.clientX > edgeWidth
-          ? { startX: touch.clientX, startY: touch.clientY }
-          : null;
-    },
-    onTouchEnd: (event: TouchEvent<HTMLElement>) => {
-      const from = start.current;
-      const touch = event.changedTouches.item(0);
-
-      start.current = null;
-
-      if (from === null) {
-        return;
-      }
-
-      const dx = touch.clientX - from.startX;
-      const dy = touch.clientY - from.startY;
-
-      if (Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * dominance) {
-        return;
-      }
-
-      if (dx < 0) {
-        onLeft?.();
-      } else {
-        onRight?.();
-      }
-    },
+    trackRef,
+    neighbor,
+    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd, onTransitionEnd },
   };
 }

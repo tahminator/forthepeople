@@ -39,9 +39,9 @@ export function NewEventButton() {
           state: { backLabel: tabTitle(location.pathname) },
         });
       }}
-      className="fixed right-5 bottom-[max(calc(env(safe-area-inset-bottom)+0.5rem),1.25rem)] z-30 flex size-15 items-center justify-center rounded-[20px] bg-primary text-primary-foreground shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-95"
+      className="fixed right-5 bottom-[max(calc(env(safe-area-inset-bottom)+0.5rem),1.25rem)] z-30 flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_rgba(0,136,255,0.32)] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-95"
     >
-      <PlusIcon aria-hidden="true" className="size-7" />
+      <PlusIcon aria-hidden="true" className="size-6" />
     </button>
   );
 }

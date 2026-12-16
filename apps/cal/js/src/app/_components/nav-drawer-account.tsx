@@ -28,12 +28,12 @@ function CalendarToggle({ calendar }: { calendar: Calendar }) {
   const checkId = useId();
 
   return (
-    <label htmlFor={checkId} className="flex min-h-12 items-center gap-6 px-5 active:bg-fill">
-      <span className="flex w-9 shrink-0 justify-center">
+    <label htmlFor={checkId} className="flex min-h-11 items-center gap-3.5 px-4 active:bg-fill">
+      <span className="flex w-8 shrink-0 justify-center">
         <Checkbox
           id={checkId}
           style={eventColorStyle(calendar.color)}
-          className="size-5.5 rounded-md border-2 border-event data-checked:border-event data-checked:bg-event data-checked:text-event-foreground dark:data-checked:bg-event"
+          className="size-5 rounded-full border-2 border-event data-checked:border-event data-checked:bg-event data-checked:text-event-foreground dark:data-checked:bg-event"
           checked={calendar.visible}
           onCheckedChange={(checked) => {
             updateCalendar.mutate(
@@ -65,17 +65,17 @@ export function NavDrawerAccount({
   const shown = expanded ? calendars : calendars.slice(0, collapsedCount);
 
   return (
-    <section className="flex flex-col border-t border-border/60 py-2">
+    <section className="flex flex-col border-t border-border/40 py-2">
       <button
         type="button"
         aria-pressed={selected}
         onClick={onSelect}
-        className="flex min-h-14 items-center gap-4 px-5 text-left outline-none active:bg-fill"
+        className="flex min-h-12 items-center gap-3.5 px-4 text-left outline-none active:bg-fill"
       >
         <span
           aria-hidden="true"
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-full type-headline text-white",
+            "flex size-8 shrink-0 items-center justify-center rounded-full type-subheadline font-semibold text-white",
             accountColorClass[account.color],
           )}
         >
@@ -97,7 +97,7 @@ export function NavDrawerAccount({
           onClick={() => {
             setExpanded((prev) => !prev);
           }}
-          className="flex min-h-12 items-center pr-5 pl-20 text-left type-body text-primary outline-none active:bg-fill"
+          className="flex min-h-10 items-center pr-4 pl-15.5 text-left type-subheadline text-primary outline-none active:bg-fill"
         >
           {expanded ? "Show less" : "Show more"}
         </button>
