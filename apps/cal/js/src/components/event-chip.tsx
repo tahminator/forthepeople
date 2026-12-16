@@ -1,0 +1,75 @@
+import { VideoIcon } from "lucide-react";
+
+import { eventColorStyle } from "@/lib/calendar-colors";
+import { isDeclined, isInvitation } from "@/lib/event-status";
+import type { Event } from "@/lib/types/calendar";
+import { cn } from "@/lib/utils";
+
+interface EventChipProps {
+  event: Event;
+  color?: string | undefined;
+  timeLabel?: string | undefined;
+  compact?: boolean;
+  onClick?: () => void;
+  className?: string;
+}
+
+export function EventChip({
+  event,
+  color,
+  timeLabel,
+  compact = false,
+  onClick,
+  className,
+}: EventChipProps) {
+  const declined = isDeclined(event);
+  const invitation = isInvitation(event);
+  const title = event.summary === "" ? "Untitled event" : event.summary;
+  const content = (
+    <>
+      <span aria-hidden="true" className="w-0.75 shrink-0 self-stretch rounded-full bg-event" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1">
+          <span
+            className={cn(
+              "truncate font-medium",
+              compact ? "type-caption2" : "type-caption1",
+              declined && "line-through",
+            )}
+          >
+            {title}
+          </span>
+          {event.conferenceUrl === "" ? null : (
+            <VideoIcon aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+          )}
+        </span>
+        {timeLabel === undefined || timeLabel === "" ? null : (
+          <span className="truncate type-caption2 text-muted-foreground tabular-nums">
+            {timeLabel}
+          </span>
+        )}
+      </span>
+    </>
+  );
+
+  const classes = cn(
+    "flex w-full min-w-0 items-stretch gap-1.5 overflow-hidden rounded-lg event-tint px-1.5 py-0.5 text-left text-foreground transition-opacity active:opacity-80",
+    invitation && "outline-1 -outline-offset-1 outline-event outline-dashed",
+    declined && "opacity-60",
+    className,
+  );
+
+  if (onClick === undefined) {
+    return (
+      <div style={eventColorStyle(color)} className={classes}>
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <button type="button" style={eventColorStyle(color)} className={classes} onClick={onClick}>
+      {content}
+    </button>
+  );
+}

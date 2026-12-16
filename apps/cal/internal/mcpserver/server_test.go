@@ -1,0 +1,139 @@
+package mcpserver
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+	"uuid"
+
+	"github.com/tahminator/cal/internal/domain"
+	"github.com/tahminator/cal/internal/metrics"
+)
+
+type stubEvents struct {
+	rangeResult []domain.Event
+	responded   domain.AttendeeStatus
+}
+
+func (s *stubEvents) Range(context.Context, domain.User, time.Time, time.Time, *uuid.UUID, *uuid.UUID) ([]domain.Event, error) {
+	return s.rangeResult, nil
+}
+
+func (s *stubEvents) Search(context.Context, domain.User, SearchRequest) (SearchPage, error) {
+	return SearchPage{}, nil
+}
+
+func (s *stubEvents) Find(context.Context, domain.User, uuid.UUID) (domain.Event, error) {
+	return domain.Event{}, domain.ErrNotFound
+}
+
+func (s *stubEvents) Respond(_ context.Context, _ domain.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
+	s.responded = status
+
+	return domain.Event{ID: id, EventData: domain.EventData{SelfStatus: &status}}, nil
+}
+
+type stubDrafts struct {
+	created domain.EventDraft
+	saveErr error
+	deleted []uuid.UUID
+}
+
+func (s *stubDrafts) Create(context.Context, domain.User, DraftStart) (domain.EventDraft, error) {
+	return s.created, nil
+}
+
+func (s *stubDrafts) Find(context.Context, domain.User, uuid.UUID) (domain.EventDraft, error) {
+	return s.created, nil
+}
+
+func (s *stubDrafts) Update(_ context.Context, _ domain.User, _ uuid.UUID, version int, update domain.EventDraftUpdate) (domain.EventDraft, error) {
+	s.created.Version = version + 1
+	s.created.Fields = update.Fields
+
+	return s.created, nil
+}
+
+func (s *stubDrafts) Save(context.Context, domain.User, uuid.UUID) (domain.Event, error) {
+	if s.saveErr != nil {
+		return domain.Event{}, s.saveErr
+	}
+
+	return domain.Event{ID: uuid.New()}, nil
+}
+
+func (s *stubDrafts) Delete(_ context.Context, _ domain.User, id uuid.UUID) error {
+	s.deleted = append(s.deleted, id)
+
+	return nil
+}
+
+func TestServerRegistersOnlyGrantedToolsAndHasNoDeleteTool(t *testing.T) {
+	cache := newServer(Deps{Recorder: metrics.Noop{}}, domain.AccessGrant{
+		User:   domain.User{ID: uuid.New()},
+		Scopes: []domain.Scope{domain.ScopeRead},
+	}, nil)
+
+	if cache == nil {
+		t.Fatal("newServer returned nil")
+	}
+
+	for _, name := range metrics.AllMCPTools() {
+		if name.String() == "delete_event" {
+			t.Error("unexpected delete_event tool")
+		}
+
+		if _, ok := Definitions()[name]; !ok {
+			t.Errorf("missing definition for %s", name)
+		}
+	}
+}
+
+func TestListEventsValidatesRangeAndCreateEventDeletesFailedDraft(t *testing.T) {
+	draftID := uuid.New()
+	calID := uuid.New()
+	events := &stubEvents{rangeResult: []domain.Event{{ID: uuid.New(), EventData: domain.EventData{Summary: "Untrusted"}}}}
+	drafts := &stubDrafts{
+		created: domain.EventDraft{ID: draftID, Version: 1, Fields: domain.EventFields{TimeZone: "UTC"}},
+		saveErr: errors.New("boom"),
+	}
+	tools := &toolset{
+		deps: Deps{
+			Events: events,
+			Writer: events,
+			Drafts: drafts,
+			Config: Config{PublicURL: "https://cal.example.test"},
+		},
+		grant: domain.AccessGrant{User: domain.User{ID: uuid.New()}, Scopes: domain.MCPScopes()},
+	}
+
+	if _, err := tools.listEvents(t.Context(), ListEventsInput{From: "2026-01-01", To: "2026-06-01"}); !errors.Is(err, errInvalidParams) {
+		t.Fatalf("long range err = %v, want errInvalidParams", err)
+	}
+
+	out, err := tools.listEvents(t.Context(), ListEventsInput{From: "2026-03-01", To: "2026-03-07"})
+	if err != nil || len(out.Events) != 1 || out.Notice == "" {
+		t.Fatalf("listEvents = %+v, %v", out, err)
+	}
+
+	_, err = tools.createEvent(t.Context(), CreateEventInput{
+		CalendarID: calID.String(),
+		Summary:    "Lunch",
+		Start:      "2026-03-14T12:00:00Z",
+		End:        "2026-03-14T13:00:00Z",
+	})
+	if err == nil || !slices.Equal(drafts.deleted, []uuid.UUID{draftID}) {
+		t.Fatalf("failed create err=%v deleted=%v, want draft %s deleted", err, drafts.deleted, draftID)
+	}
+
+	if _, err := tools.respondToEvent(t.Context(), RespondToEventInput{EventID: uuid.New().String(), Status: "maybe"}); !errors.Is(err, errInvalidParams) {
+		t.Fatalf("invalid rsvp err = %v, want errInvalidParams", err)
+	}
+
+	rsvpOut, err := tools.respondToEvent(t.Context(), RespondToEventInput{EventID: uuid.New().String(), Status: "accepted"})
+	if err != nil || events.responded != domain.AttendeeStatusAccepted || rsvpOut.URL == "" {
+		t.Fatalf("respondToEvent = %+v, %v", rsvpOut, err)
+	}
+}

@@ -1,0 +1,38 @@
+package handler
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/tahminator/cal/internal/service"
+)
+
+type ContactHandler struct {
+	contacts *service.ContactService
+}
+
+func NewContactHandler(contacts *service.ContactService) *ContactHandler {
+	return &ContactHandler{contacts: contacts}
+}
+
+func (h *ContactHandler) Register(api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "search-contacts",
+		Method:      http.MethodGet,
+		Path:        "/contacts",
+		Summary:     "Suggest guests from past events and Google Contacts",
+		Tags:        []string{"contacts"},
+		Security:    cookieAuth,
+	}, h.suggest)
+}
+
+func (h *ContactHandler) suggest(ctx context.Context, input *SearchContactsInput) (*ContactListOutput, error) {
+	contacts, err := h.contacts.Suggest(ctx, UserFrom(ctx), input.Q)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &ContactListOutput{Body: ContactList{Items: mapItems(contacts, newContact)}}, nil
+}
