@@ -1,0 +1,1002 @@
+From 2b9e2d518ae12f4f0963501209903ccff310feaa Mon Sep 17 00:00:00 2001
+From: cal-bot <cal-bot@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 03:41:48 +0000
+Subject: [PATCH] Refine Apple design language, toolbar settings pill, fluid
+ swipe, and slot tap target
+
+---
+ agents/plan/navigation.md                     |  17 +-
+ .../calendar/quick-create-sheet.tsx           |  35 +--
+ .../app/_components/calendar/swipe-pager.tsx  |  45 ++++
+ .../_components/calendar/time-grid-day.tsx    |   4 +-
+ .../_components/calendar/time-grid-view.tsx   |  88 ++++---
+ js/src/app/_components/calendar/time-grid.tsx |  10 +-
+ js/src/app/_components/nav-drawer-account.tsx |  14 +-
+ js/src/app/_components/nav-drawer-views.tsx   |   7 +-
+ js/src/app/_components/nav-drawer.tsx         |  13 +-
+ js/src/app/_components/new-event-button.tsx   |   4 +-
+ js/src/app/_components/toolbar-actions.tsx    |  81 +++----
+ js/src/app/month.Page.tsx                     |  53 ++--
+ js/src/components/ui/sheet.tsx                |   4 +-
+ js/src/lib/hooks/use-horizontal-swipe.ts      | 229 +++++++++++++++---
+ 14 files changed, 418 insertions(+), 186 deletions(-)
+ create mode 100644 js/src/app/_components/calendar/swipe-pager.tsx
+
+diff --git a/agents/plan/navigation.md b/agents/plan/navigation.md
+index aa1478c..8483e8d 100644
+--- a/agents/plan/navigation.md
++++ b/agents/plan/navigation.md
+@@ -1,31 +1,32 @@
+ # cal — Navigation and layout plan
+ 
+-cal's calendar screens follow Google Calendar's mobile layout, drawn in cal's design language (glass controls, the iOS palette and type scale, tinted event chips). This plan changes [views.md](views.md) §1 (routes and tabs), §3 (scope and the account switcher), §5 (event view) and §6 (views), and [events.md](events.md) where it describes starting a new event from the grid.
++cal's calendar screens follow Google Calendar's mobile layout, drawn in Apple's design language (Liquid Glass controls, the iOS palette and type scale, grouped rows, tinted event chips). This plan changes [views.md](views.md) §1 (routes and tabs), §3 (scope and the account switcher), §5 (event view) and §6 (views), and [events.md](events.md) where it describes starting a new event from the grid.
+ 
+ ## 1. Toolbar
+ 
+ - Left: a **Menu** button (glass circle) that opens the navigation drawer, then the focused month as the title ("December", with the year when it is not the current one) and a chevron. Tapping the title toggles a month picker under the toolbar; picking a day sets `?date=` and closes it.
+-- Right: a glass pill with **Search** and **Today** (a calendar icon showing today's date; it clears `?date=`), a desktop-only Refresh button, then the user's initial in a filled circle that opens Settings.
++- Right: a single glass pill with a desktop-only **Refresh** button, **Search**, **Today** (a calendar icon showing today's date; it clears `?date=`), a dim vertical divider, and **Settings** (cog icon).
+ - On pointer-fine devices, previous and next chevrons sit before the pill on Day, 3 Day, Week and Month.
+ 
+ ## 2. Navigation drawer
+ 
+-A left sheet replaces the tab bar and the switcher dialog:
++A frosted left sheet replaces the tab bar and the switcher dialog:
+ 
+-- The cal logo, then the views: **Schedule**, **Day**, **3 Day**, **Week**, **Month** (lucide `rows-3`, `square`, `columns-3`, `columns-4`, `grid-3x3`). The current view is a pill tinted with the accent color. Links keep `?date=` and `?account=`.
+-- **All calendars** (with two or more accounts), then each account: its initial in the account color and its address (tapping it scopes the views to that account, with a check), and its calendars with checkboxes in the calendar's color that toggle visibility. Three calendars show; **Show more** reveals the rest.
++- The cal logo and title, then the views: **Schedule**, **Day**, **3 Day**, **Week**, **Month** (lucide `rows-3`, `square`, `columns-3`, `columns-4`, `grid-3x3`). The current view is an inset rounded pill tinted with the accent color. Links keep `?date=` and `?account=`.
++- **All calendars** (with two or more accounts), then each account: its initial in the account color and its address (tapping it scopes the views to that account, with a check), and its calendars with circular checkboxes in the calendar's color that toggle visibility. Three calendars show; **Show more** reveals the rest.
+ - **Drafts**, **Add account** (below the account limit) and **Settings**.
+ 
+ ## 3. Views
+ 
+ - `/three-day` is a new **3 Day** view: the focused day and the next two on the hour grid; swiping moves three days.
+-- Day, 3 Day and Week are full-width. Day headers (weekday and date, today in a filled accent circle) and the all-day row stick under the toolbar; the page scrolls, and opens centered on the current time when today is in view, otherwise 8 AM. Hour labels sit beside the hour lines. Tapping a day header opens that day in the Day view.
++- Day, 3 Day, Week and Month swipe horizontally with fluid finger-tracking transitions, updating the visible grid immediately and populating newly loaded events as they arrive.
++- Day, 3 Day and Week are full-width. Day headers (weekday and date, today in a filled accent circle) and the all-day row stick under the toolbar with a translucent backdrop; the page scrolls, and opens centered on the current time when today is in view, otherwise 8 AM. Hour labels sit beside the hour lines. Tapping a day header opens that day in the Day view.
+ - Event chips in the grid wrap their titles. The time range is shown only in views of three days or fewer, and only for unshared columns of at least 45 minutes.
+-- A **+** button (accent-filled rounded square, bottom right) on every view starts a new event at the next hour today, or at 9 AM on another focused day.
++- A **+** button (circular accent-filled button, bottom right) on every view starts a new event at the next hour today, or at 9 AM on another focused day.
+ 
+ ## 4. Quick create
+ 
+-Tapping an empty half hour on the grid places a one-hour outlined block there with drag handles on its top and bottom corners. Dragging a handle moves the start or end in 15-minute steps; dragging the block moves it. A sheet slides up from the bottom with **Discard** (X), **Save**, an **Add title** field, the day and time, and **Add guests**. **Save** creates a draft, sets its title and saves it ([events.md](events.md)). Tapping the time, **Add guests** or the grabber opens the full editor on that draft.
++Tapping an empty half hour on the grid places a one-hour outlined block there with drag handles on its top and bottom corners. Dragging a handle moves the start or end in 15-minute steps; dragging the block moves it. A frosted sheet slides up from the bottom with **Discard** (X), **Save**, a title field, and grouped rows for the day/time and **Add guests**. **Save** creates a draft, sets its title and saves it ([events.md](events.md)). Tapping the time, **Add guests** or the grabber opens the full editor on that draft.
+ 
+ ## 5. Event view
+ 
+diff --git a/js/src/app/_components/calendar/quick-create-sheet.tsx b/js/src/app/_components/calendar/quick-create-sheet.tsx
+index 88706a5..61ea7c0 100644
+--- a/js/src/app/_components/calendar/quick-create-sheet.tsx
++++ b/js/src/app/_components/calendar/quick-create-sheet.tsx
+@@ -1,4 +1,4 @@
+-import { UsersIcon, XIcon } from "lucide-react";
++import { ClockIcon, UsersIcon, XIcon } from "lucide-react";
+ 
+ import { Button } from "@/components/ui/button";
+ import { Spinner } from "@/components/ui/spinner";
+@@ -28,7 +28,7 @@ export function QuickCreateSheet({
+   return (
+     <section
+       aria-label="New event"
+-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-2xl animate-in rounded-t-[34px] bg-popover pb-[calc(env(safe-area-inset-bottom)+1rem)] text-popover-foreground shadow-[0_-8px_48px_rgba(0,0,0,0.25)] duration-200 slide-in-from-bottom dark:ring-[0.5px] dark:ring-white/10"
++      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-2xl animate-in rounded-t-[26px] bg-popover/95 pb-[calc(env(safe-area-inset-bottom)+1rem)] text-popover-foreground shadow-[0_-8px_40px_rgba(0,0,0,0.2)] backdrop-blur-xl duration-200 slide-in-from-bottom dark:ring-[0.5px] dark:ring-white/10"
+       style={{ bottom: keyboardInset }}
+     >
+       <button
+@@ -49,13 +49,13 @@ export function QuickCreateSheet({
+         >
+           <XIcon />
+         </Button>
+-        <Button className="h-11 rounded-full px-5" disabled={busy} onClick={onSave}>
++        <Button className="h-10 rounded-full px-5" disabled={busy} onClick={onSave}>
+           {busy ? <Spinner /> : null}
+           Save
+         </Button>
+       </div>
+       <form
+-        className="flex flex-col gap-1 pt-4 pr-5 pl-16"
++        className="px-5 pt-4"
+         onSubmit={(event) => {
+           event.preventDefault();
+           onSave();
+@@ -63,30 +63,33 @@ export function QuickCreateSheet({
+       >
+         <input
+           aria-label="Title"
+-          placeholder="Add title"
++          placeholder="New Event"
+           value={draft.title}
+           enterKeyHint="done"
+           onChange={(event) => {
+             onTitleChange(event.target.value);
+           }}
+-          className="w-full bg-transparent type-title1 outline-none placeholder:text-muted-foreground"
++          className="w-full bg-transparent type-title2 font-semibold outline-none placeholder:text-muted-foreground"
+         />
++      </form>
++      <div className="mx-4 mt-3 divide-y divide-border/40 overflow-hidden rounded-2xl bg-card/80">
+         <button
+           type="button"
+           onClick={onMoreOptions}
+-          className="text-left type-body text-foreground outline-none"
++          className="flex min-h-12 w-full items-center gap-3 px-4 text-left type-body text-foreground outline-none active:bg-fill"
+         >
++          <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+           {slotWhenLabel(draft.start, draft.end)}
+         </button>
+-      </form>
+-      <button
+-        type="button"
+-        onClick={onMoreOptions}
+-        className="mt-3 flex min-h-12 w-full items-center gap-5 px-5 text-left type-body text-muted-foreground outline-none active:bg-fill"
+-      >
+-        <UsersIcon aria-hidden="true" className="size-6 shrink-0" />
+-        Add guests
+-      </button>
++        <button
++          type="button"
++          onClick={onMoreOptions}
++          className="flex min-h-12 w-full items-center gap-3 px-4 text-left type-body text-muted-foreground outline-none active:bg-fill"
++        >
++          <UsersIcon aria-hidden="true" className="size-5 shrink-0" />
++          Add guests
++        </button>
++      </div>
+     </section>
+   );
+ }
+diff --git a/js/src/app/_components/calendar/swipe-pager.tsx b/js/src/app/_components/calendar/swipe-pager.tsx
+new file mode 100644
+index 0000000..ce7d0f3
+--- /dev/null
++++ b/js/src/app/_components/calendar/swipe-pager.tsx
+@@ -0,0 +1,45 @@
++import type { ReactNode } from "react";
++
++import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
++import { cn } from "@/lib/utils";
++
++interface SwipePagerProps {
++  onNext: () => void;
++  onPrev: () => void;
++  prev: ReactNode;
++  next: ReactNode;
++  children: ReactNode;
++  className?: string;
++}
++
++export function SwipePager({ onNext, onPrev, prev, next, children, className }: SwipePagerProps) {
++  const { trackRef, neighbor, handlers } = useHorizontalSwipe(onNext, onPrev);
++
++  return (
++    <div className="flex flex-1 flex-col overflow-x-clip">
++      <div
++        ref={trackRef}
++        {...handlers}
++        className={cn("relative flex flex-1 touch-pan-y flex-col will-change-transform", className)}
++      >
++        {neighbor === -1 ? (
++          <div
++            aria-hidden="true"
++            className="pointer-events-none absolute inset-y-0 right-full w-full"
++          >
++            {prev}
++          </div>
++        ) : null}
++        {children}
++        {neighbor === 1 ? (
++          <div
++            aria-hidden="true"
++            className="pointer-events-none absolute inset-y-0 left-full w-full"
++          >
++            {next}
++          </div>
++        ) : null}
++      </div>
++    </div>
++  );
++}
+diff --git a/js/src/app/_components/calendar/time-grid-day.tsx b/js/src/app/_components/calendar/time-grid-day.tsx
+index ff0adce..087d9f5 100644
+--- a/js/src/app/_components/calendar/time-grid-day.tsx
++++ b/js/src/app/_components/calendar/time-grid-day.tsx
+@@ -135,7 +135,7 @@ export function DayColumn({
+   return (
+     <div
+       data-day-column
+-      className="relative border-l border-border/60"
++      className="relative border-l border-border/40"
+       style={{ height: `calc(var(--hour-height) * ${hours.length})` }}
+     >
+       <SlotGrid hours={hours} onSelectSlot={onSelectSlot} />
+@@ -145,7 +145,7 @@ export function DayColumn({
+           <div
+             key={hour.getTime()}
+             aria-hidden="true"
+-            className="pointer-events-none absolute inset-x-0 border-t border-border/60"
++            className="pointer-events-none absolute inset-x-0 border-t border-border/40"
+             style={{ top: `calc(var(--hour-height) * ${index})` }}
+           />
+         ),
+diff --git a/js/src/app/_components/calendar/time-grid-view.tsx b/js/src/app/_components/calendar/time-grid-view.tsx
+index fba8e2a..a9ee5d1 100644
+--- a/js/src/app/_components/calendar/time-grid-view.tsx
++++ b/js/src/app/_components/calendar/time-grid-view.tsx
+@@ -1,12 +1,12 @@
+ import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
+ import { QuickCreateSheet } from "@/app/_components/calendar/quick-create-sheet";
++import { SwipePager } from "@/app/_components/calendar/swipe-pager";
+ import { TimeGrid } from "@/app/_components/calendar/time-grid";
+ import { TimeGridSkeleton } from "@/components/skeletons";
+ import { viewDays, viewQuery } from "@/lib/calendar-views";
+ import type { CalendarView } from "@/lib/calendar-views";
+ import { useCalendarState } from "@/lib/hooks/use-calendar-state";
+ import { useFocusedDate } from "@/lib/hooks/use-focused-date";
+-import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
+ import { useQuickCreate } from "@/lib/hooks/use-quick-create";
+ import { useEventsRange } from "@/lib/queries/events";
+ 
+@@ -16,42 +16,70 @@ const errorTitles: Partial<Record<CalendarView, string>> = {
+   week: "Couldn’t load week",
+ };
+ 
++const viewStepDays: Partial<Record<CalendarView, number>> = {
++  week: 7,
++  threeDay: 3,
++};
++
+ export function TimeGridView({ view }: { view: CalendarView }) {
+   const { date, today, step, openDay } = useFocusedDate();
+   const cal = useCalendarState();
+   const quick = useQuickCreate();
+   const events = useEventsRange({ ...viewQuery(view, date), account: cal.scope.accountId });
+-  const swipe = useHorizontalSwipe(
+-    () => {
+-      step(view, 1);
+-    },
+-    () => {
+-      step(view, -1);
+-    },
+-  );
++  const currentEvents = events.data?.items ?? [];
++
++  const renderNeighbor = (direction: -1 | 1) => {
++    const count = viewStepDays[view] ?? 1;
++    const anchor = new Date(
++      date.getFullYear(),
++      date.getMonth(),
++      date.getDate() + direction * count,
++    );
++
++    return (
++      <TimeGrid
++        days={viewDays(view, anchor)}
++        events={currentEvents}
++        today={today}
++        calendarColors={cal.calendarColors}
++        onSelectEvent={cal.openEvent}
++      />
++    );
++  };
+ 
+   return (
+-    <div {...swipe} className="flex flex-1 flex-col">
+-      <CalendarViewShell
+-        pending={events.isPending}
+-        error={events.error}
+-        hasData={events.data !== undefined}
+-        errorTitle={errorTitles[view] ?? "Couldn’t load events"}
+-        onRetry={events.refetch}
+-        skeleton={<TimeGridSkeleton />}
++    <>
++      <SwipePager
++        onNext={() => {
++          step(view, 1);
++        }}
++        onPrev={() => {
++          step(view, -1);
++        }}
++        prev={renderNeighbor(-1)}
++        next={renderNeighbor(1)}
+       >
+-        <TimeGrid
+-          days={viewDays(view, date)}
+-          events={events.data?.items ?? []}
+-          today={today}
+-          calendarColors={cal.calendarColors}
+-          draft={quick.draft}
+-          onSelectEvent={cal.openEvent}
+-          onSelectDay={view === "day" ? undefined : openDay}
+-          onSelectSlot={cal.canCompose ? quick.begin : undefined}
+-          onDraftChange={quick.setRange}
+-        />
+-      </CalendarViewShell>
++        <CalendarViewShell
++          pending={events.isPending}
++          error={events.error}
++          hasData={events.data !== undefined}
++          errorTitle={errorTitles[view] ?? "Couldn’t load events"}
++          onRetry={events.refetch}
++          skeleton={<TimeGridSkeleton />}
++        >
++          <TimeGrid
++            days={viewDays(view, date)}
++            events={currentEvents}
++            today={today}
++            calendarColors={cal.calendarColors}
++            draft={quick.draft}
++            onSelectEvent={cal.openEvent}
++            onSelectDay={view === "day" ? undefined : openDay}
++            onSelectSlot={cal.canCompose ? quick.begin : undefined}
++            onDraftChange={quick.setRange}
++          />
++        </CalendarViewShell>
++      </SwipePager>
+       {quick.draft === null ? null : (
+         <QuickCreateSheet
+           draft={quick.draft}
+@@ -64,6 +92,6 @@ export function TimeGridView({ view }: { view: CalendarView }) {
+           }}
+         />
+       )}
+-    </div>
++    </>
+   );
+ }
+diff --git a/js/src/app/_components/calendar/time-grid.tsx b/js/src/app/_components/calendar/time-grid.tsx
+index 85f9737..3e07967 100644
+--- a/js/src/app/_components/calendar/time-grid.tsx
++++ b/js/src/app/_components/calendar/time-grid.tsx
+@@ -135,7 +135,7 @@ function DayHeaders({
+               </span>
+               <span
+                 className={cn(
+-                  "flex size-10 items-center justify-center rounded-full type-title3 tabular-nums",
++                  "flex size-8 items-center justify-center rounded-full type-callout tabular-nums",
+                   isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground",
+                 )}
+               >
+@@ -229,11 +229,11 @@ export function TimeGrid({
+   const showsToday = days.some((day) => isSameDay(day, now));
+   const scrollMinutes = showsToday ? minutesIntoDay(now, now) : defaultScrollHour * 60;
+ 
+-  useScrollIntoViewOnce(anchorRef, `${formatDateParam(anchor)}-${days.length}`);
++  useScrollIntoViewOnce(anchorRef, String(days.length));
+ 
+   return (
+     <div className="flex flex-col" style={{ "--hour-height": hourHeightValue() }}>
+-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b border-border/60 bg-background">
++      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b border-border/40 bg-background/85 backdrop-blur-md">
+         <DayHeaders days={days} today={today} onSelectDay={onSelectDay} />
+         <AllDayStrip
+           days={days}
+@@ -250,7 +250,7 @@ export function TimeGrid({
+           style={{ top: `calc(${minutesToOffset(scrollMinutes)} + 0.75rem)` }}
+         />
+         <HourGutter hours={hours} />
+-        <div className="grid flex-1 border-r border-border/60" style={columnsStyle(days.length)}>
++        <div className="grid flex-1 border-r border-border/40" style={columnsStyle(days.length)}>
+           {days.map((day) => {
+             const bounds = dayRange(day);
+ 
+@@ -258,7 +258,7 @@ export function TimeGrid({
+               <DayColumn
+                 key={formatDateParam(day)}
+                 day={day}
+-                hours={hours}
++                hours={hourMarks(day)}
+                 totalMinutes={rangeMinutes(bounds)}
+                 wide={days.length <= 3}
+                 placements={timedForDay(events, day)}
+diff --git a/js/src/app/_components/nav-drawer-account.tsx b/js/src/app/_components/nav-drawer-account.tsx
+index 5c6f52a..391de0e 100644
+--- a/js/src/app/_components/nav-drawer-account.tsx
++++ b/js/src/app/_components/nav-drawer-account.tsx
+@@ -28,12 +28,12 @@ function CalendarToggle({ calendar }: { calendar: Calendar }) {
+   const checkId = useId();
+ 
+   return (
+-    <label htmlFor={checkId} className="flex min-h-12 items-center gap-6 px-5 active:bg-fill">
+-      <span className="flex w-9 shrink-0 justify-center">
++    <label htmlFor={checkId} className="flex min-h-11 items-center gap-3.5 px-4 active:bg-fill">
++      <span className="flex w-8 shrink-0 justify-center">
+         <Checkbox
+           id={checkId}
+           style={eventColorStyle(calendar.color)}
+-          className="size-5.5 rounded-md border-2 border-event data-checked:border-event data-checked:bg-event data-checked:text-event-foreground dark:data-checked:bg-event"
++          className="size-5 rounded-full border-2 border-event data-checked:border-event data-checked:bg-event data-checked:text-event-foreground dark:data-checked:bg-event"
+           checked={calendar.visible}
+           onCheckedChange={(checked) => {
+             updateCalendar.mutate(
+@@ -65,17 +65,17 @@ export function NavDrawerAccount({
+   const shown = expanded ? calendars : calendars.slice(0, collapsedCount);
+ 
+   return (
+-    <section className="flex flex-col border-t border-border/60 py-2">
++    <section className="flex flex-col border-t border-border/40 py-2">
+       <button
+         type="button"
+         aria-pressed={selected}
+         onClick={onSelect}
+-        className="flex min-h-14 items-center gap-4 px-5 text-left outline-none active:bg-fill"
++        className="flex min-h-12 items-center gap-3.5 px-4 text-left outline-none active:bg-fill"
+       >
+         <span
+           aria-hidden="true"
+           className={cn(
+-            "flex size-9 shrink-0 items-center justify-center rounded-full type-headline text-white",
++            "flex size-8 shrink-0 items-center justify-center rounded-full type-subheadline font-semibold text-white",
+             accountColorClass[account.color],
+           )}
+         >
+@@ -97,7 +97,7 @@ export function NavDrawerAccount({
+           onClick={() => {
+             setExpanded((prev) => !prev);
+           }}
+-          className="flex min-h-12 items-center pr-5 pl-20 text-left type-body text-primary outline-none active:bg-fill"
++          className="flex min-h-10 items-center pr-4 pl-15.5 text-left type-subheadline text-primary outline-none active:bg-fill"
+         >
+           {expanded ? "Show less" : "Show more"}
+         </button>
+diff --git a/js/src/app/_components/nav-drawer-views.tsx b/js/src/app/_components/nav-drawer-views.tsx
+index e1dbbd0..9619990 100644
+--- a/js/src/app/_components/nav-drawer-views.tsx
++++ b/js/src/app/_components/nav-drawer-views.tsx
+@@ -15,14 +15,14 @@ const viewIcons: Record<CalendarView, ReactNode> = {
+ };
+ 
+ export const drawerRowClass =
+-  "flex min-h-12 items-center gap-6 rounded-full px-5 type-body outline-none active:bg-fill [&_svg]:size-6 [&_svg]:shrink-0";
++  "mx-3 flex min-h-11 items-center gap-3.5 rounded-xl px-3.5 type-body outline-none active:bg-fill [&_svg]:size-5 [&_svg]:shrink-0";
+ 
+ export function NavDrawerViews({ onNavigate }: { onNavigate: () => void }) {
+   const location = useLocation();
+   const query = preservedViewSearch(location.search);
+ 
+   return (
+-    <nav aria-label="Views" className="flex flex-col gap-0.5 pr-4 pb-3">
++    <nav aria-label="Views" className="flex flex-col gap-0.5 pb-3">
+       {calendarViews.map((entry) => (
+         <NavLink
+           key={entry.view}
+@@ -32,9 +32,8 @@ export function NavDrawerViews({ onNavigate }: { onNavigate: () => void }) {
+           className={({ isActive }) =>
+             cn(
+               drawerRowClass,
+-              "rounded-l-none",
+               isActive
+-                ? "bg-primary/15 font-semibold text-primary"
++                ? "bg-primary/12 font-semibold text-primary"
+                 : "text-foreground [&_svg]:text-muted-foreground",
+             )
+           }
+diff --git a/js/src/app/_components/nav-drawer.tsx b/js/src/app/_components/nav-drawer.tsx
+index 411a6a4..c59d7ca 100644
+--- a/js/src/app/_components/nav-drawer.tsx
++++ b/js/src/app/_components/nav-drawer.tsx
+@@ -31,7 +31,7 @@ function LinkRow({
+       to={to}
+       state={{ backLabel: "Back" }}
+       onClick={onNavigate}
+-      className={cn(drawerRowClass, "mr-4 text-foreground [&_svg]:text-muted-foreground")}
++      className={cn(drawerRowClass, "text-foreground [&_svg]:text-muted-foreground")}
+     >
+       {icon}
+       {label}
+@@ -51,9 +51,10 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
+ 
+   return (
+     <Sheet open={open} onOpenChange={onOpenChange}>
+-      <SheetContent className="w-[min(22rem,85vw)] pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+-        <SheetTitle className="flex items-center gap-2.5 px-5 pb-5">
+-          <img src="/logo.svg" alt="cal" className="size-11 rounded-xl" />
++      <SheetContent className="w-[min(21rem,84vw)] pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]">
++        <SheetTitle className="flex items-center gap-2.5 px-5 pb-4">
++          <img src="/logo.svg" alt="cal" className="size-10 rounded-xl" />
++          <span className="type-title3 font-semibold">cal</span>
+         </SheetTitle>
+         <SheetDescription className="sr-only">Views and calendars</SheetDescription>
+ 
+@@ -66,7 +67,7 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
+             onClick={() => {
+               scope.setAccountScope();
+             }}
+-            className="flex min-h-12 items-center justify-between border-t border-border/60 px-5 text-left type-subheadline font-medium outline-none active:bg-fill"
++            className="flex min-h-11 items-center justify-between border-t border-border/40 px-4 text-left type-subheadline font-medium outline-none active:bg-fill"
+           >
+             All calendars
+             {scope.accountId === undefined ? (
+@@ -87,7 +88,7 @@ export function NavDrawer({ open, onOpenChange }: NavDrawerProps) {
+           />
+         ))}
+ 
+-        <div className="flex flex-col border-t border-border/60 pt-2">
++        <div className="flex flex-col gap-0.5 border-t border-border/40 pt-2">
+           <LinkRow to="/drafts" icon={<FileEditIcon />} label="Drafts" onNavigate={close} />
+           {accountList.length < (accounts.data?.limit ?? 10) ? (
+             <LinkRow
+diff --git a/js/src/app/_components/new-event-button.tsx b/js/src/app/_components/new-event-button.tsx
+index 364626d..62ee054 100644
+--- a/js/src/app/_components/new-event-button.tsx
++++ b/js/src/app/_components/new-event-button.tsx
+@@ -39,9 +39,9 @@ export function NewEventButton() {
+           state: { backLabel: tabTitle(location.pathname) },
+         });
+       }}
+-      className="fixed right-5 bottom-[max(calc(env(safe-area-inset-bottom)+0.5rem),1.25rem)] z-30 flex size-15 items-center justify-center rounded-[20px] bg-primary text-primary-foreground shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-95"
++      className="fixed right-5 bottom-[max(calc(env(safe-area-inset-bottom)+0.5rem),1.25rem)] z-30 flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_24px_rgba(0,136,255,0.32)] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:scale-95"
+     >
+-      <PlusIcon aria-hidden="true" className="size-7" />
++      <PlusIcon aria-hidden="true" className="size-6" />
+     </button>
+   );
+ }
+diff --git a/js/src/app/_components/toolbar-actions.tsx b/js/src/app/_components/toolbar-actions.tsx
+index 9c7c5ba..c0e83c0 100644
+--- a/js/src/app/_components/toolbar-actions.tsx
++++ b/js/src/app/_components/toolbar-actions.tsx
+@@ -1,11 +1,9 @@
+-import { CalendarIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
++import { CalendarIcon, RefreshCwIcon, SearchIcon, SettingsIcon } from "lucide-react";
+ import { Link, useLocation } from "react-router";
+ 
+-import { accountInitial } from "@/app/_components/nav-drawer-account";
+ import { Button } from "@/components/ui/button";
+ import { tabTitle } from "@/lib/back-label";
+ import { formatDayOfMonth } from "@/lib/calendar-format";
+-import { useMe } from "@/lib/queries/me";
+ import { cn } from "@/lib/utils";
+ 
+ export const pointerFine = "[@media(hover:hover)_and_(pointer:fine)]:inline-flex";
+@@ -19,55 +17,50 @@ interface ToolbarActionsProps {
+ 
+ export function ToolbarActions({ today, refreshing, onRefresh, onToday }: ToolbarActionsProps) {
+   const location = useLocation();
+-  const me = useMe();
+   const backLabel = tabTitle(location.pathname);
+ 
+   return (
+-    <>
+-      <div className="flex shrink-0 items-center rounded-full glass-sm">
+-        {onRefresh === undefined ? null : (
+-          <Button
+-            variant="ghost"
+-            size="icon-lg"
+-            className={cn("hidden text-foreground", pointerFine)}
+-            aria-label="Refresh"
+-            disabled={refreshing}
+-            onClick={onRefresh}
+-          >
+-            <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+-          </Button>
+-        )}
+-        <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
+-          <Link to="/search" state={{ backLabel }} aria-label="Search">
+-            <SearchIcon />
+-          </Link>
+-        </Button>
++    <div className="flex shrink-0 items-center rounded-full glass-sm">
++      {onRefresh === undefined ? null : (
+         <Button
+           variant="ghost"
+           size="icon-lg"
+-          className="text-foreground"
+-          aria-label="Today"
+-          onClick={onToday}
++          className={cn("hidden text-foreground", pointerFine)}
++          aria-label="Refresh"
++          disabled={refreshing}
++          onClick={onRefresh}
+         >
+-          <span className="relative flex">
+-            <CalendarIcon />
+-            <span
+-              aria-hidden="true"
+-              className="absolute inset-x-0 bottom-0.75 text-center text-[0.5625rem] leading-none font-bold tabular-nums"
+-            >
+-              {formatDayOfMonth(today)}
+-            </span>
+-          </span>
++          <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+         </Button>
+-      </div>
+-      <Link
+-        to="/settings"
+-        state={{ backLabel }}
+-        aria-label="Settings"
+-        className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary type-headline text-primary-foreground ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
++      )}
++      <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
++        <Link to="/search" state={{ backLabel }} aria-label="Search">
++          <SearchIcon />
++        </Link>
++      </Button>
++      <Button
++        variant="ghost"
++        size="icon-lg"
++        className="text-foreground"
++        aria-label="Today"
++        onClick={onToday}
+       >
+-        {accountInitial(me.data?.name ?? me.data?.email ?? "")}
+-      </Link>
+-    </>
++        <span className="relative flex">
++          <CalendarIcon />
++          <span
++            aria-hidden="true"
++            className="absolute inset-x-0 bottom-0.75 text-center text-[0.5625rem] leading-none font-bold tabular-nums"
++          >
++            {formatDayOfMonth(today)}
++          </span>
++        </span>
++      </Button>
++      <span aria-hidden="true" className="h-5 w-px bg-foreground/15" />
++      <Button variant="ghost" size="icon-lg" className="text-foreground" asChild>
++        <Link to="/settings" state={{ backLabel }} aria-label="Settings">
++          <SettingsIcon />
++        </Link>
++      </Button>
++    </div>
+   );
+ }
+diff --git a/js/src/app/month.Page.tsx b/js/src/app/month.Page.tsx
+index 5a8b49a..9d7169c 100644
+--- a/js/src/app/month.Page.tsx
++++ b/js/src/app/month.Page.tsx
+@@ -2,11 +2,11 @@ import { useState } from "react";
+ 
+ import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
+ import { MonthGrid } from "@/app/_components/calendar/month-grid";
++import { SwipePager } from "@/app/_components/calendar/swipe-pager";
+ import { MonthSkeleton } from "@/components/skeletons";
+ import { isSameMonth, rangeQuery, shiftDate, viewRange, weekStartDay } from "@/lib/calendar-time";
+ import { useCalendarState } from "@/lib/hooks/use-calendar-state";
+ import { useFocusedDate } from "@/lib/hooks/use-focused-date";
+-import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
+ import { useEventsRange } from "@/lib/queries/events";
+ 
+ export function MonthPage() {
+@@ -17,22 +17,42 @@ export function MonthPage() {
+   const selectedDay = pickedDay !== null && isSameMonth(pickedDay, date) ? pickedDay : date;
+   const range = viewRange("month", date, firstDay);
+   const events = useEventsRange({ ...rangeQuery(range), account: cal.scope.accountId });
+-  const goPrev = () => {
+-    const next = shiftDate("month", date, -1);
++  const stepMonth = (direction: number) => {
++    const next = shiftDate("month", date, direction);
+ 
+     setDate(next);
+     setPickedDay(next);
+   };
+-  const goNext = () => {
+-    const next = shiftDate("month", date, 1);
++  const currentEvents = events.data?.items ?? [];
+ 
+-    setDate(next);
+-    setPickedDay(next);
+-  };
+-  const swipe = useHorizontalSwipe(goNext, goPrev);
++  const renderMonth = (monthDate: Date, selected: Date) => (
++    <MonthGrid
++      monthDate={monthDate}
++      selectedDay={selected}
++      today={today}
++      firstDay={firstDay}
++      events={currentEvents}
++      calendarColors={cal.calendarColors}
++      onSelectDay={setPickedDay}
++      onSelectEvent={cal.openEvent}
++    />
++  );
++
++  const prevMonth = shiftDate("month", date, -1);
++  const nextMonth = shiftDate("month", date, 1);
+ 
+   return (
+-    <div {...swipe} className="flex flex-1 flex-col gap-6">
++    <SwipePager
++      onNext={() => {
++        stepMonth(1);
++      }}
++      onPrev={() => {
++        stepMonth(-1);
++      }}
++      className="gap-6"
++      prev={renderMonth(prevMonth, prevMonth)}
++      next={renderMonth(nextMonth, nextMonth)}
++    >
+       <CalendarViewShell
+         pending={events.isPending}
+         error={events.error}
+@@ -41,17 +61,8 @@ export function MonthPage() {
+         onRetry={events.refetch}
+         skeleton={<MonthSkeleton />}
+       >
+-        <MonthGrid
+-          monthDate={date}
+-          selectedDay={selectedDay}
+-          today={today}
+-          firstDay={firstDay}
+-          events={events.data?.items ?? []}
+-          calendarColors={cal.calendarColors}
+-          onSelectDay={setPickedDay}
+-          onSelectEvent={cal.openEvent}
+-        />
++        {renderMonth(date, selectedDay)}
+       </CalendarViewShell>
+-    </div>
++    </SwipePager>
+   );
+ }
+diff --git a/js/src/components/ui/sheet.tsx b/js/src/components/ui/sheet.tsx
+index f697a63..aa5756b 100644
+--- a/js/src/components/ui/sheet.tsx
++++ b/js/src/components/ui/sheet.tsx
+@@ -19,12 +19,12 @@ function SheetContent({
+     <SheetPrimitive.Portal>
+       <SheetPrimitive.Overlay
+         data-slot="sheet-overlay"
+-        className="fixed inset-0 z-50 bg-black/40 duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
++        className="fixed inset-0 z-50 bg-black/35 backdrop-blur-xs duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+       />
+       <SheetPrimitive.Content
+         data-slot="sheet-content"
+         className={cn(
+-          "fixed inset-y-0 left-0 z-50 flex h-full flex-col overflow-y-auto overscroll-contain rounded-r-[34px] bg-background shadow-[8px_0_48px_rgba(0,0,0,0.3)] duration-250 outline-none data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
++          "fixed inset-y-0 left-0 z-50 flex h-full flex-col overflow-y-auto overscroll-contain rounded-r-[28px] bg-background/95 shadow-[8px_0_40px_rgba(0,0,0,0.22)] backdrop-blur-xl duration-250 outline-none data-open:animate-in data-open:slide-in-from-left data-closed:animate-out data-closed:slide-out-to-left",
+           className,
+         )}
+         {...props}
+diff --git a/js/src/lib/hooks/use-horizontal-swipe.ts b/js/src/lib/hooks/use-horizontal-swipe.ts
+index a3126f3..b9c46f7 100644
+--- a/js/src/lib/hooks/use-horizontal-swipe.ts
++++ b/js/src/lib/hooks/use-horizontal-swipe.ts
+@@ -1,52 +1,203 @@
+-import { useRef } from "react";
+-import type { TouchEvent } from "react";
++import { useRef, useState } from "react";
++import type { TouchEvent, TransitionEvent } from "react";
+ 
+ const edgeWidth = 32;
+-const minDistance = 48;
+-const dominance = 1.5;
++const lockDistance = 8;
++const minFlickDistance = 40;
++const maxFlickMs = 260;
++const commitRatio = 0.25;
++const settleTransition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
+ 
+-interface Start {
++export type SwipeNeighbor = -1 | 0 | 1;
++
++interface DragState {
+   startX: number;
+   startY: number;
++  startTime: number;
++  dx: number;
++  active: boolean;
++}
++
++function prefersReducedMotion(): boolean {
++  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
++}
++
++function isInteractiveDragTarget(target: EventTarget | null): boolean {
++  return target instanceof Element && target.closest("[data-drag-mode]") !== null;
++}
++
++function applyTrackOffset(track: HTMLDivElement | null, offset: number, animate: boolean) {
++  if (track === null) {
++    return;
++  }
++
++  track.style.transition = animate ? settleTransition : "none";
++  track.style.transform = offset === 0 ? "" : `translate3d(${offset}px, 0, 0)`;
++}
++
++function lockHorizontalDrag(
++  current: DragState,
++  dx: number,
++  dy: number,
++): "pending" | "cancel" | "ok" {
++  if (current.active) {
++    return "ok";
++  }
++
++  if (Math.abs(dx) < lockDistance && Math.abs(dy) < lockDistance) {
++    return "pending";
++  }
++
++  if (Math.abs(dy) > Math.abs(dx)) {
++    return "cancel";
++  }
++
++  current.active = true;
++
++  return "ok";
++}
++
++function resolveSwipeEnd(
++  current: DragState,
++  width: number,
++  canSwipe: boolean,
++): { commitDir: SwipeNeighbor; targetOffset: number } {
++  const dir: -1 | 1 = current.dx < 0 ? 1 : -1;
++  const elapsed = Date.now() - current.startTime;
++  const passed =
++    Math.abs(current.dx) > width * commitRatio ||
++    (Math.abs(current.dx) > minFlickDistance && elapsed < maxFlickMs);
++
++  if (!canSwipe || !passed) {
++    return { commitDir: 0, targetOffset: 0 };
++  }
++
++  return { commitDir: dir, targetOffset: dir === 1 ? -width : width };
++}
++
++function createTouchStart(
++  event: TouchEvent<HTMLDivElement>,
++  isSettling: boolean,
++): DragState | null {
++  if (isSettling || event.touches.length !== 1 || isInteractiveDragTarget(event.target)) {
++    return null;
++  }
++
++  const touch = event.touches.item(0);
++
++  return touch.clientX > edgeWidth
++    ? { startX: touch.clientX, startY: touch.clientY, startTime: Date.now(), dx: 0, active: false }
++    : null;
++}
++
++function invokeSwipe(
++  dir: SwipeNeighbor,
++  onNext: (() => void) | undefined,
++  onPrev: (() => void) | undefined,
++) {
++  if (dir === 1) {
++    onNext?.();
++  } else if (dir === -1) {
++    onPrev?.();
++  }
+ }
+ 
+ export function useHorizontalSwipe(
+-  onLeft: (() => void) | undefined,
+-  onRight: (() => void) | undefined,
++  onNext: (() => void) | undefined,
++  onPrev: (() => void) | undefined,
+ ) {
+-  const start = useRef<Start | null>(null);
++  const trackRef = useRef<HTMLDivElement>(null);
++  const drag = useRef<DragState | null>(null);
++  const pending = useRef<SwipeNeighbor>(0);
++  const settling = useRef(false);
++  const [neighbor, setNeighbor] = useState<SwipeNeighbor>(0);
++
++  function resetTrack() {
++    applyTrackOffset(trackRef.current, 0, false);
++    pending.current = 0;
++    settling.current = false;
++    setNeighbor(0);
++  }
++
++  function onTouchStart(event: TouchEvent<HTMLDivElement>) {
++    drag.current = createTouchStart(event, settling.current);
++  }
++
++  function onTouchMove(event: TouchEvent<HTMLDivElement>) {
++    const { current } = drag;
++
++    if (current === null || event.touches.length !== 1) {
++      return;
++    }
++
++    const touch = event.touches.item(0);
++    const dx = touch.clientX - current.startX;
++    const status = lockHorizontalDrag(current, dx, touch.clientY - current.startY);
++
++    if (status !== "ok") {
++      drag.current = status === "cancel" ? null : current;
++
++      return;
++    }
++
++    const dir: SwipeNeighbor = dx < 0 ? 1 : -1;
++    const canSwipe = dir === 1 ? onNext !== undefined : onPrev !== undefined;
++
++    current.dx = canSwipe ? dx : dx * 0.25;
++    setNeighbor(canSwipe ? dir : 0);
++
++    if (!prefersReducedMotion()) {
++      applyTrackOffset(trackRef.current, current.dx, false);
++    }
++  }
++
++  function onTouchEnd() {
++    const { current } = drag;
++
++    drag.current = null;
++
++    if (current === null || !current.active) {
++      return;
++    }
++
++    const { current: track } = trackRef;
++    const canSwipe = current.dx < 0 ? onNext !== undefined : onPrev !== undefined;
++    const { commitDir, targetOffset } = resolveSwipeEnd(
++      current,
++      track?.offsetWidth ?? 390,
++      canSwipe,
++    );
++
++    if (prefersReducedMotion() || track === null) {
++      invokeSwipe(commitDir, onNext, onPrev);
++      resetTrack();
++
++      return;
++    }
++
++    pending.current = commitDir;
++    settling.current = true;
++    applyTrackOffset(track, targetOffset, true);
++  }
++
++  function onTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
++    if (
++      event.target !== trackRef.current ||
++      event.propertyName !== "transform" ||
++      !settling.current
++    ) {
++      return;
++    }
++
++    const { current: dir } = pending;
++
++    resetTrack();
++    invokeSwipe(dir, onNext, onPrev);
++  }
+ 
+   return {
+-    onTouchStart: (event: TouchEvent<HTMLElement>) => {
+-      const touch = event.touches.item(0);
+-
+-      start.current =
+-        event.touches.length === 1 && touch.clientX > edgeWidth
+-          ? { startX: touch.clientX, startY: touch.clientY }
+-          : null;
+-    },
+-    onTouchEnd: (event: TouchEvent<HTMLElement>) => {
+-      const from = start.current;
+-      const touch = event.changedTouches.item(0);
+-
+-      start.current = null;
+-
+-      if (from === null) {
+-        return;
+-      }
+-
+-      const dx = touch.clientX - from.startX;
+-      const dy = touch.clientY - from.startY;
+-
+-      if (Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * dominance) {
+-        return;
+-      }
+-
+-      if (dx < 0) {
+-        onLeft?.();
+-      } else {
+-        onRight?.();
+-      }
+-    },
++    trackRef,
++    neighbor,
++    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd, onTransitionEnd },
+   };
+ }
+-- 
+2.39.5
