@@ -43,7 +43,7 @@ In narrow columns (Week, or three or more overlapping events) chips drop the vid
 ## 8. Event editor and quick create
 
 - New and edit event use grouped cards: title, location and Meet; all day, separate date and time fields, time zone and repeat; guests; notes; and a Discard row.
-- The quick create grabber is real: drag it up or tap it to open the full editor, drag it down to dismiss.
+- The quick create grabber is real: drag it up or tap it to expand the sheet with every field, drag it down to dismiss ([new-event-sheet.md](new-event-sheet.md)).
 - Search results are grouped by day. Route errors show a recoverable error screen, and a stale chunk after a deploy reloads once.
 
 ## 9. Instant open, optimistic edits and guest availability

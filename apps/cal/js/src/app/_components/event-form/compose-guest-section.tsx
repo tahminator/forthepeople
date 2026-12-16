@@ -8,37 +8,41 @@ import type { DraftFormState } from "@/lib/draft-fields";
 
 export function ComposeGuestSection({
   form,
+  optionalOnly = false,
   onChange,
 }: {
   form: DraftFormState;
+  optionalOnly?: boolean;
   onChange: (next: DraftFormState) => void;
 }) {
-  const [showOptional, setShowOptional] = useState(form.optionalGuests.length > 0);
+  const [showOptional, setShowOptional] = useState(optionalOnly || form.optionalGuests.length > 0);
   const hasGuests = form.requiredGuests.length > 0 || form.optionalGuests.length > 0;
 
   return (
-    <ListSection header="Guests">
-      <GuestField
-        label="Guests"
-        guests={form.requiredGuests}
-        onChange={(requiredGuests) => {
-          onChange({ ...form, requiredGuests });
-        }}
-        action={
-          showOptional ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setShowOptional(true);
-              }}
-            >
-              Optional
-            </Button>
-          )
-        }
-      />
+    <ListSection header={optionalOnly ? undefined : "Guests"}>
+      {optionalOnly ? null : (
+        <GuestField
+          label="Guests"
+          guests={form.requiredGuests}
+          onChange={(requiredGuests) => {
+            onChange({ ...form, requiredGuests });
+          }}
+          action={
+            showOptional ? null : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setShowOptional(true);
+                }}
+              >
+                Optional
+              </Button>
+            )
+          }
+        />
+      )}
       {showOptional ? (
         <GuestField
           label="Optional"

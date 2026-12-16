@@ -61,14 +61,14 @@ export function periodTitle(view: CalendarView, days: readonly Date[], today: Da
   return monthTitle(first, today);
 }
 
-export function slotWhenLabel(start: Date, end: Date): string {
+export function slotWhenLabel(start: Date, end: Date, allDay = false): string {
   const day = new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     month: "short",
     day: "numeric",
   }).format(start);
 
-  return `${day} · ${formatTimeRange(start, end)}`;
+  return `${day} · ${allDay ? "All day" : formatTimeRange(start, end)}`;
 }
 
 export function formatTimeRange(start: Date, end: Date): string {

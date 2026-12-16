@@ -1,9 +1,9 @@
 import { ClockIcon, GlobeIcon, RepeatIcon } from "lucide-react";
 import { useId } from "react";
 
-import { DateTimeRow } from "@/app/compose/_components/date-time-row";
-import { FormRow } from "@/app/compose/_components/form-row";
-import { InlineSelect } from "@/app/compose/_components/inline-select";
+import { DateTimeRow } from "@/app/_components/event-form/date-time-row";
+import { FormRow } from "@/app/_components/event-form/form-row";
+import { InlineSelect } from "@/app/_components/event-form/inline-select";
 import { ListSection } from "@/components/list-section";
 import { SelectItem } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";

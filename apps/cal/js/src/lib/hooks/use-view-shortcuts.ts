@@ -8,7 +8,7 @@ import { useKeyboardShortcuts } from "@/lib/hooks/use-keyboard-shortcuts";
 interface ViewShortcutActions {
   today: () => void;
   step: (direction: number) => void;
-  composeTo: string | undefined;
+  compose: (() => void) | undefined;
   backLabel: string;
 }
 
@@ -51,7 +51,7 @@ export function useViewShortcuts(
 ) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { composeTo, backLabel } = actions;
+  const { compose, backLabel } = actions;
   const handlers = new Map<string, () => void>([
     ["t", actions.today],
     [
@@ -64,10 +64,8 @@ export function useViewShortcuts(
     ...viewHandlers(navigate, preservedViewSearch(location.search)),
   ]);
 
-  if (composeTo !== undefined) {
-    handlers.set("c", () => {
-      void navigate(composeTo, { state: { backLabel } });
-    });
+  if (compose !== undefined) {
+    handlers.set("c", compose);
   }
 
   useKeyboardShortcuts(enabled, handlers);

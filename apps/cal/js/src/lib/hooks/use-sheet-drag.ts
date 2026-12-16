@@ -16,12 +16,13 @@ interface DragSession {
   lastY: number;
   lastTime: number;
   velocity: number;
+  toggles: boolean;
 }
 
 function isInteractiveChild(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("button:not([data-sheet-handle]), input, a") !== null
+    target.closest("button:not([data-sheet-handle]), input, textarea, a") !== null
   );
 }
 
@@ -60,12 +61,23 @@ function chooseSnap(session: DragSession, offset: number, peek: number): SheetSn
   return offset < peek / 2 ? "full" : "peek";
 }
 
+function isToggleArea(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-sheet-toggle]") !== null;
+}
+
 function startSession(event: PointerEvent<HTMLElement>, base: number): DragSession {
-  const { clientY, timeStamp } = event;
+  const { clientY, timeStamp, target } = event;
 
   event.currentTarget.setPointerCapture(event.pointerId);
 
-  return { startY: clientY, base, lastY: clientY, lastTime: timeStamp, velocity: 0 };
+  return {
+    startY: clientY,
+    base,
+    lastY: clientY,
+    lastTime: timeStamp,
+    velocity: 0,
+    toggles: isToggleArea(target),
+  };
 }
 
 function track(current: DragSession, event: PointerEvent<HTMLElement>): number {
@@ -87,6 +99,10 @@ function release(
   const moved = clientY - current.startY;
 
   if (Math.abs(moved) < tapSlop) {
+    if (!current.toggles) {
+      return snap;
+    }
+
     return snap === "full" ? "peek" : "full";
   }
 
@@ -150,6 +166,11 @@ export function useSheetDrag(onDismiss: () => void) {
     sheetRef,
     peekRef,
     snap,
+    expand: () => {
+      if (snapRef.current !== "full") {
+        settleTo("full");
+      }
+    },
     dragHandlers: {
       onPointerDown: (event: PointerEvent<HTMLElement>) => {
         if (event.button !== 0 || isInteractiveChild(event.target)) {

@@ -1,6 +1,7 @@
 import { Navigate } from "react-router";
 
 import { AppShell } from "@/app/_components/app-shell";
+import { QuickCreateProvider } from "@/app/_components/quick-create-provider";
 import { TermsAcceptance } from "@/app/_components/terms-acceptance";
 import { ErrorState } from "@/components/error-state";
 import { PageSkeleton } from "@/components/skeletons";
@@ -26,5 +27,9 @@ export function AuthenticatedLayout() {
     return <TermsAcceptance />;
   }
 
-  return <AppShell />;
+  return (
+    <QuickCreateProvider>
+      <AppShell />
+    </QuickCreateProvider>
+  );
 }

@@ -1,70 +1,37 @@
-import { ClockIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 
-import { GuestField } from "@/components/guest-field";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { slotWhenLabel } from "@/lib/calendar-format";
-import type { GuestChip } from "@/lib/guests";
+import { QuickCreateMoreFields } from "@/app/_components/calendar/quick-create-more-fields";
+import {
+  QuickCreateHeader,
+  QuickCreatePeekFields,
+} from "@/app/_components/calendar/quick-create-peek-fields";
+import type { DraftFormState } from "@/lib/draft-fields";
 import { useKeyboardInset } from "@/lib/hooks/use-keyboard-inset";
 import type { QuickDraft } from "@/lib/hooks/use-quick-create";
 import { useSheetDrag } from "@/lib/hooks/use-sheet-drag";
-
-function TitleField({
-  title,
-  onTitleChange,
-  onSave,
-}: {
-  title: string;
-  onTitleChange: (title: string) => void;
-  onSave: () => void;
-}) {
-  return (
-    <form
-      className="px-5 pt-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSave();
-      }}
-    >
-      <input
-        aria-label="Title"
-        placeholder="New Event"
-        value={title}
-        enterKeyHint="done"
-        onChange={(event) => {
-          onTitleChange(event.target.value);
-        }}
-        className="w-full bg-transparent type-title2 font-semibold outline-none placeholder:text-muted-foreground"
-      />
-    </form>
-  );
-}
+import type { Calendar } from "@/lib/types/api";
 
 interface QuickCreateSheetProps {
   draft: QuickDraft;
   busy: boolean;
-  onTitleChange: (title: string) => void;
-  onGuestsChange: (guests: GuestChip[]) => void;
+  calendarId: string;
+  calendars: Calendar[];
+  onChange: (form: DraftFormState) => void;
   onCancel: () => void;
   onSave: () => void;
-  onMoreOptions: () => void;
 }
-
-const rowClass =
-  "flex min-h-12 w-full items-center gap-3 px-4 text-left type-body outline-none active:bg-fill";
 
 export function QuickCreateSheet({
   draft,
   busy,
-  onTitleChange,
-  onGuestsChange,
+  calendarId,
+  calendars,
+  onChange,
   onCancel,
   onSave,
-  onMoreOptions,
 }: QuickCreateSheetProps) {
   const keyboardInset = useKeyboardInset();
-  const { sheetRef, peekRef, snap, dragHandlers } = useSheetDrag(onCancel);
+  const { sheetRef, peekRef, snap, expand, dragHandlers } = useSheetDrag(onCancel);
 
   return createPortal(
     <section
@@ -78,51 +45,27 @@ export function QuickCreateSheet({
         height: `calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${keyboardInset}px)`,
       }}
     >
-      <div ref={peekRef} className="shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <div
-          {...dragHandlers}
-          className="cursor-grab touch-none select-none active:cursor-grabbing"
-        >
-          <button
-            type="button"
-            data-sheet-handle=""
-            aria-label={snap === "full" ? "Collapse" : "Expand"}
-            className="block h-8 w-full pt-2.5 outline-none"
-          >
-            <span className="mx-auto block h-1.25 w-9 rounded-full bg-label-tertiary" />
-          </button>
-          <div className="flex items-center justify-between px-4">
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              className="rounded-full glass-sm text-foreground"
-              aria-label="Discard"
-              onClick={onCancel}
-            >
-              <XIcon />
-            </Button>
-            <Button className="h-10 rounded-full px-5" disabled={busy} onClick={onSave}>
-              {busy ? <Spinner /> : null}
-              Save
-            </Button>
-          </div>
-        </div>
-        <TitleField title={draft.title} onTitleChange={onTitleChange} onSave={onSave} />
-        <div className="mx-4 mt-3 divide-y divide-border/40 overflow-hidden rounded-2xl bg-card/80">
-          <button type="button" onClick={onMoreOptions} className={`${rowClass} text-foreground`}>
-            <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-            {slotWhenLabel(draft.start, draft.end)}
-          </button>
-          <GuestField label="Guests" guests={draft.guests} onChange={onGuestsChange} />
-        </div>
+      <div
+        ref={peekRef}
+        {...dragHandlers}
+        className="shrink-0 touch-none pb-[calc(env(safe-area-inset-bottom)+1rem)] select-none"
+      >
+        <QuickCreateHeader snap={snap} busy={busy} onCancel={onCancel} onSave={onSave} />
+        <QuickCreatePeekFields
+          draft={draft}
+          expanded={snap === "full"}
+          onChange={onChange}
+          onExpand={expand}
+          onSave={onSave}
+        />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-        <div className="overflow-hidden rounded-2xl bg-card/80">
-          <button type="button" onClick={onMoreOptions} className={`${rowClass} text-primary`}>
-            <SlidersHorizontalIcon aria-hidden="true" className="size-5 shrink-0" />
-            Location, notes, repeat and more
-          </button>
-        </div>
+        <QuickCreateMoreFields
+          form={draft.form}
+          calendarId={calendarId}
+          calendars={calendars}
+          onChange={onChange}
+        />
       </div>
     </section>,
     document.body,

@@ -1,10 +1,10 @@
 import { CalendarIcon, PencilIcon, RefreshCwIcon, SearchIcon, SettingsIcon } from "lucide-react";
 import { Link, useLocation } from "react-router";
 
+import { useQuickCreate } from "@/app/_components/quick-create-provider";
 import { Button } from "@/components/ui/button";
 import { tabTitle } from "@/lib/back-label";
 import { formatDayOfMonth } from "@/lib/calendar-format";
-import { newEventPath } from "@/lib/compose-path";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
 import { useCalendars } from "@/lib/queries/calendars";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ export function ToolbarActions({ refreshing, onRefresh }: ToolbarActionsProps) {
   const location = useLocation();
   const calendars = useCalendars();
   const { date, today, setDate } = useFocusedDate();
+  const quick = useQuickCreate();
   const backLabel = tabTitle(location.pathname);
   const canCompose = calendars.data?.items.some((cal) => cal.writable) ?? false;
 
@@ -64,28 +65,19 @@ export function ToolbarActions({ refreshing, onRefresh }: ToolbarActionsProps) {
           <SearchIcon />
         </Link>
       </Button>
-      {canCompose ? (
-        <Button variant="ghost" size="icon-lg" className={toolbarButton} asChild>
-          <Link
-            to={newEventPath(date, today)}
-            state={{ backLabel }}
-            aria-label="New event"
-            aria-keyshortcuts="c"
-          >
-            <PencilIcon />
-          </Link>
-        </Button>
-      ) : (
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className={toolbarButton}
-          aria-label="New event"
-          disabled
-        >
-          <PencilIcon />
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className={toolbarButton}
+        aria-label="New event"
+        aria-keyshortcuts="c"
+        disabled={!canCompose}
+        onClick={() => {
+          quick.beginOn(date, today);
+        }}
+      >
+        <PencilIcon />
+      </Button>
       <span aria-hidden="true" className="h-6 w-px bg-foreground/15" />
       <Button variant="ghost" size="icon-lg" className={toolbarButton} asChild>
         <Link to="/settings" state={{ backLabel }} aria-label="Settings">

@@ -1,7 +1,7 @@
 import { AlignLeftIcon, MapPinIcon, VideoIcon } from "lucide-react";
 import { useId } from "react";
 
-import { FormRow } from "@/app/compose/_components/form-row";
+import { FormRow } from "@/app/_components/event-form/form-row";
 import { ListRow, ListSection } from "@/components/list-section";
 import { Switch } from "@/components/ui/switch";
 import type { DraftFormState } from "@/lib/draft-fields";
@@ -11,23 +11,11 @@ export interface SectionProps {
   onChange: (next: DraftFormState) => void;
 }
 
-export function TitleSection({ form, onChange }: SectionProps) {
+function LocationRows({ form, onChange }: SectionProps) {
   const meetId = useId();
 
   return (
-    <ListSection>
-      <ListRow className="py-3">
-        <input
-          aria-label="Title"
-          name="summary"
-          placeholder="Title"
-          value={form.summary}
-          onChange={(event) => {
-            onChange({ ...form, summary: event.target.value });
-          }}
-          className="w-full bg-transparent type-title3 font-semibold outline-none placeholder:text-muted-foreground"
-        />
-      </ListRow>
+    <>
       <ListRow className="min-h-12 py-1.5 not-first:before:left-12">
         <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
         <input
@@ -50,6 +38,34 @@ export function TitleSection({ form, onChange }: SectionProps) {
           }}
         />
       </FormRow>
+    </>
+  );
+}
+
+export function TitleSection({ form, onChange }: SectionProps) {
+  return (
+    <ListSection>
+      <ListRow className="py-3">
+        <input
+          aria-label="Title"
+          name="summary"
+          placeholder="Title"
+          value={form.summary}
+          onChange={(event) => {
+            onChange({ ...form, summary: event.target.value });
+          }}
+          className="w-full bg-transparent type-title3 font-semibold outline-none placeholder:text-muted-foreground"
+        />
+      </ListRow>
+      <LocationRows form={form} onChange={onChange} />
+    </ListSection>
+  );
+}
+
+export function LocationSection({ form, onChange }: SectionProps) {
+  return (
+    <ListSection>
+      <LocationRows form={form} onChange={onChange} />
     </ListSection>
   );
 }

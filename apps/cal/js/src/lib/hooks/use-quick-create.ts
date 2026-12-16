@@ -1,11 +1,17 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { HOUR_MS } from "@/lib/calendar-time";
-import { draftToFormState, formStateToBody } from "@/lib/draft-fields";
+import {
+  formStateToBody,
+  fromInputValue,
+  newEventFormState,
+  withTimedRange,
+} from "@/lib/draft-fields";
+import type { DraftFormState } from "@/lib/draft-fields";
 import { errorMessage } from "@/lib/errors";
-import type { GuestChip } from "@/lib/guests";
+import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
+import { newEventStart } from "@/lib/new-event-start";
 import { useCreateDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
 import { placeholderEvent, useOptimisticEvents } from "@/lib/queries/optimistic-events";
 import type { EventDraft } from "@/lib/types/api";
@@ -13,36 +19,40 @@ import type { EventDraft } from "@/lib/types/api";
 export interface QuickDraft {
   start: Date;
   end: Date;
-  title: string;
-  guests: GuestChip[];
+  form: DraftFormState;
+}
+
+function timedRange(form: DraftFormState, prev: QuickDraft): { start: Date; end: Date } {
+  if (form.allDay) {
+    return { start: prev.start, end: prev.end };
+  }
+
+  const start = new Date(fromInputValue(form.startValue, false, prev.start.toISOString()));
+  const end = new Date(fromInputValue(form.endValue, false, prev.end.toISOString()));
+
+  return end > start ? { start, end } : { start, end: new Date(start.getTime() + HOUR_MS) };
 }
 
 function usePersistQuickDraft() {
   const createDraft = useCreateDraft();
   const updateDraft = useUpdateDraft();
 
-  const persist = async (quick: QuickDraft): Promise<EventDraft> => {
-    const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+  const persist = async (quick: QuickDraft, calendarId: string): Promise<EventDraft> => {
     const created = await createDraft.mutateAsync({
       body: {
         mode: "new",
+        ...(calendarId === "" ? {} : { calendarId }),
         start: quick.start.toISOString(),
         end: quick.end.toISOString(),
         allDay: false,
-        timeZone,
+        timeZone: quick.form.timeZone,
       },
     });
-    const title = quick.title.trim();
-    const requiredGuests = quick.guests.filter((guest) => guest.valid);
-
-    if (title === "" && requiredGuests.length === 0) {
-      return created;
-    }
 
     return updateDraft.mutateAsync({
       params: { path: { draftId: created.id } },
       body: formStateToBody(
-        { ...draftToFormState(created), summary: title, requiredGuests },
+        { ...quick.form, summary: quick.form.summary.trim(), calendarId },
         created,
         created.version,
       ),
@@ -52,11 +62,11 @@ function usePersistQuickDraft() {
   return { persist, persisting: createDraft.isPending || updateDraft.isPending };
 }
 
-export function useQuickCreate() {
-  const navigate = useNavigate();
+export function useQuickCreateState() {
   const { persist, persisting } = usePersistQuickDraft();
   const saveDraft = useSaveDraft();
   const cache = useOptimisticEvents();
+  const { calendars, defaultCalendarId } = useNewEventCalendars();
   const [draft, setDraft] = useState<QuickDraft | null>(null);
 
   const save = async () => {
@@ -66,13 +76,13 @@ export function useQuickCreate() {
 
     const pending = draft;
     const rollback = cache.insert(
-      placeholderEvent(pending.start, pending.end, pending.title.trim() || "New event"),
+      placeholderEvent(pending.start, pending.end, pending.form.summary.trim() || "New event"),
     );
 
     setDraft(null);
 
     try {
-      const stored = await persist(pending);
+      const stored = await persist(pending, pending.form.calendarId || defaultCalendarId);
 
       await saveDraft.mutateAsync({ params: { path: { draftId: stored.id } } });
     } catch (error) {
@@ -82,40 +92,35 @@ export function useQuickCreate() {
     }
   };
 
-  const openEditor = async (backLabel: string) => {
-    if (draft === null) {
-      return;
-    }
+  const begin = (start: Date) => {
+    const end = new Date(start.getTime() + HOUR_MS);
 
-    try {
-      const stored = await persist(draft);
-
-      setDraft(null);
-      await navigate(`/compose/${stored.id}`, { state: { backLabel } });
-    } catch (error) {
-      toast.error("Couldn’t start draft", { description: errorMessage(error) });
-    }
+    setDraft((prev) => ({
+      start,
+      end,
+      form:
+        prev === null
+          ? newEventFormState(start, end)
+          : withTimedRange({ ...prev.form, allDay: false }, start, end),
+    }));
   };
 
   return {
     draft,
     busy: persisting,
-    begin: (start: Date) => {
-      setDraft((prev) => ({
-        start,
-        end: new Date(start.getTime() + HOUR_MS),
-        title: prev?.title ?? "",
-        guests: prev?.guests ?? [],
-      }));
+    calendars,
+    calendarId: draft === null ? "" : draft.form.calendarId || defaultCalendarId,
+    begin,
+    beginOn: (date: Date, today: Date) => {
+      begin(newEventStart(date, today, Date.now()));
     },
     setRange: (start: Date, end: Date) => {
-      setDraft((prev) => (prev === null ? prev : { ...prev, start, end }));
+      setDraft((prev) =>
+        prev === null ? prev : { start, end, form: withTimedRange(prev.form, start, end) },
+      );
     },
-    setTitle: (title: string) => {
-      setDraft((prev) => (prev === null ? prev : { ...prev, title }));
-    },
-    setGuests: (guests: GuestChip[]) => {
-      setDraft((prev) => (prev === null ? prev : { ...prev, guests }));
+    setForm: (form: DraftFormState) => {
+      setDraft((prev) => (prev === null ? prev : { ...timedRange(form, prev), form }));
     },
     cancel: () => {
       setDraft(null);
@@ -123,8 +128,7 @@ export function useQuickCreate() {
     save: () => {
       void save();
     },
-    openEditor: (backLabel: string) => {
-      void openEditor(backLabel);
-    },
   };
 }
+
+export type QuickCreate = ReturnType<typeof useQuickCreateState>;

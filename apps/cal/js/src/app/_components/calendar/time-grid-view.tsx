@@ -2,11 +2,11 @@ import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shel
 import { GridOverlays } from "@/app/_components/calendar/grid-overlays";
 import { SwipePager } from "@/app/_components/calendar/swipe-pager";
 import { TimeGrid } from "@/app/_components/calendar/time-grid";
+import { useQuickCreate } from "@/app/_components/quick-create-provider";
 import { viewDays } from "@/lib/calendar-views";
 import type { CalendarView } from "@/lib/calendar-views";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
-import { useQuickCreate } from "@/lib/hooks/use-quick-create";
 import { useReschedule } from "@/lib/hooks/use-reschedule";
 import { useViewEvents } from "@/lib/hooks/use-view-events";
 
@@ -34,7 +34,7 @@ export function TimeGridView({ view }: { view: CalendarView }) {
     busy,
   } = useViewEvents(view, date, {
     account: cal.scope.accountId,
-    guests: quick.draft?.guests,
+    guests: quick.draft?.form.requiredGuests,
   });
 
   const renderNeighbor = (direction: -1 | 1) => {
@@ -81,7 +81,7 @@ export function TimeGridView({ view }: { view: CalendarView }) {
             events={currentEvents}
             today={today}
             calendarColors={cal.calendarColors}
-            draft={quick.draft}
+            draft={quick.draft?.form.allDay === true ? null : quick.draft}
             busy={busy}
             onSelectEvent={cal.openEvent}
             onSelectDay={view === "day" ? undefined : openDay}
@@ -91,7 +91,7 @@ export function TimeGridView({ view }: { view: CalendarView }) {
           />
         </CalendarViewShell>
       </SwipePager>
-      <GridOverlays quick={quick} reschedule={reschedule} backLabel={cal.backLabel} />
+      <GridOverlays reschedule={reschedule} />
     </>
   );
 }

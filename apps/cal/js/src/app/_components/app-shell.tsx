@@ -1,6 +1,7 @@
 import { UNSAFE_LocationContext } from "react-router";
 
 import { CalendarHeader } from "@/app/_components/calendar/calendar-header";
+import { QuickCreateLayer } from "@/app/_components/calendar/quick-create-layer";
 import { ReconnectBanner } from "@/app/_components/reconnect-banner";
 import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
@@ -48,6 +49,7 @@ export function AppShell() {
         )}
       </main>
       <TabBar hidden={overlay !== null} />
+      {overlay === null ? <QuickCreateLayer /> : null}
       {overlay}
     </div>
   );

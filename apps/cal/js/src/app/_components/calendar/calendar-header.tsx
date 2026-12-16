@@ -4,8 +4,8 @@ import { CalendarsSheet } from "@/app/_components/calendar/calendars-sheet";
 import { PeriodStepper } from "@/app/_components/calendar/period-stepper";
 import { PeriodTitle } from "@/app/_components/calendar/period-title";
 import { MonthPicker } from "@/app/_components/month-picker";
+import { useQuickCreate } from "@/app/_components/quick-create-provider";
 import type { CalendarView } from "@/lib/calendar-views";
-import { newEventPath } from "@/lib/compose-path";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
 import { useViewShortcuts } from "@/lib/hooks/use-view-shortcuts";
@@ -20,6 +20,7 @@ interface CalendarHeaderProps {
 export function CalendarHeader({ view, shortcuts }: CalendarHeaderProps) {
   const { date, today, setDate, step } = useFocusedDate();
   const cal = useCalendarState();
+  const quick = useQuickCreate();
   const [panel, setPanel] = useState<HeaderPanel>("none");
   const pickerOpen = panel === "picker";
   const stepView = (direction: number) => {
@@ -31,7 +32,11 @@ export function CalendarHeader({ view, shortcuts }: CalendarHeaderProps) {
       setDate(null);
     },
     step: stepView,
-    composeTo: cal.canCompose ? newEventPath(date, today) : undefined,
+    compose: cal.canCompose
+      ? () => {
+          quick.beginOn(date, today);
+        }
+      : undefined,
     backLabel: cal.backLabel,
   });
 

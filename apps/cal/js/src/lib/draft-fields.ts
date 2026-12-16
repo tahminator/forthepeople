@@ -80,6 +80,38 @@ export function fromInputValue(value: string, allDay: boolean, fallbackIso: stri
   return Number.isNaN(parsed.getTime()) ? fallbackIso : parsed.toISOString();
 }
 
+export function withTimedRange(form: DraftFormState, start: Date, end: Date): DraftFormState {
+  return {
+    ...form,
+    startValue: toInputValue(start.toISOString(), false),
+    endValue: toInputValue(end.toISOString(), false),
+  };
+}
+
+export function newEventFormState(start: Date, end: Date): DraftFormState {
+  return withTimedRange(
+    {
+      calendarId: "",
+      scope: "instance",
+      summary: "",
+      description: "",
+      location: "",
+      startValue: "",
+      endValue: "",
+      allDay: false,
+      timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+      recurrenceRule: "",
+      requiredGuests: [],
+      optionalGuests: [],
+      guestsCanSeeOtherGuests: true,
+      addConference: false,
+      sendUpdates: true,
+    },
+    start,
+    end,
+  );
+}
+
 export function draftToFormState(draft: EventDraft): DraftFormState {
   return {
     calendarId: draft.calendarId ?? "",

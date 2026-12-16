@@ -28,7 +28,7 @@ A frosted left sheet replaces the tab bar and the switcher dialog:
 
 ## 4. Quick create
 
-Tapping an empty half hour on the grid places a one-hour outlined block there with drag handles on its top and bottom corners. Dragging a handle moves the start or end in 15-minute steps; dragging the block moves it. A frosted sheet slides up from the bottom with **Discard** (X), **Save**, a title field, and grouped rows for the day/time and **Add guests**. **Save** creates a draft, sets its title and saves it ([events.md](events.md)). Tapping the time, **Add guests** or the grabber opens the full editor on that draft.
+Tapping an empty half hour on the grid places a one-hour outlined block there with drag handles on its top and bottom corners. Dragging a handle moves the start or end in 15-minute steps; dragging the block moves it. A frosted sheet slides up from the bottom with **Discard** (X), **Save**, a title field, and grouped rows for the day/time and **Add guests**. **Save** creates a draft, sets its title and saves it ([events.md](events.md)). Swiping up or tapping the grabber or the time expands the sheet to show every field in place ([new-event-sheet.md](new-event-sheet.md)).
 
 ## 5. Event view
 
