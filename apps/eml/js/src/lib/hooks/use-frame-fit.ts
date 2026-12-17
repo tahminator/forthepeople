@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-import { openExternalInSafari } from "@forthepeople/ui/lib/external-link";
-
 function fit(frame: HTMLIFrameElement | null): number | undefined {
   const document = frame?.contentDocument;
 
@@ -54,7 +52,6 @@ export function useFrameFit() {
 
       if (frame !== null && document !== null && document !== undefined) {
         document.addEventListener("load", measure, true);
-        document.addEventListener("click", openExternalInSafari);
         observer.current = new ResizeObserver(measure);
         observer.current.observe(frame);
         observer.current.observe(document.body);

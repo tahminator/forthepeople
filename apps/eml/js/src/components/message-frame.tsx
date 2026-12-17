@@ -1,5 +1,6 @@
 import { useIsDark } from "@forthepeople/ui/lib/hooks/use-is-dark";
 
+import { routeFrameLinks } from "@/lib/frame-links";
 import { useFrameFit } from "@/lib/hooks/use-frame-fit";
 
 const csp =
@@ -71,9 +72,12 @@ export function MessageFrame({ html, text, title }: MessageFrameProps) {
     <iframe
       ref={ref}
       title={title}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
       srcDoc={messageDocument(html, text, dark)}
-      onLoad={onLoad}
+      onLoad={() => {
+        routeFrameLinks(ref.current);
+        onLoad();
+      }}
       className="block w-full border-0"
       style={{ height: height ?? 96 }}
     />
