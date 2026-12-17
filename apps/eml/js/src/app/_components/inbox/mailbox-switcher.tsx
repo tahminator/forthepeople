@@ -49,7 +49,7 @@ export function MailboxSwitcher({ scope, counts, subtitle }: MailboxSwitcherProp
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="top-auto bottom-[max(env(safe-area-inset-bottom),0.5rem)] max-h-[85dvh] translate-y-0 gap-5 p-4 data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8"
+        className="top-auto bottom-[max(env(safe-area-inset-bottom),0.5rem)] max-h-[85dvh] translate-y-0 grid-cols-[minmax(0,1fr)] gap-5 overflow-x-hidden p-4 data-open:zoom-in-100 data-open:slide-in-from-bottom-8 data-closed:zoom-out-100 data-closed:slide-out-to-bottom-8"
       >
         <DialogTitle className="sr-only">Mailboxes and folders</DialogTitle>
         <DialogDescription className="sr-only">
