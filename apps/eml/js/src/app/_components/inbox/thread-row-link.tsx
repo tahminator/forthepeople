@@ -59,35 +59,35 @@ export function ThreadRowLink({ thread, folder, now, backLabel }: ThreadRowLinkP
         <span className="flex items-baseline gap-2">
           <span
             className={cn(
-              "min-w-0 truncate type-body leading-[calc(20*var(--type-unit))]",
-              unread ? "font-semibold" : null,
+              "min-w-0 truncate type-callout leading-[calc(20*var(--type-unit))]",
+              unread ? "font-semibold" : "font-medium",
             )}
           >
             {unread ? <span className="sr-only">Unread, </span> : null}
             {rowSender(thread, folder)}
           </span>
           {thread.messageCount > 1 ? (
-            <span className="type-subheadline text-muted-foreground">
+            <span className="type-footnote text-muted-foreground tabular-nums">
               {thread.messageCount}
               <span className="sr-only"> messages</span>
             </span>
           ) : null}
-          <span className="ml-auto shrink-0 type-subheadline text-muted-foreground">
+          <span className="ml-auto shrink-0 type-footnote text-muted-foreground tabular-nums">
             {formatAge(thread.receivedAt, now)}
           </span>
         </span>
         <span className="flex items-center gap-2">
           <span
             className={cn(
-              "min-w-0 flex-1 truncate type-subheadline leading-[calc(18*var(--type-unit))]",
-              unread ? "font-medium" : null,
+              "min-w-0 flex-1 truncate type-footnote leading-[calc(16*var(--type-unit))]",
+              unread ? "font-semibold" : "text-foreground/85",
             )}
           >
             {thread.subject === "" ? "(no subject)" : thread.subject}
           </span>
           <RowMeta thread={thread} />
         </span>
-        <span className="line-clamp-2 h-[2lh] type-subheadline leading-[calc(18*var(--type-unit))] text-muted-foreground">
+        <span className="line-clamp-2 h-[2lh] type-footnote leading-[calc(16*var(--type-unit))] text-muted-foreground">
           {thread.snippet}
         </span>
       </span>

@@ -1,6 +1,7 @@
 package snippet
 
 import (
+	"html"
 	"regexp"
 	"strings"
 	"unicode"
@@ -13,6 +14,7 @@ const (
 )
 
 var (
+	entity       = regexp.MustCompile(`&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});`)
 	cssRule      = regexp.MustCompile(`\{\s*-?[a-zA-Z-]+\s*:[^{}]*\}`)
 	imageTag     = regexp.MustCompile(`(?i)\[(?:image|img|cid):[^\]]*\]`)
 	markdownLink = regexp.MustCompile(`(?i)\[([^\]]{0,200})\]\((?:https?://|mailto:)[^)\s]*\)?`)
@@ -49,7 +51,7 @@ var (
 )
 
 func Clean(text string) (preview string, readable bool) {
-	visible := strings.Map(dropInvisible, text)
+	visible := strings.Map(dropInvisible, entity.ReplaceAllStringFunc(text, html.UnescapeString))
 	preview, onlyLinks := readableText(visible)
 
 	if preview != "" {

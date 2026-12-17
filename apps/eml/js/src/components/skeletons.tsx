@@ -12,18 +12,24 @@ const snippetWidths = ["w-3/4", "w-2/3", "w-4/5", "w-3/5", "w-3/4"];
 
 function MessageRowSkeleton({ index }: { index: number }) {
   return (
-    <ListRow className="items-start gap-2.5 px-4 py-2 not-first:before:left-8">
-      <span className="flex w-2 shrink-0 justify-center pt-1.5" aria-hidden="true">
-        {index === 0 ? <Skeleton className="size-2 rounded-full" /> : null}
+    <ListRow className="items-start gap-2 px-4 py-1.5 not-first:before:left-8">
+      <span className="flex h-5 w-2.5 shrink-0 items-center justify-center" aria-hidden="true">
+        {index === 0 ? <Skeleton className="size-2.5 rounded-full" /> : null}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex items-center justify-between gap-2">
-          <Skeleton className={cn("h-4", senderWidths[index % senderWidths.length])} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex h-5 items-center justify-between gap-2">
+          <Skeleton className={cn("h-3.5", senderWidths[index % senderWidths.length])} />
           <Skeleton className="h-3 w-10 shrink-0" />
         </span>
-        <Skeleton className={cn("h-3.5", subjectWidths[index % subjectWidths.length])} />
-        <Skeleton className="h-3.5 w-full" />
-        <Skeleton className={cn("h-3.5", snippetWidths[index % snippetWidths.length])} />
+        <span className="flex h-4 items-center">
+          <Skeleton className={cn("h-3", subjectWidths[index % subjectWidths.length])} />
+        </span>
+        <span className="flex h-4 items-center">
+          <Skeleton className="h-3 w-full" />
+        </span>
+        <span className="flex h-4 items-center">
+          <Skeleton className={cn("h-3", snippetWidths[index % snippetWidths.length])} />
+        </span>
       </span>
     </ListRow>
   );
