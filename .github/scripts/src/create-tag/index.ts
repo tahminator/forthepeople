@@ -4,15 +4,7 @@ import { hideBin } from "yargs/helpers";
 
 import { appOption, FIRST_VERSION, releaseTag } from "../lib/consts";
 
-const { app, sha } = await yargs(hideBin(process.argv))
-  .option("app", appOption)
-  .option("sha", {
-    type: "string",
-    describe: "Full commit SHA to tag; CI built the app's production image from it",
-    demandOption: true,
-  })
-  .strict()
-  .parse();
+const { app } = await yargs(hideBin(process.argv)).option("app", appOption).strict().parse();
 
 async function main() {
   const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
@@ -24,9 +16,10 @@ async function main() {
   });
   const tag = releaseTag(app, version);
 
-  await ghClient.createTag({ nextTag: tag, sha });
+  // without a sha, createTag tags an empty bot commit on main (NONE writes no version files)
+  await ghClient.createTag({ nextTag: tag });
 
-  console.log(`Tagged ${sha} as ${tag}.`);
+  console.log(`Tagged an empty bot commit on main as ${tag}.`);
 }
 
 main()

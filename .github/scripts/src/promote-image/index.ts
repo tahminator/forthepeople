@@ -19,7 +19,8 @@ const { releaseTag, sha } = await yargs(hideBin(process.argv))
   })
   .option("sha", {
     type: "string",
-    describe: "Full SHA of the tagged commit; waits for CI to push its image",
+    describe:
+      "Full SHA of the commit CI built the image from (the tag's parent); waits for CI to push its image",
     demandOption: true,
   })
   .strict()

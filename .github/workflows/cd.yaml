@@ -16,10 +16,14 @@ jobs:
 
     outputs:
       app: ${{ fromJSON(steps.tag.outputs.app) }}
+      imageSha: ${{ steps.image.outputs.sha }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the tag is on CI's empty bot commit; its parent is the commit CI built the image from
+          fetch-depth: 2
 
       - name: Setup Pipeline
         uses: tahminator/pipeline/actions/setup@f2a98b06de1facbf5cb31e0d6588d683cdfb53fa # 1.1.0
@@ -32,6 +36,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: bun run .github/scripts/src/release-tag --releaseTag "$RELEASE_TAG"
+
+      - name: Find the commit CI built the image from
+        id: image
+        run: echo "sha=$(git rev-parse HEAD^)" >> "$GITHUB_OUTPUT"
 
   promoteImage:
     name: Promote ${{ needs.release.outputs.app }} image to ${{ github.ref_name }}
@@ -57,7 +65,7 @@ jobs:
         uses: ./.github/composite/promote-image
         with:
           RELEASE_TAG: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ needs.release.outputs.imageSha }}
 
   deployProduction:
     name: Deploy ${{ needs.release.outputs.app }} to production
