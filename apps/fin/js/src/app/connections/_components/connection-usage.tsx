@@ -1,6 +1,7 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { ConnectionLimitInfo } from "@/app/connections/_components/connection-limit-info";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Skeleton } from "@/components/ui/skeleton";
 import { connectionLimit } from "@/lib/connection-limit";
 import { useSummary } from "@/lib/queries/summary";
 

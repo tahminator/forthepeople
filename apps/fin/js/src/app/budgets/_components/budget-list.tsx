@@ -1,29 +1,24 @@
 import { ChevronRightIcon } from "lucide-react";
-import { Link } from "react-router";
+
+import { ListLinkRow, ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Progress } from "@forthepeople/ui/components/ui/progress";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import {
   overIndicator,
   percentSpent,
   remainingLabel,
 } from "@/app/budgets/_components/budget-progress";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Progress } from "@/components/ui/progress";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatBudgetName, formatMoney, formatPeriod } from "@/lib/format";
 import type { Budget } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 function BudgetRow({ budget }: { budget: Budget }) {
   const name = formatBudgetName(budget);
 
   return (
-    <ListRow className="p-0 not-first:before:left-4">
-      <Link
-        to={`/budgets/${budget.id}`}
-        state={{ title: name }}
-        preventScrollReset
-        className="flex w-full flex-col gap-2 px-4 py-3 text-left outline-none focus-visible:bg-fill active:bg-fill"
-      >
+    <ListLinkRow to={`/budgets/${budget.id}`} state={{ title: name }} preventScrollReset>
+      <span className="flex w-full flex-col gap-2 py-1">
         <span className="flex w-full items-baseline justify-between gap-3">
           <span className="min-w-0">
             <span className="block truncate type-body">{name}</span>
@@ -49,8 +44,8 @@ function BudgetRow({ budget }: { budget: Budget }) {
           {formatMoney(budget.spent, budget.currency)} of{" "}
           {formatMoney(budget.amount, budget.currency)}
         </span>
-      </Link>
-    </ListRow>
+      </span>
+    </ListLinkRow>
   );
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail/mime"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 var autoSaveHosts = []string{"imap.gmail.com", "outlook.office365.com", "imap-mail.outlook.com"}
@@ -22,7 +23,7 @@ func (p *Provider) Send(ctx context.Context, account mail.Account, outgoing mail
 	recipients := recipientsOf(outgoing)
 
 	if len(recipients) == 0 {
-		return mail.SentMessage{}, fmt.Errorf("%w: the message has no recipients", domain.ErrInvalid)
+		return mail.SentMessage{}, fmt.Errorf("%w: the message has no recipients", errs.ErrInvalid)
 	}
 
 	id, err := newMessageID(account.Email)

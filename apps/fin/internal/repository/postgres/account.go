@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type AccountRepository struct {
@@ -216,7 +217,7 @@ func (r *AccountRepository) ListByUser(
 		return nil, 0, fmt.Errorf("collect accounts: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countAccountsByUser, userID, filter.ConnectionID, accountTypeStrings(filter.ExcludeTypes))
+	total, err := pgkit.Count(ctx, r.pool, countAccountsByUser, userID, filter.ConnectionID, accountTypeStrings(filter.ExcludeTypes))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -258,7 +259,7 @@ func (r *AccountRepository) Get(ctx context.Context, userID, id uuid.UUID) (doma
 
 	account, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Account])
 	if err != nil {
-		return domain.Account{}, notFound(err)
+		return domain.Account{}, pgkit.NotFound(err)
 	}
 
 	return account, nil
@@ -323,7 +324,7 @@ func (r *AccountRepository) SelectCardArt(ctx context.Context, userID, id uuid.U
 
 	account, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Account])
 	if err != nil {
-		return domain.Account{}, notFound(err)
+		return domain.Account{}, pgkit.NotFound(err)
 	}
 
 	return account, nil
@@ -366,7 +367,7 @@ func (r *AccountRepository) SetNickname(ctx context.Context, userID, id uuid.UUI
 
 	account, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Account])
 	if err != nil {
-		return domain.Account{}, notFound(err)
+		return domain.Account{}, pgkit.NotFound(err)
 	}
 
 	return account, nil

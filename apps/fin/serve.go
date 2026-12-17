@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -11,24 +9,32 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/tahminator/forthepeople/apps/fin/internal/cardart"
 	"github.com/tahminator/forthepeople/apps/fin/internal/config"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/geocode"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
-	"github.com/tahminator/forthepeople/apps/fin/internal/identity"
 	"github.com/tahminator/forthepeople/apps/fin/internal/importer"
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 	"github.com/tahminator/forthepeople/apps/fin/internal/mcpserver"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
-	"github.com/tahminator/forthepeople/apps/fin/internal/oauth"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider/plaid"
-	"github.com/tahminator/forthepeople/apps/fin/internal/push"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/apps/fin/internal/server"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/pgkit"
+	"github.com/tahminator/forthepeople/internal/push"
+	"github.com/tahminator/forthepeople/internal/pushsub"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/schedule"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/telemetry"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -58,24 +64,17 @@ func serve() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	recorder := metrics.Prometheus{}
+	recorder := metrics.NewPrometheus()
 
-	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	pool, err := pgkit.Open(ctx, cfg.DatabaseURL, telemetry.NewQueryTracer(recorder, metrics.RepositoryPackage))
 	if err != nil {
-		return fmt.Errorf("parse database url: %w", err)
-	}
-
-	poolConfig.ConnConfig.Tracer = metrics.NewQueryTracer(recorder)
-
-	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
-	if err != nil {
-		return fmt.Errorf("connect: %w", err)
+		return err
 	}
 
 	defer pool.Close()
 
-	users := postgres.NewUserRepository(pool)
-	sessions := postgres.NewSessionRepository(pool)
+	userRepo := postgres.NewUserRepository(pool)
+	sessions := session.NewSessionRepository(pool)
 	credentials := postgres.NewCredentialRepository(pool, cipher)
 	connections := postgres.NewConnectionRepository(pool)
 	accounts := postgres.NewAccountRepository(pool)
@@ -84,18 +83,18 @@ func serve() error {
 	recurringStreams := postgres.NewRecurringStreamRepository(pool)
 	summary := postgres.NewSummaryRepository(pool)
 	metricsRepo := postgres.NewMetricsRepository(pool)
-	rateLimits := postgres.NewRateLimitRepository(pool)
+	rateLimits := ratelimit.NewRateLimitRepository(pool)
 	budgets := postgres.NewBudgetRepository(pool)
 	budgetAlerts := postgres.NewBudgetAlertRepository(pool)
-	pushSubscriptions := postgres.NewPushSubscriptionRepository(pool)
+	pushSubscriptions := pushsub.NewPushSubscriptionRepository(pool)
 	geocodes := postgres.NewGeocodeRepository(pool)
-	oauthRepos := service.OAuthRepositories{
-		Clients:        postgres.NewOAuthClientRepository(pool),
-		Authorizations: postgres.NewOAuthAuthorizationRepository(pool),
-		Grants:         postgres.NewOAuthGrantRepository(pool),
-		Tokens:         postgres.NewOAuthTokenRepository(pool),
+	oauthRepos := oauthserver.Repositories{
+		Clients:        oauthserver.NewOAuthClientRepository(pool),
+		Authorizations: oauthserver.NewOAuthAuthorizationRepository(pool),
+		Grants:         oauthserver.NewOAuthGrantRepository(pool),
+		Tokens:         oauthserver.NewOAuthTokenRepository(pool),
 	}
-	pinger := postgres.NewPinger(pool)
+	pinger := pgkit.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
@@ -107,20 +106,20 @@ func serve() error {
 		return err
 	}
 
-	rateLimiter := service.NewRateLimiter(rateLimits)
-	authService := service.NewAuthService(users, sessions, google, recorder, cfg.SessionTTL)
+	rateLimiter := ratelimit.NewLimiter(rateLimits)
+	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
 	cardArtService := service.NewCardArtService(accounts, cardart.NewOpenCard(&http.Client{Timeout: cardArtTimeout}))
 
-	var pushSender service.PushSender = push.Disabled{}
+	var pushSender pushsub.Sender = push.Disabled{}
 
 	if cfg.Push.Enabled() {
 		pushSender = push.NewWebPush(&http.Client{Timeout: pushTimeout}, cfg.Push.VAPIDPublicKey, cfg.Push.VAPIDPrivateKey, cfg.Push.VAPIDSubject)
 	}
 
-	pushService := service.NewPushService(
+	pushService := pushsub.NewService(
 		pushSubscriptions,
 		pushSender,
-		service.PushConfig{Enabled: cfg.Push.Enabled(), PublicKey: cfg.Push.VAPIDPublicKey},
+		pushsub.Config{Enabled: cfg.Push.Enabled(), PublicKey: cfg.Push.VAPIDPublicKey, TestTitle: domain.App, TestURL: "/budgets"},
 		rateLimiter,
 		recorder,
 	)
@@ -148,24 +147,26 @@ func serve() error {
 	)
 	subscriptionService := service.NewSubscriptionService(recurringStreams, transactions)
 	notificationService := service.NewNotificationService(connections, budgets, budgetAlerts)
-	oauthService := service.NewOAuthService(
-		service.OAuthConfig{
+	oauthService := oauthserver.NewService(
+		oauthserver.Config{
+			App:             domain.App,
+			Scopes:          domain.Scopes(),
 			Issuer:          cfg.OAuthIssuer(),
-			Resource:        cfg.MCPResource(),
+			Resources:       server.OAuthResources(cfg.PublicURL),
 			AccessTokenTTL:  cfg.MCP.AccessTokenTTL,
 			RefreshTokenTTL: cfg.MCP.RefreshTokenTTL,
 			GrantMaxAge:     cfg.MCP.GrantMaxAge,
 		},
 		oauthRepos,
-		oauth.NewMetadataDocumentFetcher(oauth.PublicAddressesOnly),
+		oauthserver.NewMetadataDocumentFetcher(oauthserver.PublicAddressesOnly),
 		recorder,
 	)
 	scheduler := service.NewSyncScheduler(cfg.SyncSchedule, connections, connectionService, recorder, logger)
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
 	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())
-	userService := service.NewUserService(users, connectionService)
-	cookies := handler.CookieConfig{Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
+	userService := service.NewUserService(userRepo, connectionService)
+	cookies := session.CookieConfig{App: domain.App, Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	transactionService := service.NewTransactionService(transactions, budgetService)
 	importService := service.NewTransactionImportService(
@@ -179,7 +180,7 @@ func serve() error {
 	api := server.NewAPI(mux)
 
 	handlers := server.Handlers{
-		Auth:           handler.NewAuthHandler(authService, cookies),
+		Auth:           session.NewAuthHandler(authService, cookies),
 		Summary:        handler.NewSummaryHandler(summary),
 		Connections:    handler.NewConnectionHandler(connections, connectionService),
 		Accounts:       handler.NewAccountHandler(accounts),
@@ -191,18 +192,18 @@ func serve() error {
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Budgets:        handler.NewBudgetHandler(budgetService),
 		Categories:     handler.NewCustomCategoryHandler(customCategoryService),
-		Push:           handler.NewPushHandler(pushService),
-		Version:        handler.NewVersionHandler(cfg.Version),
-		OAuthConsent:   handler.NewOAuthConsentHandler(oauthService),
+		Push:           pushsub.NewHandler(pushService),
+		Version:        httpkit.NewVersionHandler(cfg.Version),
+		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		ProviderKeys:   handler.NewProviderKeysHandler(credentials, credentialService),
-		Terms:          handler.NewTermsHandler(userService),
-		AdminUsers:     handler.NewAdminUserHandler(users, userService),
+		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
+		AdminUsers:     handler.NewAdminUserHandler(userRepo, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
-		RequireSession: server.RequireSession(api, authService),
+		RequireSession: session.RequireSession(api, domain.App, authService),
 	}
 
 	if cfg.MCP.Enabled {
-		handlers.OAuth = handler.NewOAuthHandler(oauthService, rateLimiter, handler.DefaultOAuthLimits())
+		handlers.OAuth = oauthserver.NewHandler(oauthService, rateLimiter)
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
 			Verifier:      oauthService,
 			Connections:   connections,
@@ -219,10 +220,10 @@ func serve() error {
 			Limiter:       rateLimiter,
 			Recorder:      recorder,
 			Config: mcpserver.Config{
-				ResourceMetadataURL: cfg.PublicURL + handler.ResourceMetadataPath,
+				ResourceMetadataURL: cfg.PublicURL + oauthserver.MCPResourceMetadataPath,
 				AllowedOrigins:      cfg.MCP.AllowedOrigins,
 				Version:             cfg.Version,
-				CallLimit:           mcpserver.DefaultCallLimit(),
+				CallLimit:           mcpkit.DefaultCallLimit(),
 			},
 		})
 	}
@@ -233,47 +234,24 @@ func serve() error {
 
 	server.RegisterRoutes(mux, api, handlers)
 
-	go scheduler.Run(ctx)
+	loops := []func(ctx context.Context){scheduler.Run}
 
 	if cfg.SyncSchedule != nil {
-		go geocodeService.Run(ctx)
+		loops = append(loops, geocodeService.Run)
 	}
+
+	loopsDone := schedule.Start(ctx, loops...)
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           server.WithOps(server.Observe(mux, recorder, logger), handler.NewHealthHandler(pinger)),
+		Handler:           httpkit.WithOps(httpkit.Observe(mux, recorder, logger, httpkit.RouteGrouper()), httpkit.NewHealthHandler(pinger)),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
-	return runServer(ctx, logger, srv)
-}
+	serveErr := httpkit.Run(ctx, logger, srv, shutdownTimeout)
 
-func runServer(ctx context.Context, logger *slog.Logger, srv *http.Server) error {
-	errs := make(chan error, 1)
-
-	go func() {
-		logger.Info("listening", "addr", srv.Addr)
-
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errs <- fmt.Errorf("serve %s: %w", srv.Addr, err)
-		}
-	}()
-
-	var serveErr error
-
-	select {
-	case <-ctx.Done():
-	case serveErr = <-errs:
-	}
-
-	logger.Info("shutting down")
-
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
-	defer cancel()
-
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		serveErr = errors.Join(serveErr, fmt.Errorf("shutdown %s: %w", srv.Addr, err))
-	}
+	stop()
+	<-loopsDone
 
 	return serveErr
 }

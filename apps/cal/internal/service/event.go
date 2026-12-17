@@ -14,6 +14,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -22,7 +25,7 @@ const (
 	maxSearchQuery = 500
 )
 
-var eventWriteLimit = domain.RateLimit{Scope: domain.RateLimitScopeEventWrite, Max: 200, Window: time.Hour}
+var eventWriteLimit = ratelimit.Limit{Scope: domain.RateLimitScopeEventWrite, Max: 200, Window: time.Hour}
 
 type EventSearchRequest struct {
 	AccountID *uuid.UUID
@@ -43,7 +46,7 @@ type EventService struct {
 	calendars repository.CalendarRepository
 	events    repository.EventRepository
 	syncer    AccountSyncStarter
-	limiter   *RateLimiter
+	limiter   *ratelimit.Limiter
 	recorder  metrics.Recorder
 	now       func() time.Time
 }
@@ -54,7 +57,7 @@ func NewEventService(
 	calendars repository.CalendarRepository,
 	events repository.EventRepository,
 	syncer AccountSyncStarter,
-	limiter *RateLimiter,
+	limiter *ratelimit.Limiter,
 	recorder metrics.Recorder,
 ) *EventService {
 	return &EventService{
@@ -69,13 +72,13 @@ func NewEventService(
 	}
 }
 
-func (s *EventService) Range(ctx context.Context, user domain.User, from, to time.Time, accountID, calendarID *uuid.UUID) ([]domain.Event, error) {
+func (s *EventService) Range(ctx context.Context, user users.User, from, to time.Time, accountID, calendarID *uuid.UUID) ([]domain.Event, error) {
 	if !to.After(from) {
-		return nil, fmt.Errorf("%w: end must be after start", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: end must be after start", errs.ErrInvalid)
 	}
 
 	if to.Sub(from) > maxRangeSpan {
-		return nil, fmt.Errorf("%w: range must be at most 92 days", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: range must be at most 92 days", errs.ErrInvalid)
 	}
 
 	stored, err := s.events.Range(ctx, user.ID, domain.EventQuery{
@@ -177,13 +180,13 @@ func (s *EventService) Range(ctx context.Context, user domain.User, from, to tim
 	return merged, nil
 }
 
-func (s *EventService) Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.Event, error) {
+func (s *EventService) Find(ctx context.Context, user users.User, id uuid.UUID) (domain.Event, error) {
 	return s.events.Find(ctx, user.ID, id)
 }
 
-func (s *EventService) Open(ctx context.Context, user domain.User, calendarID uuid.UUID, externalID string) (domain.Event, error) {
+func (s *EventService) Open(ctx context.Context, user users.User, calendarID uuid.UUID, externalID string) (domain.Event, error) {
 	if strings.TrimSpace(externalID) == "" {
-		return domain.Event{}, fmt.Errorf("%w: externalId is required", domain.ErrInvalid)
+		return domain.Event{}, fmt.Errorf("%w: externalId is required", errs.ErrInvalid)
 	}
 
 	cal, err := s.calendars.Find(ctx, user.ID, calendarID)
@@ -209,19 +212,19 @@ func (s *EventService) Open(ctx context.Context, user domain.User, calendarID uu
 	}
 
 	if len(stored) == 0 {
-		return domain.Event{}, domain.ErrNotFound
+		return domain.Event{}, errs.ErrNotFound
 	}
 
 	return stored[0], nil
 }
 
-func (s *EventService) Delete(ctx context.Context, user domain.User, id uuid.UUID, scope domain.EditScope, notify bool) error {
+func (s *EventService) Delete(ctx context.Context, user users.User, id uuid.UUID, scope domain.EditScope, notify bool) error {
 	if scope == "" {
 		scope = domain.EditScopeInstance
 	}
 
 	if !scope.Valid() {
-		return fmt.Errorf("%w: scope must be instance or series", domain.ErrInvalid)
+		return fmt.Errorf("%w: scope must be instance or series", errs.ErrInvalid)
 	}
 
 	event, err := s.events.Find(ctx, user.ID, id)
@@ -235,7 +238,7 @@ func (s *EventService) Delete(ctx context.Context, user domain.User, id uuid.UUI
 	}
 
 	if !cal.AccessRole.Writable() {
-		return fmt.Errorf("%w: this calendar is read-only", domain.ErrNotAllowed)
+		return fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
 	}
 
 	if err := allowEventWrite(ctx, s.limiter, user.ID); err != nil {
@@ -266,7 +269,7 @@ func (s *EventService) Delete(ctx context.Context, user domain.User, id uuid.UUI
 		err = s.events.Delete(ctx, user.ID, event.ID)
 	}
 
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
 		return err
 	}
 
@@ -277,9 +280,9 @@ func (s *EventService) Delete(ctx context.Context, user domain.User, id uuid.UUI
 	return nil
 }
 
-func (s *EventService) Respond(ctx context.Context, user domain.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
+func (s *EventService) Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
 	if status != domain.AttendeeStatusAccepted && status != domain.AttendeeStatusTentative && status != domain.AttendeeStatusDeclined {
-		return domain.Event{}, fmt.Errorf("%w: status must be accepted, tentative or declined", domain.ErrInvalid)
+		return domain.Event{}, fmt.Errorf("%w: status must be accepted, tentative or declined", errs.ErrInvalid)
 	}
 
 	event, err := s.events.Find(ctx, user.ID, id)
@@ -293,7 +296,7 @@ func (s *EventService) Respond(ctx context.Context, user domain.User, id uuid.UU
 	}
 
 	if !cal.AccessRole.Writable() {
-		return domain.Event{}, fmt.Errorf("%w: this calendar is read-only", domain.ErrNotAllowed)
+		return domain.Event{}, fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
 	}
 
 	if err := allowEventWrite(ctx, s.limiter, user.ID); err != nil {
@@ -323,15 +326,15 @@ func (s *EventService) Respond(ctx context.Context, user domain.User, id uuid.UU
 	}
 
 	if len(stored) == 0 {
-		return domain.Event{}, domain.ErrNotFound
+		return domain.Event{}, errs.ErrNotFound
 	}
 
 	return stored[0], nil
 }
 
-func (s *EventService) Search(ctx context.Context, user domain.User, req EventSearchRequest) (EventSearchPage, error) {
+func (s *EventService) Search(ctx context.Context, user users.User, req EventSearchRequest) (EventSearchPage, error) {
 	if len([]rune(req.Query)) > maxSearchQuery {
-		return EventSearchPage{}, fmt.Errorf("%w: search query is too long", domain.ErrInvalid)
+		return EventSearchPage{}, fmt.Errorf("%w: search query is too long", errs.ErrInvalid)
 	}
 
 	cursor, err := domain.ParseEventCursor(req.Cursor)
@@ -440,7 +443,7 @@ func uncoveredRanges(from, to time.Time, windowStart, windowEnd *time.Time) []ti
 	return gaps
 }
 
-func allowEventWrite(ctx context.Context, limiter *RateLimiter, userID uuid.UUID) error {
+func allowEventWrite(ctx context.Context, limiter *ratelimit.Limiter, userID uuid.UUID) error {
 	if limiter == nil {
 		return nil
 	}
@@ -451,7 +454,7 @@ func allowEventWrite(ctx context.Context, limiter *RateLimiter, userID uuid.UUID
 	}
 
 	if !decision.Allowed {
-		return &domain.ThrottledError{RetryAfter: decision.RetryAfter}
+		return &errs.ThrottledError{RetryAfter: decision.RetryAfter}
 	}
 
 	return nil

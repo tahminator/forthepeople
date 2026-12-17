@@ -6,6 +6,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 type Connection struct {
@@ -57,7 +58,7 @@ func newSyncSummary(summary service.SyncSummary) SyncSummary {
 }
 
 type ListConnectionsInput struct {
-	PageParams
+	httpkit.PageParams
 }
 
 type ConnectionPathInput struct {

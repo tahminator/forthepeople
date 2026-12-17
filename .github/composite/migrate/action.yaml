@@ -1,0 +1,16 @@
+name: Migrate database
+description: Apply an app's pending migrations to its production database at <APP>_PRODUCTION_MIGRATION_DATABASE_URL
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Apply migrations
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+      run: bun run .github/scripts/src/migrate --app "$APP"

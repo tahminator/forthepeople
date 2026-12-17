@@ -1,7 +1,8 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { formatAge } from "@forthepeople/ui/lib/format";
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+
 import { accountKind } from "@/app/connections/_components/account-labels";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatAge } from "@/lib/format";
-import { useNow } from "@/lib/hooks/use-now";
 import type { Account, Connection } from "@/lib/types/api";
 
 interface DetailRow {

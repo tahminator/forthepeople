@@ -1,12 +1,13 @@
 import { useId, useState } from "react";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { SearchField } from "@forthepeople/ui/components/search-field";
+import type { SearchDirective } from "@forthepeople/ui/components/search-field";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+import { useBackLabel } from "@forthepeople/ui/lib/hooks/use-back-label";
+
 import { SearchResults } from "@/app/search/_components/search-results";
-import { DetailPanel } from "@/components/detail-panel";
-import { SearchField } from "@/components/search-field";
-import type { SearchDirective } from "@/components/search-field";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { useBackLabel } from "@/lib/hooks/use-back-label";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useEventSearch } from "@/lib/queries/search";
 

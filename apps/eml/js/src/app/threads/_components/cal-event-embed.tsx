@@ -1,5 +1,6 @@
-import { useTextSize } from "@/app/_components/text-size-provider";
-import { useTheme } from "@/app/_components/theme-provider";
+import { useTextSize } from "@forthepeople/ui/components/text-size-provider";
+import { useTheme } from "@forthepeople/ui/components/theme-provider";
+
 import { CalendarEventCard } from "@/app/threads/_components/calendar-event-card";
 import { useCalEmbed } from "@/lib/hooks/use-cal-embed";
 import { useCalStatus } from "@/lib/queries/cal";

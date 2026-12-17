@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type PlaidKeys struct {
@@ -102,7 +103,7 @@ func (s *CredentialService) SaveAlpaca(ctx context.Context, userID uuid.UUID, ke
 
 func (s *CredentialService) ensurePlaidSwitchAllowed(ctx context.Context, next domain.Credential) error {
 	current, err := s.credentials.Find(ctx, next.UserID, domain.ProviderPlaid)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil
 	}
 
@@ -120,7 +121,7 @@ func (s *CredentialService) ensurePlaidSwitchAllowed(ctx context.Context, next d
 	}
 
 	if total > 0 {
-		return fmt.Errorf("%w: remove your banks before switching to a different Plaid client ID or environment, because they only work with the keys they were linked with", domain.ErrConflict)
+		return fmt.Errorf("%w: remove your banks before switching to a different Plaid client ID or environment, because they only work with the keys they were linked with", errs.ErrConflict)
 	}
 
 	return nil

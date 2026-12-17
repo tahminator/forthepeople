@@ -11,10 +11,12 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
 )
 
 const (
@@ -30,9 +32,9 @@ type SyncSummary struct {
 }
 
 type SyncLimiter interface {
-	Allow(ctx context.Context, limit domain.RateLimit, key string) (domain.RateLimitDecision, error)
-	Stamp(ctx context.Context, limit domain.RateLimit, key string) error
-	Release(ctx context.Context, limit domain.RateLimit, key string) error
+	Allow(ctx context.Context, limit ratelimit.Limit, key string) (ratelimit.Decision, error)
+	Stamp(ctx context.Context, limit ratelimit.Limit, key string) error
+	Release(ctx context.Context, limit ratelimit.Limit, key string) error
 }
 
 type SyncCooldown struct {
@@ -40,8 +42,8 @@ type SyncCooldown struct {
 	Window  time.Duration
 }
 
-func (c SyncCooldown) limit() domain.RateLimit {
-	return domain.RateLimit{Scope: domain.RateLimitScopeSync, Max: 1, Window: c.Window}
+func (c SyncCooldown) limit() ratelimit.Limit {
+	return ratelimit.Limit{Scope: domain.RateLimitScopeSync, Max: 1, Window: c.Window}
 }
 
 func (c SyncCooldown) enabled() bool {
@@ -172,9 +174,9 @@ func (s *ConnectionService) SyncAll(ctx context.Context, userID uuid.UUID, trigg
 		switch {
 		case err == nil:
 			summary.Synced++
-		case errors.Is(err, domain.ErrReauthRequired):
+		case errors.Is(err, errs.ErrReauthRequired):
 			summary.ReauthRequired++
-		case errors.Is(err, domain.ErrThrottled):
+		case errors.Is(err, errs.ErrThrottled):
 			summary.Throttled++
 		default:
 			summary.Failed++
@@ -191,7 +193,7 @@ func (s *ConnectionService) CreateReauthLinkToken(ctx context.Context, userID, c
 	}
 
 	if connection.Status != domain.ConnectionStatusNeedsReauth {
-		return "", fmt.Errorf("%w: connection does not need to be reconnected", domain.ErrConflict)
+		return "", fmt.Errorf("%w: connection does not need to be reconnected", errs.ErrConflict)
 	}
 
 	credential, accessToken, err := s.credentialAndAccessToken(ctx, connection)
@@ -233,7 +235,7 @@ func (s *ConnectionService) CreateAccountSelectionLinkToken(ctx context.Context,
 	}
 
 	if connection.Status != domain.ConnectionStatusActive {
-		return "", fmt.Errorf("%w: reconnect this bank before changing its accounts", domain.ErrConflict)
+		return "", fmt.Errorf("%w: reconnect this bank before changing its accounts", errs.ErrConflict)
 	}
 
 	credential, accessToken, err := s.credentialAndAccessToken(ctx, connection)
@@ -268,7 +270,7 @@ func (s *ConnectionService) Remove(ctx context.Context, userID, connectionID uui
 
 func (s *ConnectionService) syncAndReload(ctx context.Context, userID, connectionID uuid.UUID, trigger metrics.SyncTrigger, pruneAccounts bool) (domain.Connection, error) {
 	err := s.recordSync(ctx, userID, connectionID, trigger, pruneAccounts)
-	if errors.Is(err, domain.ErrNotFound) || errors.Is(err, domain.ErrThrottled) {
+	if errors.Is(err, errs.ErrNotFound) || errors.Is(err, errs.ErrThrottled) {
 		return domain.Connection{}, err
 	}
 
@@ -329,14 +331,14 @@ func (s *ConnectionService) acquireSyncSlot(ctx context.Context, connectionID uu
 	}
 
 	if !decision.Allowed {
-		return &domain.ThrottledError{RetryAfter: decision.RetryAfter}
+		return &errs.ThrottledError{RetryAfter: decision.RetryAfter}
 	}
 
 	return nil
 }
 
 func (s *ConnectionService) releaseSyncSlotAfterFailure(ctx context.Context, connectionID uuid.UUID, err error) {
-	if err == nil || errors.Is(err, domain.ErrReauthRequired) || !s.cooldown.enabled() {
+	if err == nil || errors.Is(err, errs.ErrReauthRequired) || !s.cooldown.enabled() {
 		return
 	}
 
@@ -357,7 +359,7 @@ func (s *ConnectionService) sync(ctx context.Context, connection domain.Connecti
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, domain.ErrReauthRequired):
+	case errors.Is(err, errs.ErrReauthRequired):
 		message := err.Error()
 
 		return errors.Join(err, s.connections.UpdateStatus(ctx, userID, connectionID, domain.ConnectionStatusNeedsReauth, &message))
@@ -430,7 +432,7 @@ func (s *ConnectionService) pull(ctx context.Context, connection domain.Connecti
 	}
 
 	err = s.pullInvestments(ctx, connection.UserID, credential, accessToken, accountIDs)
-	if errors.Is(err, domain.ErrUnsupported) {
+	if errors.Is(err, errs.ErrUnsupported) {
 		slog.InfoContext(ctx, "skip investments", "connection_id", connection.ID, "err", err)
 
 		return nil
@@ -476,8 +478,8 @@ func (s *ConnectionService) pullRecurring(ctx context.Context, connection domain
 
 func (s *ConnectionService) credential(ctx context.Context, userID uuid.UUID) (domain.Credential, error) {
 	credential, err := s.credentials.Find(ctx, userID, domain.ProviderPlaid)
-	if errors.Is(err, domain.ErrNotFound) {
-		return domain.Credential{}, fmt.Errorf("%w: no Plaid credentials are configured for your account", domain.ErrNotAllowed)
+	if errors.Is(err, errs.ErrNotFound) {
+		return domain.Credential{}, fmt.Errorf("%w: no Plaid credentials are configured for your account", errs.ErrNotAllowed)
 	}
 
 	if err != nil {
@@ -535,9 +537,9 @@ func syncOutcomeOf(err error) metrics.SyncOutcome {
 	switch {
 	case err == nil:
 		return metrics.SyncOutcomeSuccess
-	case errors.Is(err, domain.ErrReauthRequired):
+	case errors.Is(err, errs.ErrReauthRequired):
 		return metrics.SyncOutcomeReauthRequired
-	case errors.Is(err, domain.ErrThrottled):
+	case errors.Is(err, errs.ErrThrottled):
 		return metrics.SyncOutcomeThrottled
 	}
 

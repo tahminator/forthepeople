@@ -1,11 +1,12 @@
 import { ChevronDownIcon } from "lucide-react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { accountColorClass } from "@/lib/account-colors";
 import { periodTitle } from "@/lib/calendar-format";
 import type { CalendarView } from "@/lib/calendar-views";
 import { viewDays } from "@/lib/calendar-views";
 import type { AccountColor } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 interface PeriodTitleProps {
   view: CalendarView;

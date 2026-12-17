@@ -1,8 +1,9 @@
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+import { ComposeSkeleton } from "@forthepeople/ui/components/skeletons";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { ComposeHeader } from "@/app/compose/_components/compose-header";
 import { useCloseComposer } from "@/app/compose/_hooks/use-close-composer";
-import { ErrorState } from "@/components/error-state";
-import { FormCardSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
 
 function CloseButton() {
   const close = useCloseComposer();
@@ -23,7 +24,7 @@ export function ComposerLoading() {
     <>
       <ComposeHeader leading={<CloseButton />} />
       <div className="mx-auto w-full max-w-2xl px-4 pt-1">
-        <FormCardSkeleton fields={3} />
+        <ComposeSkeleton />
       </div>
     </>
   );

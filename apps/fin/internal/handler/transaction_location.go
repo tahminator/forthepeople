@@ -8,6 +8,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const locatedTransactionLimit = 2000
@@ -76,7 +78,7 @@ func (h *TransactionHandler) locations(ctx context.Context, input *TransactionLo
 		filter.ExcludeAccountID = excludeAccountIDs
 	}
 
-	transactions, err := h.transactions.ListLocated(ctx, UserFrom(ctx).ID, filter, locatedTransactionLimit+1)
+	transactions, err := h.transactions.ListLocated(ctx, users.Current(ctx).ID, filter, locatedTransactionLimit+1)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -87,7 +89,7 @@ func (h *TransactionHandler) locations(ctx context.Context, input *TransactionLo
 	}
 
 	return &TransactionLocationsOutput{Body: TransactionLocations{
-		Items:     mapItems(transactions, newLocatedTransaction),
+		Items:     httpkit.MapItems(transactions, newLocatedTransaction),
 		Truncated: truncated,
 	}}, nil
 }

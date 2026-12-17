@@ -1,6 +1,7 @@
 import { useRouteError } from "react-router";
 
-import { ErrorState } from "@/components/error-state";
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+
 import { isChunkLoadError, reloadOnceForChunk } from "@/lib/chunk-reload";
 
 export function RouteError() {

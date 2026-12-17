@@ -1,26 +1,28 @@
 import { CalendarIcon } from "lucide-react";
 
-import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
-import type { SettingsMatchFn } from "@/app/settings/_hooks/use-settings-search";
-import { calTerms } from "@/app/settings/_hooks/use-settings-search";
+import type { SettingsItem } from "@forthepeople/platform/components/settings/settings-layout";
+import { SettingsLinkRow } from "@forthepeople/platform/components/settings/settings-link-row";
+
 import { useCalStatus } from "@/lib/queries/cal";
 
-export function CalSettingsRow({ matches }: { matches?: SettingsMatchFn }) {
+const calTerms = ["cal", "calendar", "embed", "invite", "invites", "rsvp"];
+
+export function useCalSettingsItem(): SettingsItem {
   const cal = useCalStatus();
-  const isMatch = matches ?? (() => true);
 
-  if (cal.data?.available !== true || !isMatch(calTerms)) {
-    return null;
-  }
-
-  return (
-    <SettingsLinkRow
-      to="/settings/cal"
-      icon={<CalendarIcon />}
-      iconClassName="bg-primary/15 text-primary"
-      title="cal"
-      subtitle="Live calendar cards and RSVP"
-      value={cal.data.connected ? "Connected" : "Off"}
-    />
-  );
+  return {
+    key: "cal",
+    terms: calTerms,
+    available: cal.data?.available === true,
+    row: (
+      <SettingsLinkRow
+        to="/settings/cal"
+        icon={<CalendarIcon />}
+        iconClassName="bg-primary/15 text-primary"
+        title="cal"
+        subtitle="Live calendar cards and RSVP"
+        value={cal.data?.connected === true ? "Connected" : "Off"}
+      />
+    ),
+  };
 }

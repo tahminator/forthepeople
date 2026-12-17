@@ -1,11 +1,10 @@
+import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+
 import { DraftRow } from "@/app/drafts/_components/draft-row";
 import { NoDrafts } from "@/app/drafts/_components/no-drafts";
-import { ErrorState } from "@/components/error-state";
-import { ListSection } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
 import { MessageListSkeleton } from "@/components/skeletons";
-import { useNow } from "@/lib/hooks/use-now";
-import { useOnVisible } from "@/lib/hooks/use-on-visible";
 import { useDrafts } from "@/lib/queries/drafts";
 import { useMailboxes } from "@/lib/queries/mailboxes";
 
@@ -13,45 +12,34 @@ export function DraftList({ scope }: { scope: string }) {
   const drafts = useDrafts(scope);
   const mailboxes = useMailboxes();
   const now = useNow();
-  const sentinel = useOnVisible<HTMLDivElement>(() => {
-    if (!drafts.isFetchingNextPage) {
-      void drafts.fetchNextPage();
-    }
-  }, drafts.hasNextPage);
-
-  if (drafts.isPending || mailboxes.isPending) {
-    return <MessageListSkeleton groups={1} />;
-  }
-
-  if (drafts.isError) {
-    return (
-      <ErrorState title="Couldn’t load drafts" error={drafts.error} onRetry={drafts.refetch} />
-    );
-  }
-
-  if (drafts.data.length === 0) {
-    return <NoDrafts />;
-  }
-
   const colors = new Map(mailboxes.data?.items.map((mailbox) => [mailbox.id, mailbox.color]));
 
   return (
-    <ListSection label="Drafts">
-      {drafts.data.map((draft) => (
-        <DraftRow
-          key={draft.id}
-          draft={draft}
-          now={now}
-          dotColor={scope === "all" ? (colors.get(draft.mailboxId) ?? null) : null}
-        />
-      ))}
-      {drafts.hasNextPage ? (
-        <li>
-          <div ref={sentinel}>
-            <LoadMoreButton loading={drafts.isFetchingNextPage} onLoadMore={drafts.fetchNextPage} />
-          </div>
-        </li>
-      ) : null}
-    </ListSection>
+    <QueryContent
+      query={drafts}
+      skeleton={<MessageListSkeleton />}
+      errorTitle="Couldn’t load drafts"
+      isEmpty={(data) => data.length === 0}
+      empty={<NoDrafts />}
+    >
+      {(data) => (
+        <PagedListSection
+          label="Drafts"
+          hasMore={drafts.hasNextPage}
+          loadingMore={drafts.isFetchingNextPage}
+          onLoadMore={drafts.fetchNextPage}
+          autoLoad
+        >
+          {data.map((draft) => (
+            <DraftRow
+              key={draft.id}
+              draft={draft}
+              now={now}
+              dotColor={scope === "all" ? (colors.get(draft.mailboxId) ?? null) : null}
+            />
+          ))}
+        </PagedListSection>
+      )}
+    </QueryContent>
   );
 }

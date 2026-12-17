@@ -1,6 +1,5 @@
-import { ChevronRightIcon } from "lucide-react";
+import { ListButtonRow, ListSection } from "@forthepeople/ui/components/list-section";
 
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { placeSummary } from "@/lib/places";
 import type { Place } from "@/lib/places";
 
@@ -19,18 +18,15 @@ export function PlaceList({
   return (
     <ListSection header={`${places.length} places`} label="Places">
       {sorted.map((place) => (
-        <ListRow key={place.key} className="p-0 not-first:before:left-4">
-          <button
-            type="button"
-            className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill"
-            onClick={() => {
-              onSelect(place.key);
-            }}
-          >
-            <ListRowLabel title={place.name} subtitle={placeSummary(place)} />
-            <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-          </button>
-        </ListRow>
+        <ListButtonRow
+          key={place.key}
+          title={place.name}
+          subtitle={placeSummary(place)}
+          chevron
+          onClick={() => {
+            onSelect(place.key);
+          }}
+        />
       ))}
     </ListSection>
   );

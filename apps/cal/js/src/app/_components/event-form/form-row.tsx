@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { ListRow } from "@/components/list-section";
-import { cn } from "@/lib/utils";
+import { ListRow } from "@forthepeople/ui/components/list-section";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 interface FormRowProps {
   icon?: ReactNode;

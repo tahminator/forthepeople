@@ -1,4 +1,6 @@
-import { formatMoney, formatShortDate } from "@/lib/format";
+import { formatShortDate } from "@forthepeople/ui/lib/format";
+
+import { formatMoney } from "@/lib/format";
 import type { Budget, BudgetPeriodSpending } from "@/lib/types/api";
 
 export function percentSpent(budget: Budget): number {

@@ -13,6 +13,10 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -22,17 +26,13 @@ const (
 	addMailboxPath         = "/settings/mailboxes/new"
 )
 
-type SessionResolver interface {
-	ResolveSession(ctx context.Context, token string) (domain.User, error)
-}
-
 type MailboxHandler struct {
 	mailboxes *service.MailboxService
 	sessions  SessionResolver
-	cookies   CookieConfig
+	cookies   session.CookieConfig
 }
 
-func NewMailboxHandler(mailboxes *service.MailboxService, sessions SessionResolver, cookies CookieConfig) *MailboxHandler {
+func NewMailboxHandler(mailboxes *service.MailboxService, sessions SessionResolver, cookies session.CookieConfig) *MailboxHandler {
 	return &MailboxHandler{mailboxes: mailboxes, sessions: sessions, cookies: cookies}
 }
 
@@ -45,7 +45,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:        "/mailboxes",
 		Summary:     "The signed-in user's mailboxes in display order",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -54,7 +54,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:        "/mailboxes/discover",
 		Summary:     "Suggest how to add an email address: Google, or IMAP and SMTP settings",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.discover)
 
 	huma.Register(api, huma.Operation{
@@ -63,7 +63,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:          "/mailboxes/imap",
 		Summary:       "Sign in to IMAP and SMTP, then add the mailbox; re-adding an address reconnects it",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusCreated,
 	}, h.addIMAP)
 
@@ -73,7 +73,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:        "/mailboxes/{mailboxId}",
 		Summary:     "Rename, recolor, reorder or make a mailbox the default",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
@@ -82,7 +82,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:        "/mailboxes/order",
 		Summary:     "Save the display order of the user's mailboxes",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.reorder)
 
 	huma.Register(api, huma.Operation{
@@ -91,7 +91,7 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:        "/mailboxes/{mailboxId}/password",
 		Summary:     "Reconnect an IMAP mailbox with a new password",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.updatePassword)
 
 	huma.Register(api, huma.Operation{
@@ -100,13 +100,13 @@ func (h *MailboxHandler) Register(api huma.API) {
 		Path:          "/mailboxes/{mailboxId}",
 		Summary:       "Remove a mailbox from eml; mail stays on the server",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 }
 
 func (h *MailboxHandler) list(ctx context.Context, _ *struct{}) (*MailboxListOutput, error) {
-	mailboxes, err := h.mailboxes.List(ctx, UserFrom(ctx))
+	mailboxes, err := h.mailboxes.List(ctx, users.Current(ctx))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -115,7 +115,7 @@ func (h *MailboxHandler) list(ctx context.Context, _ *struct{}) (*MailboxListOut
 }
 
 func (h *MailboxHandler) reorder(ctx context.Context, input *ReorderMailboxesInput) (*MailboxListOutput, error) {
-	mailboxes, err := h.mailboxes.Reorder(ctx, UserFrom(ctx), input.Body.MailboxIDs)
+	mailboxes, err := h.mailboxes.Reorder(ctx, users.Current(ctx), input.Body.MailboxIDs)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -143,7 +143,7 @@ func (h *MailboxHandler) discover(ctx context.Context, input *DiscoverMailboxInp
 }
 
 func (h *MailboxHandler) addIMAP(ctx context.Context, input *AddIMAPMailboxInput) (*MailboxOutput, error) {
-	mailbox, err := h.mailboxes.AddIMAP(ctx, UserFrom(ctx), domain.IMAPSettings{
+	mailbox, err := h.mailboxes.AddIMAP(ctx, users.Current(ctx), domain.IMAPSettings{
 		Email:    input.Body.Email,
 		Username: input.Body.Username,
 		Password: input.Body.Password,
@@ -158,7 +158,7 @@ func (h *MailboxHandler) addIMAP(ctx context.Context, input *AddIMAPMailboxInput
 }
 
 func (h *MailboxHandler) update(ctx context.Context, input *UpdateMailboxInput) (*MailboxOutput, error) {
-	id, err := parseID(input.MailboxID)
+	id, err := httpkit.ParseID(input.MailboxID)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +174,7 @@ func (h *MailboxHandler) update(ctx context.Context, input *UpdateMailboxInput) 
 		patch.Color = new(domain.MailboxColor(*input.Body.Color))
 	}
 
-	mailbox, err := h.mailboxes.Update(ctx, UserFrom(ctx), id, patch)
+	mailbox, err := h.mailboxes.Update(ctx, users.Current(ctx), id, patch)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -183,12 +183,12 @@ func (h *MailboxHandler) update(ctx context.Context, input *UpdateMailboxInput) 
 }
 
 func (h *MailboxHandler) updatePassword(ctx context.Context, input *UpdateMailboxPasswordInput) (*MailboxOutput, error) {
-	id, err := parseID(input.MailboxID)
+	id, err := httpkit.ParseID(input.MailboxID)
 	if err != nil {
 		return nil, err
 	}
 
-	mailbox, err := h.mailboxes.UpdatePassword(ctx, UserFrom(ctx), id, input.Body.Password)
+	mailbox, err := h.mailboxes.UpdatePassword(ctx, users.Current(ctx), id, input.Body.Password)
 	if err != nil {
 		return nil, mailboxProblem(ctx, err)
 	}
@@ -197,12 +197,12 @@ func (h *MailboxHandler) updatePassword(ctx context.Context, input *UpdateMailbo
 }
 
 func (h *MailboxHandler) remove(ctx context.Context, input *MailboxPathInput) (*struct{}, error) {
-	id, err := parseID(input.MailboxID)
+	id, err := httpkit.ParseID(input.MailboxID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.mailboxes.Remove(ctx, UserFrom(ctx), id); err != nil {
+	if err := h.mailboxes.Remove(ctx, users.Current(ctx), id); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -235,9 +235,9 @@ func (h *MailboxHandler) GoogleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pending := strings.Join([]string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}, oauthCookieDivider)
+	pending := strings.Join([]string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}, session.OAuthCookieDivider)
 
-	http.SetCookie(w, h.oauthCookie(pending, oauthCookieMaxAge))
+	http.SetCookie(w, h.oauthCookie(pending, session.OAuthCookieMaxAge))
 	http.Redirect(w, r, start.URL, http.StatusFound)
 }
 
@@ -297,18 +297,18 @@ func (h *MailboxHandler) oauthCookie(value string, maxAge int) *http.Cookie {
 	}
 }
 
-func pendingMailboxFrom(r *http.Request) service.PendingLogin {
+func pendingMailboxFrom(r *http.Request) session.PendingLogin {
 	cookie, err := r.Cookie(mailboxOAuthCookie)
 	if err != nil {
-		return service.PendingLogin{}
+		return session.PendingLogin{}
 	}
 
-	parts := strings.Split(cookie.Value, oauthCookieDivider)
+	parts := strings.Split(cookie.Value, session.OAuthCookieDivider)
 	if len(parts) != 3 {
-		return service.PendingLogin{}
+		return session.PendingLogin{}
 	}
 
-	return service.PendingLogin{State: parts[0], Nonce: parts[1], Verifier: parts[2]}
+	return session.PendingLogin{State: parts[0], Nonce: parts[1], Verifier: parts[2]}
 }
 
 func googleFailureReason(ctx context.Context, err error) string {
@@ -325,9 +325,9 @@ func googleFailureReason(ctx context.Context, err error) string {
 		reason = "exists"
 	case errors.Is(err, service.ErrAdminPolicy):
 		reason = "admin_policy"
-	case errors.Is(err, domain.ErrUnavailable):
+	case errors.Is(err, errs.ErrUnavailable):
 		reason = "unavailable"
-	case errors.Is(err, domain.ErrNotFound):
+	case errors.Is(err, errs.ErrNotFound):
 		reason = "not_found"
 	}
 
@@ -341,8 +341,8 @@ func redirectAddMailbox(w http.ResponseWriter, r *http.Request, reason string) {
 }
 
 func mailboxProblem(ctx context.Context, err error) error {
-	if errors.Is(err, domain.ErrThrottled) {
-		return throttled(err, "Too many sign-in attempts.")
+	if errors.Is(err, errs.ErrThrottled) {
+		return httpkit.Throttled(err, "Too many sign-in attempts.")
 	}
 
 	return problem(ctx, err)

@@ -2,11 +2,12 @@ import { CreditCardIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Input } from "@forthepeople/ui/components/ui/input";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { CardArtResults } from "@/app/connections/_components/card-art-results";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cardSearchName } from "@/lib/card-art";
-import { errorMessage } from "@/lib/errors";
 import { useSelectCardArt } from "@/lib/queries/card-art";
 import type { Account } from "@/lib/types/api";
 

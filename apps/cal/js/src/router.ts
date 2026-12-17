@@ -1,32 +1,30 @@
-import { createMemoryRouter, createPath, redirect } from "react-router";
-import type { Location } from "react-router";
+import { createMemoryRouter, redirect } from "react-router";
 
+import { createQueryClient } from "@forthepeople/platform/lib/query-client";
+import {
+  accountRoute,
+  adminRoute,
+  appearanceRoute,
+  appsRoute,
+  consentRoute,
+  initialEntry,
+  loginRoute,
+  serverPathRoute,
+  syncAddressBar,
+  termsRoute,
+} from "@forthepeople/platform/lib/router";
+
+import { appConfig } from "@/app-config";
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
-import { LoginPage } from "@/app/login.Page";
 import { WeekPage } from "@/app/week.Page";
 import { RouteError } from "@/components/route-error";
-import { clearAllEventCaches } from "@/lib/event-cache";
-import { isServerPath, reachServer } from "@/lib/pwa/server-path";
-import { createQueryClient } from "@/lib/query-client";
 
-export const queryClient = createQueryClient(() => {
-  if (router.state.location.pathname === "/consent") {
-    return;
-  }
-
-  queryClient.clear();
-  void clearAllEventCaches();
-
-  void router.navigate("/login", { replace: true });
+export const queryClient = createQueryClient({
+  router: () => router,
+  config: appConfig,
+  gcTime: 86_400_000,
 });
-
-const { pathname, search, hash } = globalThis.location;
-
-const movedPaths: Partial<Record<string, string>> = {
-  "/apps": "/settings/apps",
-  "/admin": "/settings/admin",
-};
 
 export const router = createMemoryRouter(
   [
@@ -34,15 +32,8 @@ export const router = createMemoryRouter(
       Component: RootLayout,
       ErrorBoundary: RouteError,
       children: [
-        { path: "/login", Component: LoginPage },
-        {
-          path: "/consent",
-          lazy: async () => {
-            const { ConsentPage } = await import("@/app/consent/consent.Page");
-
-            return { Component: ConsentPage };
-          },
-        },
+        loginRoute,
+        consentRoute,
         {
           Component: AuthenticatedLayout,
           ErrorBoundary: RouteError,
@@ -151,15 +142,7 @@ export const router = createMemoryRouter(
                     return { Component: NotificationsPage };
                   },
                 },
-                {
-                  path: "appearance",
-                  lazy: async () => {
-                    const { AppearancePage } =
-                      await import("@/app/settings/appearance/appearance.Page");
-
-                    return { Component: AppearancePage };
-                  },
-                },
+                appearanceRoute,
                 {
                   path: "storage",
                   lazy: async () => {
@@ -168,79 +151,23 @@ export const router = createMemoryRouter(
                     return { Component: StoragePage };
                   },
                 },
-                {
-                  path: "account",
-                  lazy: async () => {
-                    const { AccountPage } = await import("@/app/settings/account/account.Page");
-
-                    return { Component: AccountPage };
-                  },
-                },
-                {
-                  path: "apps",
-                  lazy: async () => {
-                    const { AppsPage } = await import("@/app/settings/apps/apps.Page");
-
-                    return { Component: AppsPage };
-                  },
-                },
-                {
-                  path: "admin",
-                  lazy: async () => {
-                    const { AdminPage } = await import("@/app/settings/admin/admin.Page");
-
-                    return { Component: AdminPage };
-                  },
-                },
+                accountRoute,
+                appsRoute,
+                adminRoute,
                 {
                   path: "accounts",
                   loader: () => redirect("/settings"),
                 },
               ],
             },
-            {
-              path: "/terms",
-              lazy: async () => {
-                const { TermsPage } = await import("@/app/terms/terms.Page");
-
-                return { Component: TermsPage };
-              },
-            },
+            termsRoute,
           ],
         },
-        {
-          path: "*",
-          loader: async ({ request }) => {
-            const url = new URL(request.url);
-
-            if (!isServerPath(url.pathname)) {
-              return redirect("/");
-            }
-
-            await reachServer(url);
-
-            return null;
-          },
-          Component: () => null,
-        },
+        serverPathRoute(appConfig),
       ],
     },
   ],
-  { initialEntries: [`${movedPaths[pathname] ?? pathname}${search}${hash}`] },
+  { initialEntries: [initialEntry()] },
 );
 
-const addressablePaths = new Set(["/consent"]);
-
-function syncAddressBar(location: Location) {
-  const url = addressablePaths.has(location.pathname) ? createPath(location) : "/";
-
-  if (url !== createPath(globalThis.location)) {
-    globalThis.history.replaceState(null, "", url);
-  }
-}
-
-syncAddressBar(router.state.location);
-
-router.subscribe(({ location }) => {
-  syncAddressBar(location);
-});
+syncAddressBar(router, []);

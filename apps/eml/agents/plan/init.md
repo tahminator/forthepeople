@@ -2,7 +2,14 @@
 
 eml is a self-hosted, installable mobile-first PWA email client for a small allow-list of users. You sign in to eml with Google, then add any number of mailboxes: Gmail and Google Workspace accounts through Google, and custom-domain mailboxes through IMAP and SMTP. You read and send mail from one mailbox at a time or from **All inboxes**, with drafts, Cc and Bcc.
 
-eml was started from a copy of [fin](https://github.com/tahminator/fin) at `6ba039a` ("Let people make their own budget categories (#105)"). This file records what came over from fin, what was changed on the way, and what is new. The feature plans that follow it are new and written for eml; where they reuse a fin mechanism they say so and link the fin file by name.
+eml was started from a copy of [fin](../../../fin) at `6ba039a` ("Let people make their own budget categories (#105)"). This file records what came over from fin, what was changed on the way, and what is new. The feature plans that follow it are new and written for eml; where they reuse a fin mechanism they say so and link the fin file by name.
+
+> **Monorepo.** eml now lives in `apps/eml` of the forthepeople monorepo with cal and fin, and much of what this file says was copied from fin is now shared code instead of a copy. Read the repository structure below with these moves:
+>
+> - Go module `github.com/tahminator/forthepeople`. Sign-in, sessions, users and admin, the OAuth server and MCP plumbing (`mcpkit`), push, rate limits, encryption, secrets, identity, paging, SPA serving and metrics plumbing live in the root `internal/`; `cmd/seed`, `tools/` (nocomments, secretguard, bccguard) and `.golangci.yml` live at the repository root. Layout and the shared/app split: [AGENTS.md](../../../../AGENTS.md).
+> - The app frame, shared components and skeletons, and the theme (`packages/ui/src/theme.css`, imported by eml's `index.css`) come from `packages/ui`; the API client, settings, notifications, account, admin, MCP apps, consent, terms and install pages, the offline query cache and the service worker factory from `packages/platform`; the `ftp` oxlint plugin, tsconfig, oxfmt and Vite config from `packages/config`. Conventions: [STYLEGUIDE.md](../../../../STYLEGUIDE.md).
+> - Commands run from the repository root: `just eml <recipe>`, `just lint eml`, `just test eml`. CI/CD is the shared pipeline in the root `.github/` ([ci-cd.md](ci-cd.md)); `/try` and `/revert` take `app=eml`. The local compose project is named `eml`, so a database volume from before the monorepo is not reused.
+> - `index.html` is sent with `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, as cal already did. Pull-to-refresh uses cal's pull curve and the shared pull indicator card under the toolbar, works anywhere in the shell, and is off when there are no mailboxes; `DetailPanel` uses cal's scroll lock.
 
 ## 1. Kept from fin
 
@@ -49,7 +56,7 @@ Before CD can run, the prerequisites in [ci-cd.md](ci-cd.md) §12.8 must exist f
 | Rate limits                             | `rate_limits` table, `RateLimiter`, `ThrottledError`. Scopes kept: `sync`, `push_test`. The OAuth and MCP scopes left with MCP                                                                      |
 | `internal/metrics`                      | `Recorder`, HTTP, route, DB query, login and push metrics, the DB snapshot collector (users, sessions, push devices). Every series is prefixed `eml_`. Provider, sync, OAuth, MCP and budget series were removed |
 | `internal/server`                       | API setup, routes, request observation, ops endpoints (`/healthz`, `/readyz`, `/metrics`), SPA serving                                                                                             |
-| `cmd/seed`                              | `just seed` and `just seed-admin`                                                                                                                                                                   |
+| `cmd/seed`                              | `just eml seed` and `just eml seed-admin`                                                                                                                                                                   |
 
 Every package that stayed keeps its tests; the tests that covered removed behavior were removed with it.
 

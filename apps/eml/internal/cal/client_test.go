@@ -14,7 +14,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/cal"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 type recorded struct {

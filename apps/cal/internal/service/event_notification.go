@@ -10,6 +10,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 const (
@@ -24,7 +26,7 @@ const (
 
 type PushDispatcher interface {
 	Enabled() bool
-	SendToUser(ctx context.Context, userID uuid.UUID, message domain.PushMessage) error
+	SendToUser(ctx context.Context, userID uuid.UUID, message pushsub.Message) error
 }
 
 type NotificationService struct {
@@ -63,7 +65,7 @@ func (s *NotificationService) SetReminderMinutes(ctx context.Context, userID uui
 		switch *minutes {
 		case 0, 5, 10, 15, 30, 60:
 		default:
-			return fmt.Errorf("%w: reminderMinutes must be 0, 5, 10, 15, 30, 60 or -1 for off", domain.ErrInvalid)
+			return fmt.Errorf("%w: reminderMinutes must be 0, 5, 10, 15, 30, 60 or -1 for off", errs.ErrInvalid)
 		}
 	}
 
@@ -191,9 +193,9 @@ func invitationSeriesKey(event domain.Event) string {
 	return event.ID.String()
 }
 
-func composeInvitationMessages(accountID uuid.UUID, claim domain.InvitationClaim, events []domain.Event) []domain.PushMessage {
+func composeInvitationMessages(accountID uuid.UUID, claim domain.InvitationClaim, events []domain.Event) []pushsub.Message {
 	if len(events) > notifySummaryAbove {
-		return []domain.PushMessage{{
+		return []pushsub.Message{{
 			Title: notifyAppTitle,
 			Body:  fmt.Sprintf("%d new invitations in %s", len(events), claim.AccountEmail),
 			Tag:   "account-" + accountID.String(),
@@ -201,10 +203,10 @@ func composeInvitationMessages(accountID uuid.UUID, claim domain.InvitationClaim
 		}}
 	}
 
-	messages := make([]domain.PushMessage, 0, len(events))
+	messages := make([]pushsub.Message, 0, len(events))
 
 	for _, event := range events {
-		message := domain.PushMessage{
+		message := pushsub.Message{
 			Title: notifyHiddenInvite,
 			Body:  claim.AccountEmail,
 			Tag:   "invite-" + invitationSeriesKey(event),
@@ -222,9 +224,9 @@ func composeInvitationMessages(accountID uuid.UUID, claim domain.InvitationClaim
 	return messages
 }
 
-func composeReminderMessage(claim domain.ReminderClaim) domain.PushMessage {
+func composeReminderMessage(claim domain.ReminderClaim) pushsub.Message {
 	event := claim.Event
-	message := domain.PushMessage{
+	message := pushsub.Message{
 		Title: notifyHiddenRemind,
 		Body:  claim.AccountEmail,
 		Tag:   "reminder-" + event.ID.String(),

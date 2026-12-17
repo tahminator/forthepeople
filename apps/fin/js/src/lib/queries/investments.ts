@@ -1,7 +1,8 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
-import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
+import { $api } from "@forthepeople/platform/lib/api/client";
+import { flattenPages, nextPage, pageSize } from "@forthepeople/platform/lib/queries/pagination";
+
 import type { PortfolioRange } from "@/lib/types/api";
 
 export interface InvestmentScope {

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
 
 const cardArtSearchCacheTime = 7 * 24 * 60 * 60 * 1000;
 

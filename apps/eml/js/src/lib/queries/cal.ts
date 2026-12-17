@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { $api, fetchClient } from "@/lib/api/client";
+import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
+
 import type { CalEmbed } from "@/lib/types/api";
 
 const calStatusKey = $api.queryOptions("get", "/api/cal").queryKey;

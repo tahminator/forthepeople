@@ -12,6 +12,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type messageFixture struct {
@@ -24,7 +26,7 @@ type messageFixture struct {
 	recorder  *syncRecorder
 	senders   *memSenders
 	service   *MessageService
-	user      domain.User
+	user      users.User
 	mailbox   domain.Mailbox
 }
 
@@ -115,7 +117,7 @@ func TestDecodeCursorRejectsGarbage(t *testing.T) {
 
 	for _, encoded := range tests {
 		t.Run(encoded, func(t *testing.T) {
-			if _, err := decodeCursor(encoded); !errors.Is(err, domain.ErrInvalid) {
+			if _, err := decodeCursor(encoded); !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("got %v, want invalid", err)
 			}
 		})
@@ -213,9 +215,9 @@ func TestListThreadsRejectsBadInput(t *testing.T) {
 		request ThreadListRequest
 		want    error
 	}{
-		{name: "cursor", request: ThreadListRequest{Cursor: "garbage!"}, want: domain.ErrInvalid},
-		{name: "folder", request: ThreadListRequest{Role: "outbox"}, want: domain.ErrInvalid},
-		{name: "foreign mailbox", request: ThreadListRequest{MailboxID: &other}, want: domain.ErrNotFound},
+		{name: "cursor", request: ThreadListRequest{Cursor: "garbage!"}, want: errs.ErrInvalid},
+		{name: "folder", request: ThreadListRequest{Role: "outbox"}, want: errs.ErrInvalid},
+		{name: "foreign mailbox", request: ThreadListRequest{MailboxID: &other}, want: errs.ErrNotFound},
 	}
 
 	for _, tt := range tests {
@@ -399,7 +401,7 @@ func TestUpdateThreadDoesNotMoveWhenTheProviderFails(t *testing.T) {
 	target := domain.FolderRoleTrash
 
 	err := f.service.UpdateThread(context.Background(), f.user, f.threadID, domain.ThreadChange{MoveTo: &target})
-	if !errors.Is(err, domain.ErrUnavailable) {
+	if !errors.Is(err, errs.ErrUnavailable) {
 		t.Fatalf("got %v, want unavailable", err)
 	}
 
@@ -418,7 +420,7 @@ func TestUpdateThreadReauthMarksTheMailbox(t *testing.T) {
 	read := true
 
 	err := f.service.UpdateThread(context.Background(), f.user, f.threadID, domain.ThreadChange{Read: &read})
-	if !errors.Is(err, domain.ErrReauthRequired) {
+	if !errors.Is(err, errs.ErrReauthRequired) {
 		t.Fatalf("got %v, want reauth required", err)
 	}
 
@@ -438,9 +440,9 @@ func TestUpdateThreadValidation(t *testing.T) {
 		change domain.ThreadChange
 		want   error
 	}{
-		{name: "empty", change: domain.ThreadChange{}, want: domain.ErrInvalid},
-		{name: "sent is not a destination", change: domain.ThreadChange{MoveTo: &sent}, want: domain.ErrInvalid},
-		{name: "mailbox without the folder", change: domain.ThreadChange{MoveTo: &missing}, want: domain.ErrUnsupported},
+		{name: "empty", change: domain.ThreadChange{}, want: errs.ErrInvalid},
+		{name: "sent is not a destination", change: domain.ThreadChange{MoveTo: &sent}, want: errs.ErrInvalid},
+		{name: "mailbox without the folder", change: domain.ThreadChange{MoveTo: &missing}, want: errs.ErrUnsupported},
 		{name: "flag only is fine", change: domain.ThreadChange{Starred: &starred}},
 	}
 
@@ -461,7 +463,7 @@ func TestUpdateThreadUnknownThread(t *testing.T) {
 
 	read := true
 
-	if err := f.service.UpdateThread(context.Background(), f.user, f.threadID, domain.ThreadChange{Read: &read}); !errors.Is(err, domain.ErrNotFound) {
+	if err := f.service.UpdateThread(context.Background(), f.user, f.threadID, domain.ThreadChange{Read: &read}); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("got %v, want not found", err)
 	}
 }
@@ -607,9 +609,9 @@ func TestBodyProviderErrors(t *testing.T) {
 		err  error
 		want error
 	}{
-		{name: "gone", err: mail.ErrNotFound, want: domain.ErrNotFound},
-		{name: "reauth", err: mail.ErrReauthRequired, want: domain.ErrReauthRequired},
-		{name: "unavailable", err: mail.ErrUnavailable, want: domain.ErrUnavailable},
+		{name: "gone", err: mail.ErrNotFound, want: errs.ErrNotFound},
+		{name: "reauth", err: mail.ErrReauthRequired, want: errs.ErrReauthRequired},
+		{name: "unavailable", err: mail.ErrUnavailable, want: errs.ErrUnavailable},
 	}
 
 	for _, tt := range tests {
@@ -637,7 +639,7 @@ func TestAllowImages(t *testing.T) {
 	}
 
 	for _, bad := range []string{"", "not an email", "a@"} {
-		if err := f.service.AllowImages(context.Background(), f.user, bad); !errors.Is(err, domain.ErrInvalid) {
+		if err := f.service.AllowImages(context.Background(), f.user, bad); !errors.Is(err, errs.ErrInvalid) {
 			t.Errorf("%q: got %v, want invalid", bad, err)
 		}
 	}
@@ -661,7 +663,7 @@ func TestAttachmentDownloadsFromTheProvider(t *testing.T) {
 		t.Errorf("content: %+v", content)
 	}
 
-	if _, err := f.service.Attachment(context.Background(), f.user, f.messageID, uuid.New()); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := f.service.Attachment(context.Background(), f.user, f.messageID, uuid.New()); !errors.Is(err, errs.ErrNotFound) {
 		t.Errorf("unknown attachment: %v", err)
 	}
 }
@@ -675,7 +677,7 @@ func TestImageProxyRefusesNonPublicAddresses(t *testing.T) {
 	f := newBodyFixture(t, "")
 
 	_, err := f.service.ProxyImage(context.Background(), f.user, f.messageID, server.URL+"/a.png")
-	if !errors.Is(err, domain.ErrUnavailable) {
+	if !errors.Is(err, errs.ErrUnavailable) {
 		t.Fatalf("got %v, want unavailable for a loopback address", err)
 	}
 }
@@ -685,7 +687,7 @@ func TestImageProxyURLValidation(t *testing.T) {
 
 	for _, raw := range []string{"", "ftp://example.com/a.png", "file:///etc/passwd", "javascript:alert(1)", "http://user:pass@example.com/a.png", "//example.com/a.png", "http://", "%zz"} {
 		t.Run(raw, func(t *testing.T) {
-			if _, err := f.service.ProxyImage(context.Background(), f.user, f.messageID, raw); !errors.Is(err, domain.ErrInvalid) {
+			if _, err := f.service.ProxyImage(context.Background(), f.user, f.messageID, raw); !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("got %v, want invalid", err)
 			}
 		})
@@ -716,7 +718,7 @@ func TestImageProxyFetch(t *testing.T) {
 				w.Header().Set("Content-Type", "image/png")
 				_, _ = w.Write([]byte("<html><script>alert(1)</script></html>"))
 			},
-			wantErr: domain.ErrInvalid,
+			wantErr: errs.ErrInvalid,
 		},
 		{
 			name: "svg is not proxied",
@@ -724,7 +726,7 @@ func TestImageProxyFetch(t *testing.T) {
 				w.Header().Set("Content-Type", "image/svg+xml")
 				_, _ = w.Write([]byte(`<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>`))
 			},
-			wantErr: domain.ErrInvalid,
+			wantErr: errs.ErrInvalid,
 		},
 		{
 			name: "too large",
@@ -732,14 +734,14 @@ func TestImageProxyFetch(t *testing.T) {
 				_, _ = w.Write(png)
 				_, _ = w.Write(make([]byte, imageProxyMaxBytes))
 			},
-			wantErr: domain.ErrInvalid,
+			wantErr: errs.ErrInvalid,
 		},
 		{
 			name: "not found",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				http.NotFound(w, nil)
 			},
-			wantErr: domain.ErrNotFound,
+			wantErr: errs.ErrNotFound,
 		},
 		{
 			name: "no referer and no cookies",
@@ -759,7 +761,7 @@ func TestImageProxyFetch(t *testing.T) {
 			handler: func(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, "ftp://example.com/a.png", http.StatusFound)
 			},
-			wantErr: domain.ErrUnavailable,
+			wantErr: errs.ErrUnavailable,
 		},
 	}
 

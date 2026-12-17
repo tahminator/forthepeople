@@ -1,9 +1,10 @@
 import { LngLatBounds } from "maplibre-gl";
 import type { Ref } from "react";
 
+import { useIsDark } from "@forthepeople/ui/lib/hooks/use-is-dark";
+
 import { Map, MapControls } from "@/components/ui/map";
 import type { MapRef } from "@/components/ui/map";
-import { useIsDark } from "@/lib/hooks/use-is-dark";
 import { placeFitPadding, usePlaceLayers } from "@/lib/hooks/use-place-layers";
 import { mapStyle } from "@/lib/map-style/style";
 import type { Place } from "@/lib/places";

@@ -1,7 +1,6 @@
 package handler_test
 
 import (
-	"context"
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
@@ -10,9 +9,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
-	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
-	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
-	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const sessionToken = "token"
@@ -21,14 +19,14 @@ type registrar interface {
 	Register(api huma.API)
 }
 
-func newAPI(t *testing.T, user domain.User, handlers ...registrar) humatest.TestAPI {
+func newAPI(t *testing.T, user users.User, handlers ...registrar) humatest.TestAPI {
 	t.Helper()
 
 	_, api := humatest.New(t)
 
 	grp := huma.NewGroup(api, "/api")
 	grp.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
-		next(handler.WithSession(ctx, user, sessionToken))
+		next(session.WithSession(ctx, user, sessionToken))
 	})
 
 	for _, h := range handlers {
@@ -38,8 +36,8 @@ func newAPI(t *testing.T, user domain.User, handlers ...registrar) humatest.Test
 	return api
 }
 
-func newUser() domain.User {
-	return domain.User{ID: uuid.New(), Email: "ada@example.com"}
+func newUser() users.User {
+	return users.User{ID: uuid.New(), Email: "ada@example.com"}
 }
 
 func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
@@ -52,27 +50,4 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 	}
 
 	return out
-}
-
-type fakeSessions struct {
-	repository.SessionRepository
-	delete func(ctx context.Context, tokenHash []byte) error
-}
-
-func (f *fakeSessions) Delete(ctx context.Context, tokenHash []byte) error {
-	return f.delete(ctx, tokenHash)
-}
-
-type fakePinger struct {
-	err error
-}
-
-func (f fakePinger) Ping(context.Context) error {
-	return f.err
-}
-
-type noRevoker struct{}
-
-func (noRevoker) RevokeAll(context.Context, uuid.UUID) error {
-	return nil
 }

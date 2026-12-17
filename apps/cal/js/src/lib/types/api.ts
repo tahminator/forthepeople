@@ -2,14 +2,6 @@ import type { components, paths } from "@/lib/api/schema.gen";
 
 type Schemas = components["schemas"];
 
-export type User = Schemas["User"];
-
-export type AllowedUser = Schemas["AllowedUser"];
-
-export type AllowedUserBody = Schemas["AllowedUserBody"];
-
-export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];
-
 type SettingsPath = paths["/api/notifications/settings"];
 
 export type NotificationSettings =
@@ -18,12 +10,6 @@ export type NotificationSettings =
 export type PatchNotificationSettingsBody = Schemas["PatchNotificationSettingsBody"];
 
 export type Contact = Schemas["Contact"];
-
-export type ConsentRequest = Schemas["ConsentRequest"];
-
-export type OAuthGrant = Schemas["OAuthGrant"];
-
-export type OAuthScope = ConsentRequest["scopes"][number];
 
 export type Account = Schemas["Account"];
 

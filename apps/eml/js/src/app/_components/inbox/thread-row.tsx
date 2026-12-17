@@ -1,13 +1,14 @@
 import { ArchiveIcon, Trash2Icon } from "lucide-react";
 
+import { ListRow } from "@forthepeople/ui/components/list-section";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { ThreadRowLink } from "@/app/_components/inbox/thread-row-link";
 import { EmailContextMenu } from "@/components/email-context-menu";
-import { ListRow } from "@/components/list-section";
 import { useSwipeRow } from "@/lib/hooks/use-swipe-row";
 import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
 import { mailboxColorClass } from "@/lib/mailbox-colors";
 import type { Mailbox, ThreadFolder, ThreadSummary } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface ThreadRowProps {
   thread: ThreadSummary;

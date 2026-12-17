@@ -1,31 +1,51 @@
-import { BotIcon, KeyRoundIcon } from "lucide-react";
-import { Outlet } from "react-router";
+import { KeyRoundIcon } from "lucide-react";
 
-import { ThemePicker } from "@/app/_components/theme-provider";
-import { AccountSections } from "@/app/settings/_components/account-sections";
-import { SettingsFooter } from "@/app/settings/_components/settings-footer";
-import { SettingsLinkRow } from "@/app/settings/_components/settings-link-row";
-import { DetailPanel } from "@/components/detail-panel";
-import { ListRow, ListSection } from "@/components/list-section";
-import { useBackLabel } from "@/lib/hooks/use-back-label";
+import { useSettingsItems } from "@forthepeople/platform/components/settings/settings-items";
+import { SettingsLayout } from "@forthepeople/platform/components/settings/settings-layout";
+import { SettingsLinkRow } from "@forthepeople/platform/components/settings/settings-link-row";
+
+const providerKeyTerms = [
+  "provider",
+  "keys",
+  "plaid",
+  "alpaca",
+  "api",
+  "integrations",
+  "bank",
+  "brokerage",
+  "prices",
+];
 
 export function SettingsPage() {
-  const backLabel = useBackLabel("Home");
+  const settings = useSettingsItems();
 
   return (
-    <DetailPanel title="Settings" backLabel={backLabel} backTo="/">
-      <ListSection header="Appearance">
-        <ListRow className="py-2">
-          <ThemePicker />
-        </ListRow>
-      </ListSection>
-      <ListSection header="Integrations">
-        <SettingsLinkRow to="/settings/keys" icon={<KeyRoundIcon />} title="Provider keys" />
-        <SettingsLinkRow to="/settings/apps" icon={<BotIcon />} title="MCP" />
-      </ListSection>
-      <AccountSections />
-      <SettingsFooter />
-      <Outlet />
-    </DetailPanel>
+    <SettingsLayout
+      homeLabel="Home"
+      suggestion="Try provider keys, notifications, theme, or account."
+      groups={[
+        {
+          key: "integrations",
+          header: "Integrations",
+          items: [
+            {
+              key: "provider-keys",
+              terms: providerKeyTerms,
+              row: (
+                <SettingsLinkRow
+                  to="/settings/keys"
+                  icon={<KeyRoundIcon />}
+                  title="Provider keys"
+                  subtitle="Plaid and Alpaca"
+                />
+              ),
+            },
+          ],
+        },
+        settings.preferences([settings.notifications, settings.appearance]),
+        settings.workspace([settings.mcp, settings.admin]),
+        settings.account,
+      ]}
+    />
   );
 }

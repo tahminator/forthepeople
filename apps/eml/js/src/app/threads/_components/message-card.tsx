@@ -1,10 +1,11 @@
+import { Card } from "@forthepeople/ui/components/ui/card";
+import { formatDateTime } from "@forthepeople/ui/lib/format";
+
 import { AttachmentRows } from "@/app/threads/_components/attachment-rows";
 import { MessageBody } from "@/app/threads/_components/message-body";
 import { ReplyActions } from "@/app/threads/_components/reply-actions";
 import { useMessageCard } from "@/app/threads/_hooks/use-message-card";
 import { EmailContextMenu } from "@/components/email-context-menu";
-import { Card } from "@/components/ui/card";
-import { formatDateTime } from "@/lib/format";
 import { addressLabel, formatAddresses } from "@/lib/recipients";
 import type { Thread, ThreadMessage } from "@/lib/types/api";
 

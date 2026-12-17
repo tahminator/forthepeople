@@ -10,6 +10,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 var errBudgetCheck = errors.New("budget check failed")
@@ -131,7 +132,7 @@ func TestBudgetsAreNotCheckedAfterFailedSync(t *testing.T) {
 			name: "reauth required",
 			setup: func(f *connectionFixture) {
 				f.provider.accounts = func(context.Context, domain.Credential, string) ([]provider.Account, error) {
-					return nil, domain.ErrReauthRequired
+					return nil, errs.ErrReauthRequired
 				}
 			},
 		},

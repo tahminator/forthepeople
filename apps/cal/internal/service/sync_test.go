@@ -10,13 +10,14 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 func TestSyncServiceFullAnd410ResyncAndReauth(t *testing.T) {
 	userID := uuid.New()
 	accountID := uuid.New()
 	calID := uuid.New()
-	user := domain.User{ID: userID}
+	user := users.User{ID: userID}
 	cipher := fakeSealer{}.EncryptBound("rt", refreshTokenContext(userID, accountID))
 	account := domain.Account{
 		ID:                     accountID,

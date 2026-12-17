@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -82,7 +83,7 @@ func (c *OpenCard) Card(ctx context.Context, id string) (domain.CatalogCard, err
 
 	card, ok := c.toCatalogCard(record)
 	if !ok {
-		return domain.CatalogCard{}, fmt.Errorf("%w: card %q has no artwork", domain.ErrNotFound, id)
+		return domain.CatalogCard{}, fmt.Errorf("%w: card %q has no artwork", errs.ErrNotFound, id)
 	}
 
 	return card, nil
@@ -104,20 +105,20 @@ func (c *OpenCard) get(ctx context.Context, path string, target any) error {
 
 	response, err := c.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("%w: card catalog request: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: card catalog request: %w", errs.ErrUnavailable, err)
 	}
 
 	defer func() { _ = response.Body.Close() }()
 
 	switch {
 	case response.StatusCode == http.StatusNotFound:
-		return fmt.Errorf("%w: card catalog has no %s", domain.ErrNotFound, endpoint.Path)
+		return fmt.Errorf("%w: card catalog has no %s", errs.ErrNotFound, endpoint.Path)
 	case response.StatusCode != http.StatusOK:
-		return fmt.Errorf("%w: card catalog returned status %d", domain.ErrUnavailable, response.StatusCode)
+		return fmt.Errorf("%w: card catalog returned status %d", errs.ErrUnavailable, response.StatusCode)
 	}
 
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseBytes)).Decode(target); err != nil {
-		return fmt.Errorf("%w: decode card catalog response: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: decode card catalog response: %w", errs.ErrUnavailable, err)
 	}
 
 	return nil

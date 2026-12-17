@@ -1,5 +1,8 @@
 import { useRef } from "react";
 
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { DayColumn, busyForDay, eventKey } from "@/app/_components/calendar/time-grid-day";
 import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
 import { EventChip } from "@/components/event-chip";
@@ -18,10 +21,8 @@ import {
   rangeMinutes,
 } from "@/lib/calendar-time";
 import type { DateRange } from "@/lib/calendar-time";
-import { useNow } from "@/lib/hooks/use-now";
 import { useScrollIntoViewOnce } from "@/lib/hooks/use-scroll-into-view-once";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 const defaultScrollHour = 8;
 

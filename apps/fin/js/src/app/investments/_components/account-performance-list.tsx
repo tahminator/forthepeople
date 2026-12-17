@@ -1,11 +1,10 @@
-import { Link } from "react-router";
+import { ListLinkRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import { accountLink } from "@/app/investments/_components/investments-search";
 import { toneClasses } from "@/components/change-label";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 import { changeTone, formatMoney, formatPercent, formatSignedMoney } from "@/lib/format";
 import type { AccountPerformance, PortfolioRange } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface AccountPerformanceListProps {
   accounts: AccountPerformance[];
@@ -21,29 +20,24 @@ export function AccountPerformanceList({ accounts, currency, range }: AccountPer
   return (
     <ListSection header="Accounts">
       {accounts.map((account) => (
-        <ListRow key={account.accountId} className="p-0">
-          <Link
-            to={accountLink(range, account.accountId)}
-            state={{ title: account.name }}
-            preventScrollReset
-            className="flex min-h-15 min-w-0 flex-1 items-center gap-3 px-4 py-2 outline-none focus-visible:bg-accent active:bg-fill"
-          >
-            <ListRowLabel
-              title={account.name}
-              subtitle={
-                <span className={cn("tabular-nums", toneClasses[changeTone(account.change)])}>
-                  {formatSignedMoney(account.change, currency)}
-                  {account.changePercent === null
-                    ? null
-                    : ` (${formatPercent(account.changePercent)})`}
-                </span>
-              }
-            />
+        <ListLinkRow
+          key={account.accountId}
+          to={accountLink(range, account.accountId)}
+          state={{ title: account.name }}
+          preventScrollReset
+          title={account.name}
+          subtitle={
+            <span className={cn("tabular-nums", toneClasses[changeTone(account.change)])}>
+              {formatSignedMoney(account.change, currency)}
+              {account.changePercent === null ? null : ` (${formatPercent(account.changePercent)})`}
+            </span>
+          }
+          trailing={
             <p className="shrink-0 type-body tabular-nums">
               {formatMoney(account.value, currency)}
             </p>
-          </Link>
-        </ListRow>
+          }
+        />
       ))}
     </ListSection>
   );

@@ -1,9 +1,16 @@
+import { usePushStatus } from "@forthepeople/platform/lib/hooks/use-push-status";
+import type { PushStatus } from "@forthepeople/platform/lib/hooks/use-push-status";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@forthepeople/ui/components/ui/card";
+
 import { AlertsSwitch } from "@/app/budgets/_components/alerts-switch";
 import { AlertsDenied, AlertsUnsupported } from "@/app/budgets/_components/alerts-unavailable";
 import { SendTestButton } from "@/app/budgets/_components/send-test-button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { usePushStatus } from "@/lib/hooks/use-push-status";
-import type { PushStatus } from "@/lib/hooks/use-push-status";
 
 function AlertsContent({ status }: { status: Exclude<PushStatus, "disabled"> }) {
   if (status === "unsupported") {

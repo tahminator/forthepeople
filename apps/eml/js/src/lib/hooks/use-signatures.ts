@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
-import { useMe } from "@/lib/queries/me";
+import { useMe } from "@forthepeople/platform/lib/queries/me";
 
 const signatureMapSchema = z.record(z.string(), z.string());
 

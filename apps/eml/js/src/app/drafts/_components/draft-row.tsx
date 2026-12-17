@@ -1,6 +1,5 @@
-import { Link } from "react-router";
+import { ListLinkRow } from "@forthepeople/ui/components/list-section";
 
-import { ListRow } from "@/components/list-section";
 import { MailboxDot } from "@/components/mailbox-dot";
 import { formatListTime } from "@/lib/list-time";
 import { formatRecipientList } from "@/lib/recipients";
@@ -17,12 +16,8 @@ export function DraftRow({ draft, now, dotColor }: DraftRowProps) {
     draft.to.length === 0 ? "No recipients" : `To: ${formatRecipientList(draft.to)}`;
 
   return (
-    <ListRow className="p-0 not-first:before:left-4">
-      <Link
-        to={`/compose/${draft.id}`}
-        state={{ backLabel: "Drafts" }}
-        className="flex min-h-13 w-full min-w-0 flex-col gap-0.5 px-4 py-3 outline-none focus-visible:bg-fill active:bg-fill"
-      >
+    <ListLinkRow to={`/compose/${draft.id}`} state={{ backLabel: "Drafts" }}>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1">
         <div className="flex items-center gap-2">
           {dotColor === null ? null : <MailboxDot color={dotColor} />}
           <span className="min-w-0 flex-1 truncate type-body font-semibold">{recipients}</span>
@@ -39,7 +34,7 @@ export function DraftRow({ draft, now, dotColor }: DraftRowProps) {
         {draft.snippet.length > 0 ? (
           <div className="line-clamp-2 type-subheadline text-muted-foreground">{draft.snippet}</div>
         ) : null}
-      </Link>
-    </ListRow>
+      </span>
+    </ListLinkRow>
   );
 }

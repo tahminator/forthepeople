@@ -23,6 +23,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 	"github.com/tahminator/forthepeople/apps/eml/internal/sanitize"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -35,7 +38,7 @@ const (
 	fallbackMIMEType     = "application/octet-stream"
 )
 
-var sendLimit = domain.RateLimit{Scope: domain.RateLimitScopeSend, Max: 100, Window: time.Hour}
+var sendLimit = ratelimit.Limit{Scope: domain.RateLimitScopeSend, Max: 100, Window: time.Hour}
 
 type DraftStart struct {
 	MailboxID *uuid.UUID
@@ -60,7 +63,7 @@ type SendResult struct {
 }
 
 type MailboxSyncer interface {
-	SyncMailbox(ctx context.Context, user domain.User, mailboxID uuid.UUID) error
+	SyncMailbox(ctx context.Context, user users.User, mailboxID uuid.UUID) error
 }
 
 type DraftDependencies struct {
@@ -72,7 +75,7 @@ type DraftDependencies struct {
 	Folders   repository.FolderRepository
 	Mailboxes repository.MailboxRepository
 	Syncer    MailboxSyncer
-	Limiter   *RateLimiter
+	Limiter   *ratelimit.Limiter
 	Recorder  metrics.Recorder
 	Now       func() time.Time
 }
@@ -86,7 +89,7 @@ type DraftService struct {
 	folders    repository.FolderRepository
 	mailboxes  repository.MailboxRepository
 	syncer     MailboxSyncer
-	limiter    *RateLimiter
+	limiter    *ratelimit.Limiter
 	recorder   metrics.Recorder
 	now        func() time.Time
 	background func(func())
@@ -115,7 +118,7 @@ func NewDraftService(deps DraftDependencies) *DraftService {
 	}
 }
 
-func (s *DraftService) List(ctx context.Context, user domain.User, mailboxID *uuid.UUID, cursor string) (DraftPage, error) {
+func (s *DraftService) List(ctx context.Context, user users.User, mailboxID *uuid.UUID, cursor string) (DraftPage, error) {
 	after, err := decodeDraftCursor(cursor)
 	if err != nil {
 		return DraftPage{}, err
@@ -151,7 +154,7 @@ func decodeDraftCursor(value string) (*domain.DraftCursor, error) {
 		return nil, nil
 	}
 
-	invalid := fmt.Errorf("%w: the page cursor is not valid", domain.ErrInvalid)
+	invalid := fmt.Errorf("%w: the page cursor is not valid", errs.ErrInvalid)
 
 	raw, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
@@ -176,7 +179,7 @@ func decodeDraftCursor(value string) (*domain.DraftCursor, error) {
 	return &domain.DraftCursor{UpdatedAt: time.UnixMicro(parsedMicros).UTC(), ID: parsedID}, nil
 }
 
-func (s *DraftService) Get(ctx context.Context, user domain.User, draftID uuid.UUID) (domain.DraftDetail, error) {
+func (s *DraftService) Get(ctx context.Context, user users.User, draftID uuid.UUID) (domain.DraftDetail, error) {
 	draft, err := s.drafts.Find(ctx, user.ID, draftID)
 	if err != nil {
 		return domain.DraftDetail{}, err
@@ -185,7 +188,7 @@ func (s *DraftService) Get(ctx context.Context, user domain.User, draftID uuid.U
 	return s.detail(ctx, user, draft)
 }
 
-func (s *DraftService) detail(ctx context.Context, user domain.User, draft domain.Draft) (domain.DraftDetail, error) {
+func (s *DraftService) detail(ctx context.Context, user users.User, draft domain.Draft) (domain.DraftDetail, error) {
 	attachments, err := s.drafts.Attachments(ctx, user.ID, draft.ID)
 	if err != nil {
 		return domain.DraftDetail{}, err
@@ -194,9 +197,9 @@ func (s *DraftService) detail(ctx context.Context, user domain.User, draft domai
 	return domain.DraftDetail{Draft: draft, Attachments: attachments}, nil
 }
 
-func (s *DraftService) Create(ctx context.Context, user domain.User, start DraftStart) (domain.DraftDetail, error) {
+func (s *DraftService) Create(ctx context.Context, user users.User, start DraftStart) (domain.DraftDetail, error) {
 	if !start.Mode.Valid() {
-		return domain.DraftDetail{}, fmt.Errorf("%w: unknown draft mode", domain.ErrInvalid)
+		return domain.DraftDetail{}, fmt.Errorf("%w: unknown draft mode", errs.ErrInvalid)
 	}
 
 	mailboxes, err := s.mailboxes.List(ctx, user.ID)
@@ -209,7 +212,7 @@ func (s *DraftService) Create(ctx context.Context, user domain.User, start Draft
 	}
 
 	if start.MessageID == nil {
-		return domain.DraftDetail{}, fmt.Errorf("%w: choose the message to %s", domain.ErrInvalid, strings.ReplaceAll(string(start.Mode), "_", " "))
+		return domain.DraftDetail{}, fmt.Errorf("%w: choose the message to %s", errs.ErrInvalid, strings.ReplaceAll(string(start.Mode), "_", " "))
 	}
 
 	message, err := s.messages.Find(ctx, user.ID, *start.MessageID)
@@ -257,7 +260,7 @@ func (s *DraftService) Create(ctx context.Context, user domain.User, start Draft
 	return s.detail(ctx, user, draft)
 }
 
-func (s *DraftService) createNew(ctx context.Context, user domain.User, start DraftStart, mailboxes []domain.Mailbox) (domain.DraftDetail, error) {
+func (s *DraftService) createNew(ctx context.Context, user users.User, start DraftStart, mailboxes []domain.Mailbox) (domain.DraftDetail, error) {
 	mailbox, err := chooseMailbox(mailboxes, start.MailboxID)
 	if err != nil {
 		return domain.DraftDetail{}, err
@@ -283,7 +286,7 @@ func chooseMailbox(mailboxes []domain.Mailbox, requested *uuid.UUID) (domain.Mai
 			}
 		}
 
-		return domain.Mailbox{}, domain.ErrNotFound
+		return domain.Mailbox{}, errs.ErrNotFound
 	}
 
 	var first *domain.Mailbox
@@ -303,13 +306,13 @@ func chooseMailbox(mailboxes []domain.Mailbox, requested *uuid.UUID) (domain.Mai
 	}
 
 	if first == nil {
-		return domain.Mailbox{}, fmt.Errorf("%w: connect a mailbox to write mail", domain.ErrInvalid)
+		return domain.Mailbox{}, fmt.Errorf("%w: connect a mailbox to write mail", errs.ErrInvalid)
 	}
 
 	return *first, nil
 }
 
-func (s *DraftService) attachOriginals(ctx context.Context, user domain.User, draftID, messageID uuid.UUID) error {
+func (s *DraftService) attachOriginals(ctx context.Context, user users.User, draftID, messageID uuid.UUID) error {
 	originals, err := s.messages.Attachments(ctx, user.ID, messageID)
 	if err != nil {
 		return err
@@ -335,7 +338,7 @@ func (s *DraftService) attachOriginals(ctx context.Context, user domain.User, dr
 	return nil
 }
 
-func (s *DraftService) Save(ctx context.Context, user domain.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error) {
+func (s *DraftService) Save(ctx context.Context, user users.User, draftID uuid.UUID, version int, content domain.DraftContent) (domain.DraftDetail, error) {
 	content, err := validateContent(content)
 	if err != nil {
 		return domain.DraftDetail{}, err
@@ -352,7 +355,7 @@ func (s *DraftService) Save(ctx context.Context, user domain.User, draftID uuid.
 	}
 
 	if mailbox.Status != domain.MailboxStatusActive {
-		return domain.DraftDetail{}, fmt.Errorf("%w: this mailbox needs to be reconnected before you can send from it", domain.ErrInvalid)
+		return domain.DraftDetail{}, fmt.Errorf("%w: this mailbox needs to be reconnected before you can send from it", errs.ErrInvalid)
 	}
 
 	unchanged := version == current.Version && sameContent(current, content)
@@ -401,21 +404,21 @@ func validateContent(content domain.DraftContent) (domain.DraftContent, error) {
 	}
 
 	if len(content.To)+len(content.Cc)+len(content.Bcc) > domain.MaxRecipients {
-		return domain.DraftContent{}, fmt.Errorf("%w: a message can have at most %d recipients", domain.ErrInvalid, domain.MaxRecipients)
+		return domain.DraftContent{}, fmt.Errorf("%w: a message can have at most %d recipients", errs.ErrInvalid, domain.MaxRecipients)
 	}
 
 	if strings.ContainsAny(content.Subject, "\r\n") {
-		return domain.DraftContent{}, fmt.Errorf("%w: the subject must be a single line", domain.ErrInvalid)
+		return domain.DraftContent{}, fmt.Errorf("%w: the subject must be a single line", errs.ErrInvalid)
 	}
 
 	if utf8.RuneCountInString(content.Subject) > domain.MaxDraftSubjectRunes {
-		return domain.DraftContent{}, fmt.Errorf("%w: the subject is too long", domain.ErrInvalid)
+		return domain.DraftContent{}, fmt.Errorf("%w: the subject is too long", errs.ErrInvalid)
 	}
 
 	content.BodyHTML = sanitize.Composed(content.BodyHTML)
 
 	if int64(len(content.BodyHTML)+len(content.BodyText)) > domain.MaxMessageSizeBytes {
-		return domain.DraftContent{}, fmt.Errorf("%w: the message is too large", domain.ErrInvalid)
+		return domain.DraftContent{}, fmt.Errorf("%w: the message is too large", errs.ErrInvalid)
 	}
 
 	return content, nil
@@ -427,7 +430,7 @@ func cleanAddresses(addresses []domain.Address) ([]domain.Address, error) {
 	for _, address := range addresses {
 		parsed, err := netmail.ParseAddress(strings.TrimSpace(address.Email))
 		if err != nil || parsed.Name != "" {
-			return nil, fmt.Errorf("%w: %q is not an email address", domain.ErrInvalid, address.Email)
+			return nil, fmt.Errorf("%w: %q is not an email address", errs.ErrInvalid, address.Email)
 		}
 
 		name := strings.Join(strings.Fields(address.Name), " ")
@@ -453,7 +456,7 @@ func (s *DraftService) outgoing(mailbox domain.Mailbox, draft domain.Draft) mail
 	}
 }
 
-func (s *DraftService) mirror(ctx context.Context, user domain.User, previous, saved domain.Draft, mailbox domain.Mailbox) domain.Draft {
+func (s *DraftService) mirror(ctx context.Context, user users.User, previous, saved domain.Draft, mailbox domain.Mailbox) domain.Draft {
 	providerID, err := s.pushDraft(ctx, user, previous, saved, mailbox)
 	if err != nil {
 		slog.WarnContext(ctx, "mirror draft to provider", "draft_id", saved.ID, "mailbox_id", mailbox.ID, "err", err)
@@ -477,7 +480,7 @@ func (s *DraftService) mirror(ctx context.Context, user domain.User, previous, s
 	return saved
 }
 
-func (s *DraftService) pushDraft(ctx context.Context, user domain.User, previous, saved domain.Draft, mailbox domain.Mailbox) (string, error) {
+func (s *DraftService) pushDraft(ctx context.Context, user users.User, previous, saved domain.Draft, mailbox domain.Mailbox) (string, error) {
 	open, err := s.access.For(mailbox)
 	if err != nil {
 		return "", err
@@ -503,14 +506,14 @@ func (s *DraftService) pushDraft(ctx context.Context, user domain.User, previous
 	return open.Provider.SaveDraft(ctx, open.Account, request)
 }
 
-func (s *DraftService) dropForeignDraft(ctx context.Context, user domain.User, previous domain.Draft) {
+func (s *DraftService) dropForeignDraft(ctx context.Context, user users.User, previous domain.Draft) {
 	err := s.deleteRemote(ctx, user, previous)
 	if err != nil {
 		slog.WarnContext(ctx, "delete draft from previous mailbox", "draft_id", previous.ID, "err", err)
 	}
 }
 
-func (s *DraftService) deleteRemote(ctx context.Context, user domain.User, draft domain.Draft) error {
+func (s *DraftService) deleteRemote(ctx context.Context, user users.User, draft domain.Draft) error {
 	if draft.ProviderDraftID == nil {
 		return nil
 	}
@@ -533,7 +536,7 @@ func (s *DraftService) deleteRemote(ctx context.Context, user domain.User, draft
 	return nil
 }
 
-func (s *DraftService) Delete(ctx context.Context, user domain.User, draftID uuid.UUID) error {
+func (s *DraftService) Delete(ctx context.Context, user users.User, draftID uuid.UUID) error {
 	draft, err := s.drafts.Find(ctx, user.ID, draftID)
 	if err != nil {
 		return err
@@ -546,9 +549,9 @@ func (s *DraftService) Delete(ctx context.Context, user domain.User, draftID uui
 	return s.drafts.Delete(ctx, user.ID, draftID)
 }
 
-func (s *DraftService) AddAttachment(ctx context.Context, user domain.User, draftID uuid.UUID, attachment NewAttachment) (domain.DraftAttachment, error) {
+func (s *DraftService) AddAttachment(ctx context.Context, user users.User, draftID uuid.UUID, attachment NewAttachment) (domain.DraftAttachment, error) {
 	if len(attachment.Content) == 0 {
-		return domain.DraftAttachment{}, fmt.Errorf("%w: the file is empty", domain.ErrInvalid)
+		return domain.DraftAttachment{}, fmt.Errorf("%w: the file is empty", errs.ErrInvalid)
 	}
 
 	if _, err := s.drafts.Find(ctx, user.ID, draftID); err != nil {
@@ -567,7 +570,7 @@ func (s *DraftService) AddAttachment(ctx context.Context, user domain.User, draf
 	}
 
 	if total > domain.MaxMessageSizeBytes {
-		return domain.DraftAttachment{}, fmt.Errorf("%w: attachments can add up to %d MB", domain.ErrInvalid, domain.MaxMessageSizeBytes>>20)
+		return domain.DraftAttachment{}, fmt.Errorf("%w: attachments can add up to %d MB", errs.ErrInvalid, domain.MaxMessageSizeBytes>>20)
 	}
 
 	return s.drafts.AddAttachment(ctx, user.ID, draftID, domain.NewDraftAttachment{
@@ -577,7 +580,7 @@ func (s *DraftService) AddAttachment(ctx context.Context, user domain.User, draf
 	})
 }
 
-func (s *DraftService) RemoveAttachment(ctx context.Context, user domain.User, draftID, attachmentID uuid.UUID) error {
+func (s *DraftService) RemoveAttachment(ctx context.Context, user users.User, draftID, attachmentID uuid.UUID) error {
 	return s.drafts.DeleteAttachment(ctx, user.ID, draftID, attachmentID)
 }
 
@@ -622,11 +625,11 @@ type mailboxContactBatch struct {
 	contacts []domain.Contact
 }
 
-func (s *DraftService) Contacts(ctx context.Context, user domain.User, query string) ([]domain.Contact, error) {
+func (s *DraftService) Contacts(ctx context.Context, user users.User, query string) ([]domain.Contact, error) {
 	query = strings.TrimSpace(query)
 
 	if utf8.RuneCountInString(query) > maxContactQuery {
-		return nil, fmt.Errorf("%w: the search is too long", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: the search is too long", errs.ErrInvalid)
 	}
 
 	local, err := s.contacts.Search(ctx, user.ID, query, contactLimit)
@@ -780,15 +783,15 @@ func providerError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, mail.ErrReauthRequired):
-		return fmt.Errorf("%w: %w", domain.ErrReauthRequired, err)
+		return fmt.Errorf("%w: %w", errs.ErrReauthRequired, err)
 	case errors.Is(err, mail.ErrUnavailable):
-		return fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: %w", errs.ErrUnavailable, err)
 	}
 
 	return err
 }
 
-func (s *DraftService) Send(ctx context.Context, user domain.User, draftID uuid.UUID) (SendResult, error) {
+func (s *DraftService) Send(ctx context.Context, user users.User, draftID uuid.UUID) (SendResult, error) {
 	draft, err := s.drafts.Find(ctx, user.ID, draftID)
 	if err != nil {
 		return SendResult{}, err
@@ -799,7 +802,7 @@ func (s *DraftService) Send(ctx context.Context, user domain.User, draftID uuid.
 	}
 
 	if len(draft.To)+len(draft.Cc)+len(draft.Bcc) == 0 {
-		return SendResult{}, fmt.Errorf("%w: add at least one recipient", domain.ErrInvalid)
+		return SendResult{}, fmt.Errorf("%w: add at least one recipient", errs.ErrInvalid)
 	}
 
 	mailbox, err := s.mailboxes.Find(ctx, user.ID, draft.MailboxID)
@@ -808,7 +811,7 @@ func (s *DraftService) Send(ctx context.Context, user domain.User, draftID uuid.
 	}
 
 	if mailbox.Status != domain.MailboxStatusActive {
-		return SendResult{}, fmt.Errorf("%w: this mailbox needs to be reconnected before you can send from it", domain.ErrInvalid)
+		return SendResult{}, fmt.Errorf("%w: this mailbox needs to be reconnected before you can send from it", errs.ErrInvalid)
 	}
 
 	decision, err := s.limiter.Allow(ctx, sendLimit, user.ID.String())
@@ -817,7 +820,7 @@ func (s *DraftService) Send(ctx context.Context, user domain.User, draftID uuid.
 	}
 
 	if !decision.Allowed {
-		return SendResult{}, &domain.ThrottledError{RetryAfter: decision.RetryAfter}
+		return SendResult{}, &errs.ThrottledError{RetryAfter: decision.RetryAfter}
 	}
 
 	result, err := s.deliver(ctx, user, draft, mailbox)
@@ -839,7 +842,7 @@ func (s *DraftService) Send(ctx context.Context, user domain.User, draftID uuid.
 	return result, nil
 }
 
-func (s *DraftService) deliver(ctx context.Context, user domain.User, draft domain.Draft, mailbox domain.Mailbox) (SendResult, error) {
+func (s *DraftService) deliver(ctx context.Context, user users.User, draft domain.Draft, mailbox domain.Mailbox) (SendResult, error) {
 	open, err := s.access.For(mailbox)
 	if err != nil {
 		return SendResult{}, providerError(err)
@@ -870,13 +873,13 @@ func (s *DraftService) deliver(ctx context.Context, user domain.User, draft doma
 	return SendResult{MailboxID: mailbox.ID, ThreadID: draft.ThreadID}, nil
 }
 
-func (s *DraftService) threadKey(ctx context.Context, user domain.User, draft domain.Draft) (*string, error) {
+func (s *DraftService) threadKey(ctx context.Context, user users.User, draft domain.Draft) (*string, error) {
 	if draft.ThreadID == nil {
 		return nil, nil
 	}
 
 	thread, err := s.threads.Find(ctx, user.ID, *draft.ThreadID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil, nil
 	}
 
@@ -889,7 +892,7 @@ func (s *DraftService) threadKey(ctx context.Context, user domain.User, draft do
 	return &key, nil
 }
 
-func (s *DraftService) loadAttachments(ctx context.Context, user domain.User, draft domain.Draft, open OpenMailbox) ([]mail.OutgoingAttachment, error) {
+func (s *DraftService) loadAttachments(ctx context.Context, user users.User, draft domain.Draft, open OpenMailbox) ([]mail.OutgoingAttachment, error) {
 	attachments, err := s.drafts.Attachments(ctx, user.ID, draft.ID)
 	if err != nil {
 		return nil, err
@@ -909,7 +912,7 @@ func (s *DraftService) loadAttachments(ctx context.Context, user domain.User, dr
 		total += int64(len(content))
 
 		if total > domain.MaxMessageSizeBytes {
-			return nil, fmt.Errorf("%w: attachments can add up to %d MB", domain.ErrInvalid, domain.MaxMessageSizeBytes>>20)
+			return nil, fmt.Errorf("%w: attachments can add up to %d MB", errs.ErrInvalid, domain.MaxMessageSizeBytes>>20)
 		}
 
 		loaded = append(loaded, mail.OutgoingAttachment{Filename: attachment.Filename, MIMEType: attachment.MIMEType, Content: content})
@@ -918,19 +921,19 @@ func (s *DraftService) loadAttachments(ctx context.Context, user domain.User, dr
 	return loaded, nil
 }
 
-func (s *DraftService) attachmentContent(ctx context.Context, user domain.User, draft domain.Draft, open OpenMailbox, attachment domain.DraftAttachment) ([]byte, error) {
+func (s *DraftService) attachmentContent(ctx context.Context, user users.User, draft domain.Draft, open OpenMailbox, attachment domain.DraftAttachment) ([]byte, error) {
 	if attachment.SourceAttachmentID == nil {
 		return s.drafts.AttachmentContent(ctx, user.ID, draft.ID, attachment.ID)
 	}
 
-	unavailable := fmt.Errorf("%w: the original attachment %q is no longer available", domain.ErrInvalid, attachment.Filename)
+	unavailable := fmt.Errorf("%w: the original attachment %q is no longer available", errs.ErrInvalid, attachment.Filename)
 
 	if draft.ReplyToMessageID == nil {
 		return nil, unavailable
 	}
 
 	original, err := s.messages.Find(ctx, user.ID, *draft.ReplyToMessageID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil, unavailable
 	}
 
@@ -939,7 +942,7 @@ func (s *DraftService) attachmentContent(ctx context.Context, user domain.User, 
 	}
 
 	source, err := s.messages.FindAttachment(ctx, user.ID, original.ID, *attachment.SourceAttachmentID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil, unavailable
 	}
 
@@ -955,7 +958,7 @@ func (s *DraftService) attachmentContent(ctx context.Context, user domain.User, 
 	return content, nil
 }
 
-func (s *DraftService) cleanUp(ctx context.Context, user domain.User, draft domain.Draft) {
+func (s *DraftService) cleanUp(ctx context.Context, user users.User, draft domain.Draft) {
 	if err := s.deleteRemote(ctx, user, draft); err != nil {
 		slog.WarnContext(ctx, "delete sent draft from provider", "draft_id", draft.ID, "err", err)
 	}
@@ -965,7 +968,7 @@ func (s *DraftService) cleanUp(ctx context.Context, user domain.User, draft doma
 	}
 }
 
-func (s *DraftService) syncAfter(ctx context.Context, user domain.User, mailboxID uuid.UUID) {
+func (s *DraftService) syncAfter(ctx context.Context, user users.User, mailboxID uuid.UUID) {
 	if s.syncer == nil {
 		return
 	}

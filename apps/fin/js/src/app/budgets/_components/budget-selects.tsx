@@ -1,10 +1,8 @@
 import { PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { allSpending, categories, customPrefix } from "@/app/budgets/_components/budget-fields";
-import { NewCustomCategoryDialog } from "@/app/budgets/_components/new-custom-category-dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Label } from "@forthepeople/ui/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -14,7 +12,10 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@forthepeople/ui/components/ui/select";
+
+import { allSpending, categories, customPrefix } from "@/app/budgets/_components/budget-fields";
+import { NewCustomCategoryDialog } from "@/app/budgets/_components/new-custom-category-dialog";
 import { formatCategory } from "@/lib/format";
 import { useCustomCategories } from "@/lib/queries/custom-categories";
 

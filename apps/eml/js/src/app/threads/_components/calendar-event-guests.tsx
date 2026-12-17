@@ -2,13 +2,14 @@ import { CheckIcon, ClockIcon, QuestionMarkIcon, UsersIcon, XIcon } from "lucide
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import {
   eventGuests,
   guestInitial,
   guestSummary,
 } from "@/app/threads/_components/calendar-event-format";
 import type { Guest } from "@/app/threads/_components/calendar-event-format";
-import { Button } from "@/components/ui/button";
 import type { AttendeeStatus, CalendarEvent } from "@/lib/types/api";
 
 const collapsedCount = 3;

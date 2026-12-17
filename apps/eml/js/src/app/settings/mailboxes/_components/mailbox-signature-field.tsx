@@ -1,4 +1,5 @@
-import { ListRow, ListSection } from "@/components/list-section";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+
 import { useMailboxSignature } from "@/lib/hooks/use-signatures";
 
 export function MailboxSignatureField({ mailboxId }: { mailboxId: string }) {

@@ -1,0 +1,11 @@
+{
+  "extends": "@forthepeople/config/tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "${configDir}/node_modules/.tmp/tsconfig.fin.tsbuildinfo",
+    "paths": {
+      "@app/api-schema": ["../../apps/fin/js/src/lib/api/schema.gen.ts"],
+      "@forthepeople/ui/*": ["../ui/src/*"],
+      "@forthepeople/platform/*": ["./src/*"]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Outlet } from "react-router";
 
-import { ErrorState } from "@/components/error-state";
+import { ErrorState } from "@forthepeople/ui/components/error-state";
 
 interface CalendarViewShellProps {
   pending: boolean;

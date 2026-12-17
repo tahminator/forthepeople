@@ -13,28 +13,28 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
-	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
-	"github.com/tahminator/forthepeople/apps/cal/internal/identity"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
-	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
 	"github.com/tahminator/forthepeople/apps/cal/internal/server"
-	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type fakeResolver struct {
-	resolve func(ctx context.Context, token string) (domain.User, error)
+	resolve func(ctx context.Context, token string) (users.User, error)
 }
 
-func (f fakeResolver) ResolveSession(ctx context.Context, token string) (domain.User, error) {
+func (f fakeResolver) ResolveSession(ctx context.Context, token string) (users.User, error) {
 	return f.resolve(ctx, token)
 }
 
 type fakeUsers struct {
-	repository.UserRepository
+	users.AllowList
 }
 
 type fakeSessions struct {
-	repository.SessionRepository
+	session.Store
 }
 
 type fakeIdentity struct {
@@ -45,12 +45,12 @@ func (fakeIdentity) AuthCodeURL(state, _, _ string) string {
 	return "https://accounts.example.com/auth?state=" + state
 }
 
-func (fakeUsers) List(context.Context, int, int) ([]domain.User, int, error) {
-	return []domain.User{{ID: uuid.New(), Email: "grace@example.com"}}, 1, nil
+func (fakeUsers) List(context.Context, int, int) ([]users.User, int, error) {
+	return []users.User{{ID: uuid.New(), Email: "grace@example.com"}}, 1, nil
 }
 
-func (fakeUsers) AcceptTerms(_ context.Context, id uuid.UUID) (domain.User, error) {
-	return domain.User{ID: id, Email: "ada@example.com", TermsAcceptedAt: &acceptedAt}, nil
+func (fakeUsers) AcceptTerms(_ context.Context, id uuid.UUID) (users.User, error) {
+	return users.User{ID: id, Email: "ada@example.com", TermsAcceptedAt: &acceptedAt}, nil
 }
 
 func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
@@ -59,16 +59,16 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
 
-	auth := service.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
-	users := service.NewUserService(fakeUsers{}, noRevoker{})
+	auth := session.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
+	userService := users.NewService(fakeUsers{}, noRevoker{})
 
 	server.RegisterRoutes(mux, api, server.Handlers{
-		Auth:           handler.NewAuthHandler(auth, handler.CookieConfig{}),
-		Version:        handler.NewVersionHandler("1.2.3"),
-		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, users),
-		Terms:          handler.NewTermsHandler(users),
-		Deletion:       handler.NewAccountDeletionHandler(users, handler.CookieConfig{}),
-		RequireSession: server.RequireSession(api, resolver),
+		Auth:           session.NewAuthHandler(auth, session.CookieConfig{App: domain.App}),
+		Version:        httpkit.NewVersionHandler("1.2.3"),
+		AdminUsers:     users.NewAdminUserHandler(fakeUsers{}, userService, domain.TermsUpdatedAt),
+		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
+		Deletion:       users.NewAccountDeletionHandler(userService, session.CookieConfig{App: domain.App}.Cleared),
+		RequireSession: session.RequireSession(api, domain.App, resolver),
 		SPA:            server.NewSPA(newDist(t)),
 	})
 
@@ -92,9 +92,9 @@ func serve(t *testing.T, router http.Handler, method, path string, cookies ...*h
 }
 
 func TestRoutesSessionRequired(t *testing.T) {
-	user := domain.User{ID: uuid.New(), Email: "ada@example.com"}
+	user := users.User{ID: uuid.New(), Email: "ada@example.com"}
 	sessionCookie := &http.Cookie{
-		Name:     handler.SessionCookie,
+		Name:     session.CookieName(domain.App),
 		Value:    "cookie-value",
 		HttpOnly: true,
 		Secure:   true,
@@ -104,23 +104,23 @@ func TestRoutesSessionRequired(t *testing.T) {
 	tests := []struct {
 		name    string
 		cookies []*http.Cookie
-		resolve func(ctx context.Context, token string) (domain.User, error)
+		resolve func(ctx context.Context, token string) (users.User, error)
 		status  int
 	}{
 		{
 			name:    "missing cookie is unauthorized",
 			cookies: nil,
-			resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{}, errors.New("resolver must not be called")
+			resolve: func(context.Context, string) (users.User, error) {
+				return users.User{}, errors.New("resolver must not be called")
 			},
 			status: http.StatusUnauthorized,
 		},
 		{
 			name:    "resolved session is allowed",
 			cookies: []*http.Cookie{sessionCookie},
-			resolve: func(_ context.Context, token string) (domain.User, error) {
+			resolve: func(_ context.Context, token string) (users.User, error) {
 				if token != sessionCookie.Value {
-					return domain.User{}, fmt.Errorf("token %q: %w", token, service.ErrUnauthenticated)
+					return users.User{}, fmt.Errorf("token %q: %w", token, session.ErrUnauthenticated)
 				}
 
 				return user, nil
@@ -130,24 +130,24 @@ func TestRoutesSessionRequired(t *testing.T) {
 		{
 			name:    "unauthenticated session is unauthorized",
 			cookies: []*http.Cookie{sessionCookie},
-			resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{}, service.ErrUnauthenticated
+			resolve: func(context.Context, string) (users.User, error) {
+				return users.User{}, session.ErrUnauthenticated
 			},
 			status: http.StatusUnauthorized,
 		},
 		{
 			name:    "wrapped unauthenticated session is unauthorized",
 			cookies: []*http.Cookie{sessionCookie},
-			resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{}, fmt.Errorf("expired: %w", service.ErrUnauthenticated)
+			resolve: func(context.Context, string) (users.User, error) {
+				return users.User{}, fmt.Errorf("expired: %w", session.ErrUnauthenticated)
 			},
 			status: http.StatusUnauthorized,
 		},
 		{
 			name:    "resolver failure is internal error",
 			cookies: []*http.Cookie{sessionCookie},
-			resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{}, errors.New("database exploded")
+			resolve: func(context.Context, string) (users.User, error) {
+				return users.User{}, errors.New("database exploded")
 			},
 			status: http.StatusInternalServerError,
 		},
@@ -171,7 +171,10 @@ func TestRoutesSessionRequired(t *testing.T) {
 				return
 			}
 
-			var me handler.User
+			var me struct {
+				ID    uuid.UUID `json:"id"`
+				Email string    `json:"email"`
+			}
 
 			if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil {
 				t.Fatalf("decode %q: %v", rec.Body.String(), err)
@@ -185,8 +188,8 @@ func TestRoutesSessionRequired(t *testing.T) {
 }
 
 func TestRoutesNonAPIPaths(t *testing.T) {
-	router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
-		return domain.User{}, service.ErrUnauthenticated
+	router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
+		return users.User{}, session.ErrUnauthenticated
 	}})
 
 	tests := []struct {
@@ -276,9 +279,9 @@ func TestRoutesEmbedPageDisabledByDefaultAndAllowedWhenConfigured(t *testing.T) 
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
 	server.RegisterRoutes(mux, api, server.Handlers{
-		Auth:           handler.NewAuthHandler(service.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour), handler.CookieConfig{}),
-		Version:        handler.NewVersionHandler("1.2.3"),
-		RequireSession: server.RequireSession(api, fakeResolver{}),
+		Auth:           session.NewAuthHandler(session.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour), session.CookieConfig{App: domain.App}),
+		Version:        httpkit.NewVersionHandler("1.2.3"),
+		RequireSession: session.RequireSession(api, domain.App, fakeResolver{}),
 		SPA:            server.NewSPA(dist),
 		EmbedPage:      server.NewEmbedPage(dist, []string{"https://eml.example.com"}),
 	})
@@ -293,66 +296,10 @@ func TestRoutesEmbedPageDisabledByDefaultAndAllowedWhenConfigured(t *testing.T) 
 	}
 }
 
-func TestRoutesLoginSetsPendingCookie(t *testing.T) {
-	router := newRouter(t, fakeResolver{})
-
-	rec := serve(t, router, http.MethodGet, "/auth/google/login")
-
-	if rec.Code != http.StatusFound {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusFound)
-	}
-
-	if location := rec.Header().Get("Location"); !strings.HasPrefix(location, "https://accounts.example.com/auth?state=") {
-		t.Errorf("Location = %q, want identity provider URL", location)
-	}
-
-	cookie, err := http.ParseSetCookie(rec.Header().Get("Set-Cookie"))
-	if err != nil {
-		t.Fatalf("parse Set-Cookie %q: %v", rec.Header().Get("Set-Cookie"), err)
-	}
-
-	if cookie.Name != "cal_oauth" || len(strings.Split(cookie.Value, ".")) != 3 {
-		t.Errorf("cookie = %+v, want cal_oauth with state.nonce.verifier", cookie)
-	}
-}
-
-func TestRoutesLoginCarriesOnlyValidConsentRequests(t *testing.T) {
-	router := newRouter(t, fakeResolver{})
-	valid := strings.Repeat("a", 43)
-
-	tests := []struct {
-		query string
-		parts int
-	}{
-		{query: "?consent=" + valid, parts: 4},
-		{query: "?consent=https://evil.example.com", parts: 3},
-		{query: "?consent=" + strings.Repeat("a", 42), parts: 3},
-		{query: "?consent=" + strings.Repeat("$", 43), parts: 3},
-	}
-
-	for _, tt := range tests {
-		rec := serve(t, router, http.MethodGet, "/auth/google/login"+tt.query)
-
-		cookie, err := http.ParseSetCookie(rec.Header().Get("Set-Cookie"))
-		if err != nil {
-			t.Fatalf("parse Set-Cookie: %v", err)
-		}
-
-		parts := strings.Split(cookie.Value, ".")
-		if len(parts) != tt.parts {
-			t.Errorf("%s: cookie has %d parts, want %d", tt.query, len(parts), tt.parts)
-		}
-
-		if tt.parts == 4 && parts[3] != valid {
-			t.Errorf("%s: consent part = %q", tt.query, parts[3])
-		}
-	}
-}
-
 var acceptedAt = domain.TermsUpdatedAt.Add(time.Hour)
 
 func TestRoutesRequireAcceptedTerms(t *testing.T) {
-	cookie := &http.Cookie{Name: handler.SessionCookie, Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+	cookie := &http.Cookie{Name: session.CookieName(domain.App), Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 	outdated := domain.TermsUpdatedAt.Add(-time.Hour)
 
 	tests := []struct {
@@ -373,8 +320,8 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: true, TermsAcceptedAt: tt.accepted}, nil
+			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
+				return users.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: true, TermsAcceptedAt: tt.accepted}, nil
 			}})
 
 			rec := serve(t, router, tt.method, tt.path, cookie)
@@ -387,7 +334,7 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 				t.Errorf("body = %s, want termsAccepted true", rec.Body.String())
 			}
 
-			if tt.status == http.StatusForbidden && !strings.Contains(rec.Body.String(), server.TermsRequiredDetail) {
+			if tt.status == http.StatusForbidden && !strings.Contains(rec.Body.String(), session.TermsRequiredDetail(domain.App)) {
 				t.Errorf("body = %s, want the terms detail", rec.Body.String())
 			}
 		})
@@ -395,7 +342,7 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 }
 
 func TestRoutesAdminRequiresAdminUser(t *testing.T) {
-	cookie := &http.Cookie{Name: handler.SessionCookie, Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
+	cookie := &http.Cookie{Name: session.CookieName(domain.App), Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
 	target := "/api/admin/users/" + uuid.New().String()
 
 	tests := []struct {
@@ -414,8 +361,8 @@ func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (domain.User, error) {
-				return domain.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin, TermsAcceptedAt: &acceptedAt}, nil
+			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
+				return users.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin, TermsAcceptedAt: &acceptedAt}, nil
 			}})
 
 			rec := serve(t, router, tt.method, tt.path, tt.cookies...)
@@ -435,16 +382,4 @@ type noRevoker struct{}
 
 func (noRevoker) RevokeAll(context.Context, uuid.UUID) error {
 	return nil
-}
-
-func TestRoutesMCPAndOAuthPathsNeverFallThroughToTheSPA(t *testing.T) {
-	router := newRouter(t, fakeResolver{})
-
-	for _, path := range []string{"/oauth/unknown", "/.well-known/unknown", "/oauth/token"} {
-		rec := serve(t, router, http.MethodGet, path)
-
-		if strings.Contains(rec.Body.String(), "<html") {
-			t.Errorf("%s served the SPA", path)
-		}
-	}
 }

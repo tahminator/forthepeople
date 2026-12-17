@@ -1,7 +1,8 @@
-import { SelectField } from "@/components/select-field";
-import { TextField } from "@/components/text-field";
-import { SelectItem } from "@/components/ui/select";
-import { formText } from "@/lib/form-data";
+import { SelectField } from "@forthepeople/ui/components/select-field";
+import { TextField } from "@forthepeople/ui/components/text-field";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+import { formText } from "@forthepeople/ui/lib/form-data";
+
 import type { ServerSettings } from "@/lib/types/api";
 
 interface ServerFieldsProps {

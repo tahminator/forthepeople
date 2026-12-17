@@ -1,6 +1,15 @@
 import { DownloadIcon, FileMusicIcon } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import {
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@forthepeople/ui/components/ui/dialog";
+
 import {
   FallbackCard,
   TextPreview,
@@ -13,14 +22,6 @@ import {
   attachmentSummary,
 } from "@/app/threads/_components/attachment-kind";
 import type { AttachmentKind } from "@/app/threads/_components/attachment-kind";
-import { Button } from "@/components/ui/button";
-import {
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { attachmentHref, attachmentPreviewHref } from "@/lib/mail-folders";
 
 const noPreviewNote = "There's no preview for this kind of file. Tap to download it.";

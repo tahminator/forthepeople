@@ -1,9 +1,10 @@
 import { useState } from "react";
 
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+
 import { GuestField } from "@/components/guest-field";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import type { DraftFormState } from "@/lib/draft-fields";
 
 export function ComposeGuestSection({

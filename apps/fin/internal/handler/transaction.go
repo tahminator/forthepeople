@@ -13,6 +13,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const dateLayout = time.DateOnly
@@ -107,7 +109,7 @@ type SetTransactionCategoryInput struct {
 }
 
 type ListTransactionsInput struct {
-	PageParams
+	httpkit.PageParams
 	AccountID          string               `query:"accountId" format:"uuid" doc:"Only transactions of this account"`
 	ExcludeAccountID   []string             `query:"excludeAccountId,explode" format:"uuid" doc:"Exclude transactions of these accounts"`
 	ExcludeAccountType []domain.AccountType `query:"excludeAccountType,explode" enum:"depository,credit,loan,investment,other" doc:"Exclude transactions of accounts of these types"`
@@ -191,7 +193,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/locations",
 		Summary:     "List transactions that carry a map location, newest first",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.locations)
 
 	huma.Register(api, huma.Operation{
@@ -200,7 +202,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/{transactionId}",
 		Summary:     "Get a transaction",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -209,7 +211,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions",
 		Summary:     "List transactions, newest first",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -218,7 +220,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/{transactionId}/category",
 		Summary:     "Change a transaction's category, or reset it to the bank's",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.setCategory)
 
 	huma.Register(api, huma.Operation{
@@ -227,7 +229,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/{transactionId}/excluded",
 		Summary:     "Stop or start counting a transaction toward spending and budgets",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.setExcluded)
 
 	huma.Register(api, huma.Operation{
@@ -236,7 +238,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/{transactionId}/note",
 		Summary:     "Set or remove your note on a transaction",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.setNote)
 
 	huma.Register(api, huma.Operation{
@@ -245,7 +247,7 @@ func (h *TransactionHandler) Register(api huma.API) {
 		Path:        "/transactions/{transactionId}/subscription",
 		Summary:     "Count a charge's merchant as a subscription, or stop counting it",
 		Tags:        []string{"transactions"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.setSubscription)
 }
 
@@ -255,7 +257,7 @@ func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, err := h.transactions.Get(ctx, UserFrom(ctx).ID, id)
+	transaction, err := h.transactions.Get(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -264,7 +266,7 @@ func (h *TransactionHandler) get(ctx context.Context, input *GetTransactionInput
 }
 
 func (h *TransactionHandler) detail(ctx context.Context, transaction domain.Transaction) (*TransactionOutput, error) {
-	subscriptionID, err := h.subscriptions.SubscriptionOf(ctx, UserFrom(ctx).ID, transaction.ID)
+	subscriptionID, err := h.subscriptions.SubscriptionOf(ctx, users.Current(ctx).ID, transaction.ID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -286,7 +288,7 @@ func (h *TransactionHandler) setCategory(ctx context.Context, input *SetTransact
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, err := h.categories.SetCategory(ctx, UserFrom(ctx).ID, id, input.Body.Category)
+	transaction, err := h.categories.SetCategory(ctx, users.Current(ctx).ID, id, input.Body.Category)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -300,7 +302,7 @@ func (h *TransactionHandler) setExcluded(ctx context.Context, input *SetTransact
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, err := h.categories.SetExcluded(ctx, UserFrom(ctx).ID, id, input.Body.Excluded)
+	transaction, err := h.categories.SetExcluded(ctx, users.Current(ctx).ID, id, input.Body.Excluded)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -314,7 +316,7 @@ func (h *TransactionHandler) setNote(ctx context.Context, input *SetTransactionN
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, err := h.categories.SetNote(ctx, UserFrom(ctx).ID, id, input.Body.Note)
+	transaction, err := h.categories.SetNote(ctx, users.Current(ctx).ID, id, input.Body.Note)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -328,7 +330,7 @@ func (h *TransactionHandler) setSubscription(ctx context.Context, input *SetTran
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, subscriptionID, err := h.subscriptions.SetTransactionSubscription(ctx, UserFrom(ctx).ID, id, input.Body.Subscribed)
+	transaction, subscriptionID, err := h.subscriptions.SetTransactionSubscription(ctx, users.Current(ctx).ID, id, input.Body.Subscribed)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -336,7 +338,7 @@ func (h *TransactionHandler) setSubscription(ctx context.Context, input *SetTran
 	return newTransactionOutput(transaction, subscriptionID), nil
 }
 
-func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsInput) (*PageOutput[Transaction], error) {
+func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsInput) (*httpkit.PageOutput[Transaction], error) {
 	filter := repository.TransactionFilter{ExcludeAccountTypes: input.ExcludeAccountType}
 
 	if err := applySearch(&filter, input); err != nil {
@@ -384,10 +386,10 @@ func (h *TransactionHandler) list(ctx context.Context, input *ListTransactionsIn
 		filter.ExcludeAccountID = excludeAccountIDs
 	}
 
-	transactions, total, err := h.transactions.ListByUser(ctx, UserFrom(ctx).ID, filter, input.Limit(), input.Offset())
+	transactions, total, err := h.transactions.ListByUser(ctx, users.Current(ctx).ID, filter, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[Transaction]{Body: NewPage(mapItems(transactions, newTransaction), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[Transaction]{Body: httpkit.NewPage(httpkit.MapItems(transactions, newTransaction), input.PageParams, total)}, nil
 }

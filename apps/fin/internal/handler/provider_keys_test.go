@@ -13,6 +13,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const testPlaidRedirectURI = "https://fin.example.com/connections/oauth"
@@ -29,7 +30,7 @@ func (s *storedKeys) Find(_ context.Context, userID uuid.UUID, p domain.Provider
 		}
 	}
 
-	return domain.Credential{}, domain.ErrNotFound
+	return domain.Credential{}, errs.ErrNotFound
 }
 
 func (s *storedKeys) ListByUser(_ context.Context, userID uuid.UUID) ([]domain.Credential, error) {

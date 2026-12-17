@@ -1,12 +1,13 @@
 import { useId } from "react";
 import { toast } from "sonner";
 
+import { ListRow, ListRowLabel } from "@forthepeople/ui/components/list-section";
+import { Label } from "@forthepeople/ui/components/ui/label";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { mailboxRowClassName, MailboxRowLeading } from "@/app/settings/_components/mailbox-rows";
-import { ListRow, ListRowLabel } from "@/components/list-section";
 import { MailboxDot } from "@/components/mailbox-dot";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { errorMessage } from "@/lib/errors";
 import {
   useNotificationSettings,
   useUpdateMailboxNotifications,

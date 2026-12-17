@@ -1,4 +1,5 @@
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+
 import { formatMoney } from "@/lib/format";
 import type { Account } from "@/lib/types/api";
 

@@ -1,8 +1,9 @@
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+
 import { AccountList } from "@/app/_components/home/account-list";
 import { ActivityCard } from "@/app/_components/home/activity-card";
 import { BalanceSummary } from "@/app/_components/home/balance-summary";
 import { SubscriptionsRow } from "@/app/_components/home/subscriptions-row";
-import { ErrorState } from "@/components/error-state";
 import { SummaryCardSkeleton } from "@/components/skeletons";
 import { useHiddenAccounts } from "@/lib/hooks/use-hidden-accounts";
 import { useAllCashAccounts } from "@/lib/queries/accounts";

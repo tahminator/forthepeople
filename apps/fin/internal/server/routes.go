@@ -5,12 +5,18 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/mcpserver"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/pushsub"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type Handlers struct {
-	Auth           *handler.AuthHandler
+	Auth           *session.AuthHandler
 	Summary        *handler.SummaryHandler
 	Connections    *handler.ConnectionHandler
 	Accounts       *handler.AccountHandler
@@ -22,12 +28,12 @@ type Handlers struct {
 	Notifications  *handler.NotificationHandler
 	Budgets        *handler.BudgetHandler
 	Categories     *handler.CustomCategoryHandler
-	Push           *handler.PushHandler
-	Version        *handler.VersionHandler
-	OAuth          *handler.OAuthHandler
-	OAuthConsent   *handler.OAuthConsentHandler
+	Push           *pushsub.Handler
+	Version        *httpkit.VersionHandler
+	OAuth          *oauthserver.Handler
+	OAuthConsent   *oauthserver.ConsentHandler
 	ProviderKeys   *handler.ProviderKeysHandler
-	Terms          *handler.TermsHandler
+	Terms          *users.MeHandler
 	AdminUsers     *handler.AdminUserHandler
 	Deletion       *handler.AccountDeletionHandler
 	MCP            http.Handler
@@ -41,14 +47,14 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 
 	h.Version.Register(api)
 
-	session := huma.NewGroup(api, "/api")
-	session.UseMiddleware(h.RequireSession)
-	h.Auth.Register(session)
-	h.Terms.Register(session)
-	h.Deletion.Register(session)
+	signedIn := huma.NewGroup(api, "/api")
+	signedIn.UseMiddleware(h.RequireSession)
+	h.Auth.Register(signedIn)
+	h.Terms.Register(signedIn, handler.TermsDescription)
+	h.Deletion.Register(signedIn)
 
-	authed := huma.NewGroup(session)
-	authed.UseMiddleware(RequireTerms(api))
+	authed := huma.NewGroup(signedIn)
+	authed.UseMiddleware(session.RequireTerms(api, domain.App, domain.TermsUpdatedAt))
 	h.Summary.Register(authed)
 	h.Connections.Register(authed)
 	h.Accounts.Register(authed)
@@ -65,50 +71,19 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.ProviderKeys.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")
-	admin.UseMiddleware(RequireAdmin(api))
+	admin.UseMiddleware(session.RequireAdmin(api))
 	h.AdminUsers.Register(admin)
 
-	handler.DocumentOAuth(api)
+	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
 	mcpserver.Document(api)
 
 	if h.OAuth != nil {
-		registerOAuthRoutes(mux, h.OAuth)
+		oauthserver.RegisterRoutes(mux, h.OAuth)
 	}
 
 	if h.MCP != nil {
-		mux.Handle("POST /mcp", h.MCP)
-		mux.Handle("OPTIONS /mcp", http.HandlerFunc(h.OAuth.Preflight))
-		mux.Handle("/mcp", methodNotAllowed("POST"))
+		oauthserver.RegisterMCPRoute(mux, h.MCP, h.OAuth)
 	}
 
-	mux.Handle("/api/", http.NotFoundHandler())
-	mux.Handle("/oauth/", http.NotFoundHandler())
-	mux.Handle("/.well-known/", http.NotFoundHandler())
-
-	if h.SPA != nil {
-		mux.Handle("/", h.SPA)
-	}
-}
-
-func registerOAuthRoutes(mux *http.ServeMux, oauth *handler.OAuthHandler) {
-	mux.HandleFunc("GET "+handler.ResourceMetadataPath, oauth.ResourceMetadata)
-	mux.HandleFunc("GET /.well-known/oauth-protected-resource", oauth.ResourceMetadata)
-	mux.HandleFunc("GET "+handler.AuthorizationServerPath, oauth.ServerMetadata)
-	mux.HandleFunc("GET /.well-known/openid-configuration", oauth.ServerMetadata)
-
-	mux.HandleFunc("GET /oauth/authorize", oauth.Authorize)
-	mux.HandleFunc("POST /oauth/token", oauth.Token)
-	mux.HandleFunc("POST /oauth/register", oauth.Register)
-	mux.HandleFunc("POST /oauth/revoke", oauth.Revoke)
-
-	for _, path := range []string{"/oauth/token", "/oauth/register", "/oauth/revoke", handler.ResourceMetadataPath, handler.AuthorizationServerPath} {
-		mux.HandleFunc("OPTIONS "+path, oauth.Preflight)
-	}
-}
-
-func methodNotAllowed(allow string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Allow", allow)
-		http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
-	})
+	httpkit.RegisterFallbacks(mux, h.SPA)
 }

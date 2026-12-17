@@ -1,10 +1,11 @@
 import { SearchIcon } from "lucide-react";
 
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+
 import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
-import { EmptyState } from "@/components/empty-state";
-import { ErrorState } from "@/components/error-state";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { DetailListSkeleton } from "@/components/skeletons";
+import { ScheduleSkeleton } from "@/components/skeletons";
 import { formatDateParam, startOfDay } from "@/lib/calendar-time";
 import { groupByStartDay } from "@/lib/day-groups";
 import type { useEventSearch } from "@/lib/queries/search";
@@ -33,40 +34,39 @@ export function SearchResults({
     );
   }
 
-  if (search.isPending) {
-    return <DetailListSkeleton />;
-  }
-
-  if (search.isError) {
-    return (
-      <ErrorState title="Couldn’t search events" error={search.error} onRetry={search.refetch} />
-    );
-  }
-
-  if (search.data.length === 0) {
-    return (
-      <EmptyState
-        icon={<SearchIcon />}
-        title="No matching events"
-        description="Try another query or include past events."
-      />
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-5">
-      {groupByStartDay(search.data).map((group) => (
-        <ScheduleDaySection
-          key={formatDateParam(group.day)}
-          group={group}
-          today={startOfDay(new Date())}
-          calendarColors={calendarColors}
-          onSelectEvent={onSelectEvent}
+    <QueryContent
+      query={search}
+      skeleton={<ScheduleSkeleton />}
+      errorTitle="Couldn’t search events"
+      isEmpty={(events) => events.length === 0}
+      empty={
+        <EmptyState
+          icon={<SearchIcon />}
+          title="No matching events"
+          description="Try another query or include past events."
         />
-      ))}
-      {search.hasNextPage ? (
-        <LoadMoreButton loading={search.isFetchingNextPage} onLoadMore={search.fetchNextPage} />
-      ) : null}
-    </div>
+      }
+    >
+      {(events) => (
+        <div className="flex flex-col gap-5">
+          {groupByStartDay(events).map((group) => (
+            <ScheduleDaySection
+              key={formatDateParam(group.day)}
+              group={group}
+              today={startOfDay(new Date())}
+              calendarColors={calendarColors}
+              onSelectEvent={onSelectEvent}
+            />
+          ))}
+          {search.hasNextPage ? (
+            <LoadMoreSection
+              loading={search.isFetchingNextPage}
+              onLoadMore={search.fetchNextPage}
+            />
+          ) : null}
+        </div>
+      )}
+    </QueryContent>
   );
 }

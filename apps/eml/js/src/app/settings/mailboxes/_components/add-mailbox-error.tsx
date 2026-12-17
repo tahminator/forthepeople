@@ -1,6 +1,6 @@
 import { CircleAlertIcon } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@forthepeople/ui/components/ui/alert";
 
 const reasonMessages: Partial<Record<string, string>> = {
   denied: "Google sign-in was cancelled.",

@@ -1,8 +1,9 @@
 import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { changeTone, formatPercent, formatSignedMoney } from "@/lib/format";
 import type { ChangeTone } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 interface ChangeLabelProps {
   change: string;

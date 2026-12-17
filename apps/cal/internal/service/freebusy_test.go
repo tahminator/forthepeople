@@ -6,7 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 func TestNormalizeEmailsDedupesAndLowercases(t *testing.T) {
@@ -21,7 +22,7 @@ func TestNormalizeEmailsDedupesAndLowercases(t *testing.T) {
 }
 
 func TestNormalizeEmailsRejectsInvalidAndTooMany(t *testing.T) {
-	if _, err := normalizeEmails([]string{"not an email"}); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := normalizeEmails([]string{"not an email"}); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("invalid email error = %v", err)
 	}
 
@@ -30,7 +31,7 @@ func TestNormalizeEmailsRejectsInvalidAndTooMany(t *testing.T) {
 		many = append(many, string(rune('a'+i))+"@example.com")
 	}
 
-	if _, err := normalizeEmails(many); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := normalizeEmails(many); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("too many emails error = %v", err)
 	}
 }
@@ -40,7 +41,7 @@ func TestFreeBusyLookupRejectsBadRanges(t *testing.T) {
 	from := time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC)
 
 	for _, to := range []time.Time{from, from.Add(-time.Hour), from.Add(63 * 24 * time.Hour)} {
-		if _, err := service.Lookup(context.Background(), domain.User{}, []string{"ada@example.com"}, from, to); !errors.Is(err, domain.ErrInvalid) {
+		if _, err := service.Lookup(context.Background(), users.User{}, []string{"ada@example.com"}, from, to); !errors.Is(err, errs.ErrInvalid) {
 			t.Fatalf("Lookup(%v) error = %v", to, err)
 		}
 	}

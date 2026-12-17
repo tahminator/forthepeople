@@ -1,11 +1,12 @@
 import { PaperclipIcon, XIcon } from "lucide-react";
 import { useRef } from "react";
 
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { formatBytes } from "@forthepeople/ui/lib/file-size";
+
 import type { Upload } from "@/app/compose/_hooks/use-attachments";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatBytes } from "@/lib/file-size";
 import type { DraftAttachment } from "@/lib/types/api";
 
 interface AttachmentListProps {

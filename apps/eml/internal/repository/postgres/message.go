@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type MessageRepository struct {
@@ -153,7 +155,7 @@ func (r *MessageRepository) Upsert(ctx context.Context, userID, mailboxID uuid.U
 		if err := results.QueryRow().Scan(&ids[i]); err != nil {
 			_ = results.Close()
 
-			return notFound(fmt.Errorf("upsert message: %w", err))
+			return pgkit.NotFound(fmt.Errorf("upsert message: %w", err))
 		}
 	}
 
@@ -354,7 +356,7 @@ func (r *MessageRepository) ApplyFlags(ctx context.Context, userID, mailboxID uu
 
 		err := r.pool.QueryRow(ctx, applyMessageFlags, userID, mailboxID, update.ExternalID, update.IsRead, update.IsStarred).Scan(&id)
 		if err != nil {
-			if errors.Is(notFound(err), domain.ErrNotFound) {
+			if errors.Is(pgkit.NotFound(err), errs.ErrNotFound) {
 				continue
 			}
 
@@ -440,7 +442,7 @@ func (r *MessageRepository) Find(ctx context.Context, userID, messageID uuid.UUI
 
 	row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[messageLocationRow])
 	if err != nil {
-		return domain.MessageWithLocations{}, notFound(fmt.Errorf("collect message: %w", err))
+		return domain.MessageWithLocations{}, pgkit.NotFound(fmt.Errorf("collect message: %w", err))
 	}
 
 	return row.domain(), nil
@@ -500,7 +502,7 @@ func (r *MessageRepository) FindAttachment(ctx context.Context, userID, messageI
 
 	row, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[attachmentRow])
 	if err != nil {
-		return domain.Attachment{}, notFound(fmt.Errorf("collect attachment: %w", err))
+		return domain.Attachment{}, pgkit.NotFound(fmt.Errorf("collect attachment: %w", err))
 	}
 
 	return row.domain(), nil
@@ -521,7 +523,7 @@ func (r *MessageRepository) SetThreadFlags(ctx context.Context, userID, threadID
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

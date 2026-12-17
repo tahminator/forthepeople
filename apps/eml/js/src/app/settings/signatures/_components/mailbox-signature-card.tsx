@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ListRow, ListSection } from "@/components/list-section";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { MailboxDot } from "@/components/mailbox-dot";
-import { Button } from "@/components/ui/button";
 import { mailboxTitle } from "@/lib/mailbox-links";
 import type { Mailbox } from "@/lib/types/api";
 

@@ -2,47 +2,35 @@ package metrics
 
 import (
 	"context"
-	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/telemetry"
 )
-
-const snapshotTimeout = 3 * time.Second
 
 var (
-	usersDesc                 = newDesc("fin_users", "Allow-listed users.")
-	usersWithCredentialsDesc  = newDesc("fin_users_with_credentials", "Users with stored provider credentials.", "provider")
-	activeSessionsDesc        = newDesc("fin_active_sessions", "Unexpired sessions per user.", "user")
-	connectionsDesc           = newDesc("fin_connections", "Connections per user and status.", "user", "status")
-	connectionsWithErrorsDesc = newDesc("fin_connections_with_errors", "Connections whose last sync failed, per user.", "user")
-	accountsDesc              = newDesc("fin_accounts", "Accounts per user.", "user")
-	transactionsDesc          = newDesc("fin_transactions", "Transactions per user.", "user")
-	oldestSyncDesc            = newDesc("fin_connection_oldest_sync_timestamp_seconds", "Unix time of the least recently synced connection per user.", "user")
-	pushSubscriptionsDesc     = newDesc("fin_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
-	poolAcquiredDesc          = newDesc("fin_db_pool_acquired_conns", "Database connections currently in use.")
-	poolIdleDesc              = newDesc("fin_db_pool_idle_conns", "Idle database connections.")
-	poolTotalDesc             = newDesc("fin_db_pool_total_conns", "Total database connections.")
-	snapshotUpDesc            = newDesc("fin_metrics_snapshot_up", "Whether the last database snapshot succeeded.")
+	usersDesc                 = telemetry.NewDesc("fin_users", "Allow-listed users.")
+	usersWithCredentialsDesc  = telemetry.NewDesc("fin_users_with_credentials", "Users with stored provider credentials.", "provider")
+	activeSessionsDesc        = telemetry.NewDesc("fin_active_sessions", "Unexpired sessions per user.", "user")
+	connectionsDesc           = telemetry.NewDesc("fin_connections", "Connections per user and status.", "user", "status")
+	connectionsWithErrorsDesc = telemetry.NewDesc("fin_connections_with_errors", "Connections whose last sync failed, per user.", "user")
+	accountsDesc              = telemetry.NewDesc("fin_accounts", "Accounts per user.", "user")
+	transactionsDesc          = telemetry.NewDesc("fin_transactions", "Transactions per user.", "user")
+	oldestSyncDesc            = telemetry.NewDesc("fin_connection_oldest_sync_timestamp_seconds", "Unix time of the least recently synced connection per user.", "user")
+	pushSubscriptionsDesc     = telemetry.NewDesc("fin_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
 )
 
-type poolStater interface {
-	Stat() *pgxpool.Stat
-}
-
-type databaseCollector struct {
+type snapshotCollector struct {
 	repo repository.MetricsRepository
-	pool poolStater
 }
 
-func WatchDatabase(repo repository.MetricsRepository, pool poolStater) {
-	registry.MustRegister(databaseCollector{repo: repo, pool: pool})
+func WatchDatabase(repo repository.MetricsRepository, pool telemetry.PoolStater) {
+	telemetry.WatchDatabase(namespace, pool, snapshotCollector{repo: repo})
 }
 
-func (c databaseCollector) Describe(descs chan<- *prometheus.Desc) {
+func (c snapshotCollector) Describe(descs chan<- *prometheus.Desc) {
 	for _, desc := range []*prometheus.Desc{
 		usersDesc,
 		usersWithCredentialsDesc,
@@ -53,52 +41,38 @@ func (c databaseCollector) Describe(descs chan<- *prometheus.Desc) {
 		transactionsDesc,
 		oldestSyncDesc,
 		pushSubscriptionsDesc,
-		poolAcquiredDesc,
-		poolIdleDesc,
-		poolTotalDesc,
-		snapshotUpDesc,
 	} {
 		descs <- desc
 	}
 }
 
-func (c databaseCollector) Collect(metrics chan<- prometheus.Metric) {
-	stat := c.pool.Stat()
-
-	metrics <- gauge(poolAcquiredDesc, float64(stat.AcquiredConns()))
-	metrics <- gauge(poolIdleDesc, float64(stat.IdleConns()))
-	metrics <- gauge(poolTotalDesc, float64(stat.TotalConns()))
-
-	ctx, cancel := context.WithTimeout(context.Background(), snapshotTimeout)
-	defer cancel()
-
+func (c snapshotCollector) CollectSnapshot(ctx context.Context, metrics chan<- prometheus.Metric) error {
 	snapshot, err := c.repo.Snapshot(ctx)
 	if err != nil {
-		metrics <- gauge(snapshotUpDesc, 0)
-
-		return
+		return err
 	}
 
-	metrics <- gauge(snapshotUpDesc, 1)
-	metrics <- gauge(usersDesc, float64(snapshot.Users))
+	metrics <- telemetry.Gauge(usersDesc, float64(snapshot.Users))
 
 	for _, provider := range allProviders() {
 		count := snapshot.UsersWithCredentials[domainProviderOf(provider)]
 
-		metrics <- gauge(usersWithCredentialsDesc, float64(count), provider.String())
+		metrics <- telemetry.Gauge(usersWithCredentialsDesc, float64(count), provider.String())
 	}
 
 	for _, user := range snapshot.PerUser {
 		collectUser(metrics, user)
 	}
+
+	return nil
 }
 
 func collectUser(metrics chan<- prometheus.Metric, user domain.UserSnapshot) {
-	metrics <- gauge(activeSessionsDesc, float64(user.ActiveSessions), user.Email)
-	metrics <- gauge(connectionsWithErrorsDesc, float64(user.ConnectionsWithErrors), user.Email)
-	metrics <- gauge(accountsDesc, float64(user.Accounts), user.Email)
-	metrics <- gauge(transactionsDesc, float64(user.Transactions), user.Email)
-	metrics <- gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
+	metrics <- telemetry.Gauge(activeSessionsDesc, float64(user.ActiveSessions), user.Email)
+	metrics <- telemetry.Gauge(connectionsWithErrorsDesc, float64(user.ConnectionsWithErrors), user.Email)
+	metrics <- telemetry.Gauge(accountsDesc, float64(user.Accounts), user.Email)
+	metrics <- telemetry.Gauge(transactionsDesc, float64(user.Transactions), user.Email)
+	metrics <- telemetry.Gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
 
 	byStatus := make(map[ConnectionStatus]int)
 
@@ -107,11 +81,11 @@ func collectUser(metrics chan<- prometheus.Metric, user domain.UserSnapshot) {
 	}
 
 	for _, status := range allConnectionStatuses() {
-		metrics <- gauge(connectionsDesc, float64(byStatus[status]), user.Email, status.String())
+		metrics <- telemetry.Gauge(connectionsDesc, float64(byStatus[status]), user.Email, status.String())
 	}
 
 	if user.OldestSyncAt != nil {
-		metrics <- gauge(oldestSyncDesc, unixSeconds(*user.OldestSyncAt), user.Email)
+		metrics <- telemetry.Gauge(oldestSyncDesc, unixSeconds(*user.OldestSyncAt), user.Email)
 	}
 }
 
@@ -123,10 +97,13 @@ func domainProviderOf(provider Provider) domain.Provider {
 	return ""
 }
 
-func newDesc(name, help string, labels ...string) *prometheus.Desc {
-	return prometheus.NewDesc(name, help, labels, nil)
-}
+func connectionStatusOf(status domain.ConnectionStatus) ConnectionStatus {
+	switch status {
+	case domain.ConnectionStatusActive:
+		return ConnectionStatusActive
+	case domain.ConnectionStatusNeedsReauth:
+		return ConnectionStatusNeedsReauth
+	}
 
-func gauge(desc *prometheus.Desc, value float64, labels ...string) prometheus.Metric {
-	return prometheus.MustNewConstMetric(desc, prometheus.GaugeValue, value, labels...)
+	return ConnectionStatusOther
 }

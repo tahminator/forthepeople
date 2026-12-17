@@ -1,8 +1,9 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { z } from "zod";
 
+import { useOnceWhen } from "@forthepeople/ui/lib/hooks/use-once-when";
+
 import { ComposerError, ComposerLoading } from "@/app/compose/_components/composer-state";
-import { useOnceWhen } from "@/lib/hooks/use-once-when";
 import { useCreateDraft } from "@/lib/queries/drafts";
 import type { CreateDraftBody } from "@/lib/types/api";
 

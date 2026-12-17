@@ -2,8 +2,6 @@ import type { components } from "@/lib/api/schema.gen";
 
 type Schemas = components["schemas"];
 
-export type User = Schemas["User"];
-
 export type ProviderKeys = Schemas["ProviderKeys"];
 
 export type PlaidKeyStatus = Schemas["PlaidKeyStatus"];
@@ -11,12 +9,6 @@ export type PlaidKeyStatus = Schemas["PlaidKeyStatus"];
 export type AlpacaKeyStatus = Schemas["AlpacaKeyStatus"];
 
 export type PlaidEnvironment = Schemas["SavePlaidKeysBody"]["environment"];
-
-export type AllowedUser = Schemas["AllowedUser"];
-
-export type AllowedUserBody = Schemas["AllowedUserBody"];
-
-export type UpdateAllowedUserBody = Schemas["UpdateAllowedUserBody"];
 
 export type Summary = Schemas["Summary"];
 
@@ -29,6 +21,8 @@ export type CurrencyNetWorth = Schemas["CurrencyNetWorth"];
 export type CurrencyCategorySpending = Schemas["CurrencyCategorySpending"];
 
 export type CategoryTotal = Schemas["CategoryTotal"];
+
+export type CatalogCard = Schemas["CatalogCard"];
 
 export type Connection = Schemas["Connection"];
 
@@ -68,12 +62,6 @@ export type AccountPerformance = Schemas["AccountPerformance"];
 
 export type Notification = Schemas["Notification"];
 
-export type ConsentRequest = Schemas["ConsentRequest"];
-
-export type OAuthGrant = Schemas["OAuthGrant"];
-
-export type OAuthScope = ConsentRequest["scopes"][number];
-
 export type Budget = Schemas["Budget"];
 
 export type BudgetBody = Schemas["BudgetBody"];
@@ -89,5 +77,3 @@ export type BudgetCategory = NonNullable<Budget["category"]>;
 export type BudgetPeriod = Budget["period"];
 
 export type TransactionCategory = NonNullable<Schemas["TransactionCategoryBody"]["category"]>;
-
-export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];

@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { TransactionsFilter } from "@/app/transactions/_components/transactions-filter";
-import { TransactionsSearchButton } from "@/app/transactions/_components/transactions-search-button";
 import { TransactionsViewToggle } from "@/app/transactions/_components/transactions-view-toggle";
-import { Button } from "@/components/ui/button";
 import { hideSearchParams } from "@/lib/search-params";
 
 function allAccountsSearch(hide: string[], view: "list" | "map"): string {
@@ -20,18 +20,11 @@ interface TransactionsActionsProps {
   accountId: string | undefined;
   hide: string[];
   view: "list" | "map";
-  searchOpen: boolean;
 }
 
-export function TransactionsActions({
-  accountId,
-  hide,
-  view,
-  searchOpen,
-}: TransactionsActionsProps) {
+export function TransactionsActions({ accountId, hide, view }: TransactionsActionsProps) {
   return (
     <>
-      {view === "list" ? <TransactionsSearchButton open={searchOpen} /> : null}
       <TransactionsViewToggle view={view} />
       {accountId === undefined ? (
         <TransactionsFilter />

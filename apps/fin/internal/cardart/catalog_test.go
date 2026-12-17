@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func newTestOpenCard(t *testing.T, handler http.HandlerFunc) *OpenCard {
@@ -70,10 +70,10 @@ func TestOpenCardErrors(t *testing.T) {
 		body    string
 		wantErr error
 	}{
-		{name: "unknown card", status: http.StatusNotFound, body: `{"error":"not_found"}`, wantErr: domain.ErrNotFound},
-		{name: "card without artwork", status: http.StatusOK, body: `{"id":"x","name":"X","image":null}`, wantErr: domain.ErrNotFound},
-		{name: "rate limited", status: http.StatusTooManyRequests, body: `{}`, wantErr: domain.ErrUnavailable},
-		{name: "invalid body", status: http.StatusOK, body: `not json`, wantErr: domain.ErrUnavailable},
+		{name: "unknown card", status: http.StatusNotFound, body: `{"error":"not_found"}`, wantErr: errs.ErrNotFound},
+		{name: "card without artwork", status: http.StatusOK, body: `{"id":"x","name":"X","image":null}`, wantErr: errs.ErrNotFound},
+		{name: "rate limited", status: http.StatusTooManyRequests, body: `{}`, wantErr: errs.ErrUnavailable},
+		{name: "invalid body", status: http.StatusOK, body: `not json`, wantErr: errs.ErrUnavailable},
 	}
 
 	for _, tt := range tests {

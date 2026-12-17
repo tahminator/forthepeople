@@ -1,76 +1,75 @@
-import { Link } from "react-router";
+import { ListLinkRow } from "@forthepeople/ui/components/list-section";
+import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { ListSkeleton, LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { formatDate } from "@forthepeople/ui/lib/format";
+import { cn } from "@forthepeople/ui/lib/utils";
 
-import { ErrorState } from "@/components/error-state";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { ListSkeleton, LoadingRegion } from "@/components/skeletons";
-import { formatDate, formatMoney, isNegative } from "@/lib/format";
+import { formatMoney, isNegative } from "@/lib/format";
 import type { InvestmentScope } from "@/lib/queries/investments";
 import { useInvestmentTransactions } from "@/lib/queries/investments";
-import { cn } from "@/lib/utils";
+import type { InvestmentTransaction } from "@/lib/types/api";
+
+function activityTitle(transaction: InvestmentTransaction): string {
+  return transaction.ticker !== null &&
+    transaction.ticker !== "" &&
+    !transaction.ticker.startsWith("CUR:")
+    ? `${transaction.ticker} · ${transaction.name}`
+    : transaction.name;
+}
+
+function ActivityRow({ transaction }: { transaction: InvestmentTransaction }) {
+  return (
+    <ListLinkRow
+      to={`/investments/transactions/${transaction.id}`}
+      state={{ title: transaction.name }}
+      preventScrollReset
+      title={activityTitle(transaction)}
+      subtitle={
+        <span className="capitalize">
+          {`${formatDate(transaction.postedOn)} · ${transaction.subtype} · ${transaction.accountName}`}
+        </span>
+      }
+      trailing={
+        <p
+          className={cn(
+            "shrink-0 type-body tabular-nums",
+            isNegative(transaction.amount) ? null : "text-success",
+          )}
+        >
+          {formatMoney(transaction.amount, transaction.currency)}
+        </p>
+      }
+    />
+  );
+}
 
 export function InvestmentActivity({ scope }: { scope: InvestmentScope }) {
   const transactions = useInvestmentTransactions(scope);
 
-  if (transactions.isPending) {
-    return (
-      <LoadingRegion label="Loading activity">
-        <ListSkeleton header rows={3} leading="none" />
-      </LoadingRegion>
-    );
-  }
-
-  if (transactions.isError) {
-    return <ErrorState error={transactions.error} onRetry={transactions.refetch} />;
-  }
-
-  if (transactions.data.length === 0) {
-    return null;
-  }
-
   return (
-    <ListSection header="Activity">
-      {transactions.data.map((transaction) => (
-        <ListRow key={transaction.id} className="p-0">
-          <Link
-            to={`/investments/transactions/${transaction.id}`}
-            state={{ title: transaction.name }}
-            preventScrollReset
-            className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
-          >
-            <ListRowLabel
-              title={
-                transaction.ticker !== null &&
-                transaction.ticker !== "" &&
-                !transaction.ticker.startsWith("CUR:")
-                  ? `${transaction.ticker} · ${transaction.name}`
-                  : transaction.name
-              }
-              subtitle={
-                <span className="capitalize">
-                  {`${formatDate(transaction.postedOn)} · ${transaction.subtype} · ${transaction.accountName}`}
-                </span>
-              }
-            />
-            <p
-              className={cn(
-                "shrink-0 type-body tabular-nums",
-                isNegative(transaction.amount) ? null : "text-success",
-              )}
-            >
-              {formatMoney(transaction.amount, transaction.currency)}
-            </p>
-          </Link>
-        </ListRow>
-      ))}
-      {transactions.hasNextPage ? (
-        <ListRow className="p-0">
-          <LoadMoreButton
-            loading={transactions.isFetchingNextPage}
-            onLoadMore={transactions.fetchNextPage}
-          />
-        </ListRow>
-      ) : null}
-    </ListSection>
+    <QueryContent
+      query={transactions}
+      skeleton={
+        <LoadingRegion label="Loading activity">
+          <ListSkeleton header rows={3} leading="none" />
+        </LoadingRegion>
+      }
+      isEmpty={(data) => data.length === 0}
+      empty={null}
+    >
+      {(data) => (
+        <PagedListSection
+          header="Activity"
+          hasMore={transactions.hasNextPage}
+          loadingMore={transactions.isFetchingNextPage}
+          onLoadMore={transactions.fetchNextPage}
+        >
+          {data.map((transaction) => (
+            <ActivityRow key={transaction.id} transaction={transaction} />
+          ))}
+        </PagedListSection>
+      )}
+    </QueryContent>
   );
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type subscriptionStreams struct {
@@ -52,12 +53,12 @@ func (s *subscriptionStreams) GetSubscription(_ context.Context, userID, id uuid
 		}
 	}
 
-	return domain.RecurringStream{}, domain.ErrNotFound
+	return domain.RecurringStream{}, errs.ErrNotFound
 }
 
 func (s *subscriptionStreams) Dismiss(_ context.Context, userID, id uuid.UUID) error {
 	if userID != s.owner {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	found := false
@@ -71,7 +72,7 @@ func (s *subscriptionStreams) Dismiss(_ context.Context, userID, id uuid.UUID) e
 	}
 
 	if !found {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -217,7 +218,7 @@ func TestTransactionSubscriptionSwitch(t *testing.T) {
 				}
 			}
 
-			return domain.Transaction{}, domain.ErrNotFound
+			return domain.Transaction{}, errs.ErrNotFound
 		},
 	}
 	streams := newSubscriptionStreams(owner.ID)

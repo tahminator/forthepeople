@@ -2,8 +2,9 @@ import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-quer
 import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { fetchClient } from "@/lib/api/client";
-import { ProblemError, errorMessage } from "@/lib/errors";
+import { fetchClient } from "@forthepeople/platform/lib/api/client";
+import { ProblemError, errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { invalidateMail, mailboxesKey } from "@/lib/queries/thread-cache";
 import type { MailboxList, MailboxSync } from "@/lib/types/api";
 

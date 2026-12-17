@@ -9,9 +9,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type deletableUsers struct {
@@ -39,24 +42,24 @@ func newDeletionAPI(t *testing.T, users *deletableUsers, unrevoked []string) (hu
 	user := newUser()
 	deletion := handler.NewAccountDeletionHandler(
 		service.NewUserService(users, stubRevoker{unrevoked: unrevoked}),
-		handler.CookieConfig{Domain: "fin.example.com", Secure: true},
+		session.CookieConfig{App: domain.App, Domain: "fin.example.com", Secure: true},
 	)
 
 	return newAPI(t, user, deletion), user.ID
 }
 
 func TestDeleteMeRemovesUserAndClearsCookie(t *testing.T) {
-	users := &deletableUsers{}
-	api, userID := newDeletionAPI(t, users, []string{"Chase"})
+	deletable := &deletableUsers{}
+	api, userID := newDeletionAPI(t, deletable, []string{"Chase"})
 
-	rec := api.Delete("/api/me", map[string]any{"confirmation": service.AccountDeletionPhrase})
+	rec := api.Delete("/api/me", map[string]any{"confirmation": users.AccountDeletionPhrase})
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusOK, rec.Body.String())
 	}
 
-	if !slices.Equal(users.deleted, []uuid.UUID{userID}) {
-		t.Fatalf("deleted %v, want %v", users.deleted, userID)
+	if !slices.Equal(deletable.deleted, []uuid.UUID{userID}) {
+		t.Fatalf("deleted %v, want %v", deletable.deleted, userID)
 	}
 
 	body := decode[map[string][]string](t, rec)
@@ -69,14 +72,14 @@ func TestDeleteMeRemovesUserAndClearsCookie(t *testing.T) {
 		t.Fatalf("parse Set-Cookie %q: %v", rec.Header().Get("Set-Cookie"), err)
 	}
 
-	if cookie.Name != handler.SessionCookie || cookie.Value != "" || cookie.MaxAge >= 0 {
-		t.Errorf("cookie = %+v, want cleared %s", cookie, handler.SessionCookie)
+	if cookie.Name != session.CookieName(domain.App) || cookie.Value != "" || cookie.MaxAge >= 0 {
+		t.Errorf("cookie = %+v, want cleared %s", cookie, session.CookieName(domain.App))
 	}
 }
 
 func TestDeleteMeRequiresThePhrase(t *testing.T) {
-	users := &deletableUsers{}
-	api, _ := newDeletionAPI(t, users, []string{})
+	deletable := &deletableUsers{}
+	api, _ := newDeletionAPI(t, deletable, []string{})
 
 	rec := api.Delete("/api/me", map[string]any{"confirmation": "yes"})
 
@@ -84,8 +87,8 @@ func TestDeleteMeRequiresThePhrase(t *testing.T) {
 		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
 	}
 
-	if len(users.deleted) != 0 {
-		t.Fatalf("deleted %v without confirmation", users.deleted)
+	if len(deletable.deleted) != 0 {
+		t.Fatalf("deleted %v without confirmation", deletable.deleted)
 	}
 
 	if rec.Header().Get("Set-Cookie") != "" {

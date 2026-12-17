@@ -1,10 +1,11 @@
 import { useParams } from "react-router";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { useDetailTitle } from "@forthepeople/ui/lib/hooks/use-detail-title";
+
 import { holdingLink } from "@/app/investments/_components/investments-search";
 import { MarketPerformanceView } from "@/app/investments/_components/market-performance-view";
 import { usePortfolioRange } from "@/app/investments/_hooks/use-portfolio-range";
-import { DetailPanel } from "@/components/detail-panel";
-import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 
 export function InvestmentMarketPerformancePage() {
   const { accountId, securityId = "" } = useParams();

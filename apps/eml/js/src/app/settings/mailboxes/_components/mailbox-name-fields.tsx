@@ -1,5 +1,6 @@
-import { ListRow, ListSection } from "@/components/list-section";
-import { Input } from "@/components/ui/input";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Input } from "@forthepeople/ui/components/ui/input";
+
 import type { Mailbox } from "@/lib/types/api";
 
 const maxNameLength = 100;

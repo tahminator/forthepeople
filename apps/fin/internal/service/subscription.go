@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const hoursPerDay = 24
@@ -53,7 +54,7 @@ func (s *SubscriptionService) SetTransactionSubscription(ctx context.Context, us
 	}
 
 	if !strings.HasPrefix(transaction.Amount, "-") {
-		return domain.Transaction{}, nil, fmt.Errorf("%w: only money going out can be a subscription", domain.ErrNotAllowed)
+		return domain.Transaction{}, nil, fmt.Errorf("%w: only money going out can be a subscription", errs.ErrNotAllowed)
 	}
 
 	streams, err := s.streams.ListForTransaction(ctx, userID, transactionID)

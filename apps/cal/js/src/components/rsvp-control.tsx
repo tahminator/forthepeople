@@ -1,5 +1,6 @@
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import type { AttendeeStatus, RsvpStatus } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 interface RsvpControlProps {
   value?: AttendeeStatus | undefined;

@@ -9,6 +9,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type listedFolder struct {
@@ -179,5 +180,5 @@ func (s *session) folderFor(role domain.FolderRole, known []mail.RemoteFolder) (
 		}
 	}
 
-	return "", fmt.Errorf("%w: the mailbox has no %s folder", domain.ErrUnsupported, role)
+	return "", fmt.Errorf("%w: the mailbox has no %s folder", errs.ErrUnsupported, role)
 }

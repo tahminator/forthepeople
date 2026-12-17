@@ -7,6 +7,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -84,7 +85,7 @@ func (f TransactionFilter) query(now time.Time, excludeTransfersByDefault bool) 
 	}
 
 	if len(f.Categories) > maxFilterListSize || len(f.ExcludeCategories) > maxFilterListSize || len(f.Merchant) > 200 {
-		return repository.TransactionQuery{}, invalidParams("filters are too long")
+		return repository.TransactionQuery{}, mcpkit.InvalidParams("filters are too long")
 	}
 
 	if query.AccountIDs, err = parseIDs("account_ids", f.AccountIDs); err != nil {
@@ -124,7 +125,7 @@ func (f TransactionFilter) window(now time.Time) (time.Time, time.Time, error) {
 	}
 
 	if f.From != "" {
-		return time.Time{}, time.Time{}, invalidParams("from must be empty when all is true")
+		return time.Time{}, time.Time{}, mcpkit.InvalidParams("from must be empty when all is true")
 	}
 
 	_, to, err := dateRange("", f.To, now, defaultLookback)
@@ -143,7 +144,7 @@ func dateRange(rawFrom, rawTo string, now time.Time, lookback time.Duration) (ti
 	if rawTo != "" {
 		parsed, err := time.Parse(dateLayout, rawTo)
 		if err != nil {
-			return time.Time{}, time.Time{}, invalidParams("to must be a date like 2026-01-31")
+			return time.Time{}, time.Time{}, mcpkit.InvalidParams("to must be a date like 2026-01-31")
 		}
 
 		to = parsed
@@ -154,18 +155,18 @@ func dateRange(rawFrom, rawTo string, now time.Time, lookback time.Duration) (ti
 	if rawFrom != "" {
 		parsed, err := time.Parse(dateLayout, rawFrom)
 		if err != nil {
-			return time.Time{}, time.Time{}, invalidParams("from must be a date like 2026-01-01")
+			return time.Time{}, time.Time{}, mcpkit.InvalidParams("from must be a date like 2026-01-01")
 		}
 
 		from = parsed
 	}
 
 	if from.After(to) {
-		return time.Time{}, time.Time{}, invalidParams("from must not be after to")
+		return time.Time{}, time.Time{}, mcpkit.InvalidParams("from must not be after to")
 	}
 
 	if to.Sub(from) > maxQuerySpan {
-		return time.Time{}, time.Time{}, invalidParams("the date range may span at most 5 years")
+		return time.Time{}, time.Time{}, mcpkit.InvalidParams("the date range may span at most 5 years")
 	}
 
 	return from, to, nil
@@ -173,7 +174,7 @@ func dateRange(rawFrom, rawTo string, now time.Time, lookback time.Duration) (ti
 
 func parseIDs(field string, raw []string) ([]uuid.UUID, error) {
 	if len(raw) > maxFilterListSize {
-		return nil, invalidParams("%s may hold at most %d IDs", field, maxFilterListSize)
+		return nil, mcpkit.InvalidParams("%s may hold at most %d IDs", field, maxFilterListSize)
 	}
 
 	ids := make([]uuid.UUID, 0, len(raw))
@@ -181,7 +182,7 @@ func parseIDs(field string, raw []string) ([]uuid.UUID, error) {
 	for _, value := range raw {
 		id, err := uuid.Parse(value)
 		if err != nil {
-			return nil, invalidParams("%s must contain IDs returned by fin, got %q", field, value)
+			return nil, mcpkit.InvalidParams("%s must contain IDs returned by fin, got %q", field, value)
 		}
 
 		ids = append(ids, id)
@@ -197,7 +198,7 @@ func parseAccountTypes(raw []string) ([]domain.AccountType, error) {
 		accountType := domain.AccountType(value)
 
 		if !accountType.Valid() {
-			return nil, invalidParams("unknown account type %q", value)
+			return nil, mcpkit.InvalidParams("unknown account type %q", value)
 		}
 
 		types = append(types, accountType)
@@ -216,7 +217,7 @@ func parseDirection(raw string) (repository.Direction, error) {
 		return repository.DirectionOutflow, nil
 	}
 
-	return "", invalidParams("direction must be inflow, outflow or any")
+	return "", mcpkit.InvalidParams("direction must be inflow, outflow or any")
 }
 
 func parseAmount(field, raw string) (*string, error) {
@@ -225,7 +226,7 @@ func parseAmount(field, raw string) (*string, error) {
 	}
 
 	if !decimalPattern.MatchString(raw) {
-		return nil, invalidParams("%s must be a positive decimal such as 25 or 19.99", field)
+		return nil, mcpkit.InvalidParams("%s must be a positive decimal such as 25 or 19.99", field)
 	}
 
 	return &raw, nil

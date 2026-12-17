@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type ConnectionRepository struct {
@@ -171,7 +173,7 @@ func (r *ConnectionRepository) ListByUser(ctx context.Context, userID uuid.UUID,
 		return nil, 0, err
 	}
 
-	total, err := count(ctx, r.pool, countConnectionsByUser, userID)
+	total, err := pgkit.Count(ctx, r.pool, countConnectionsByUser, userID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -250,7 +252,7 @@ func (r *ConnectionRepository) ListByUserAndStatus(
 		return nil, 0, err
 	}
 
-	total, err := count(ctx, r.pool, countConnectionsByUserAndStatus, userID, status)
+	total, err := pgkit.Count(ctx, r.pool, countConnectionsByUserAndStatus, userID, status)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -333,7 +335,7 @@ func (r *ConnectionRepository) findOne(ctx context.Context, query string, args .
 
 	connection, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Connection])
 	if err != nil {
-		return domain.Connection{}, notFound(err)
+		return domain.Connection{}, pgkit.NotFound(err)
 	}
 
 	return connection, nil
@@ -360,7 +362,7 @@ func (r *ConnectionRepository) update(ctx context.Context, query string, args ..
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

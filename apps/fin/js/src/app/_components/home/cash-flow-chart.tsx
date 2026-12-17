@@ -2,11 +2,13 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
+import { formatDate, formatShortDate } from "@forthepeople/ui/lib/format";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { formatDate, formatMoney, formatShortDate } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import type { CurrencyCashFlow } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 const chartConfig = {
   in: {

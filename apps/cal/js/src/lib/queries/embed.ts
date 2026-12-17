@@ -1,4 +1,5 @@
-import { fetchClient } from "@/lib/api/client";
+import { fetchClient } from "@forthepeople/platform/lib/api/client";
+
 import type { RsvpStatus } from "@/lib/types/api";
 
 const { GET: getEmbed, POST: postEmbed } = fetchClient;

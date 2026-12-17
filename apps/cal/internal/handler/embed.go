@@ -12,26 +12,31 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/oauth"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
 )
 
-var embedRateLimit = domain.RateLimit{Scope: domain.RateLimitScopeEmbed, Max: 120, Window: time.Minute}
+var embedRateLimit = ratelimit.Limit{Scope: domain.RateLimitScopeEmbed, Max: 120, Window: time.Minute}
 
 type EmbedTokenVerifier interface {
-	VerifyAccessTokenFor(ctx context.Context, token, resource string) (domain.AccessGrant, error)
+	VerifyAccessTokenFor(ctx context.Context, token, resource string) (oauth.AccessGrant, error)
 }
 
 type EmbedHandler struct {
 	embeds        *service.EmbedService
 	oauth         EmbedTokenVerifier
 	embedResource string
-	limiter       RateLimiter
+	limiter       oauthserver.RateLimiter
 }
 
 func NewEmbedHandler(
 	embeds *service.EmbedService,
 	oauth EmbedTokenVerifier,
 	embedResource string,
-	limiter RateLimiter,
+	limiter oauthserver.RateLimiter,
 ) *EmbedHandler {
 	return &EmbedHandler{
 		embeds:        embeds,
@@ -93,7 +98,7 @@ func (h *EmbedHandler) mint(ctx context.Context, input *MintEmbedInput) (*MintEm
 	}
 
 	grant, err := h.oauth.VerifyAccessTokenFor(ctx, token, h.embedResource)
-	if errors.Is(err, domain.ErrInvalidToken) {
+	if errors.Is(err, oauth.ErrInvalidAccessToken) {
 		return nil, huma.Error401Unauthorized("invalid or expired access token")
 	}
 
@@ -101,7 +106,7 @@ func (h *EmbedHandler) mint(ctx context.Context, input *MintEmbedInput) (*MintEm
 		return nil, problem(ctx, err)
 	}
 
-	if !grant.User.AcceptedTerms() {
+	if !grant.User.AcceptedTermsSince(domain.TermsUpdatedAt) {
 		return nil, huma.Error403Forbidden("accept the terms in the cal app to continue")
 	}
 
@@ -196,7 +201,7 @@ func (h *EmbedHandler) allowEmbed(ctx context.Context, key string) error {
 	}
 
 	if !decision.Allowed {
-		return throttled(&domain.ThrottledError{RetryAfter: decision.RetryAfter}, "Too many requests.")
+		return httpkit.Throttled(&errs.ThrottledError{RetryAfter: decision.RetryAfter}, "Too many requests.")
 	}
 
 	return nil

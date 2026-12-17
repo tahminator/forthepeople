@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { EditBudgetDialog } from "@/app/budgets/_components/edit-budget-dialog";
-import { Button } from "@/components/ui/button";
 import type { Budget } from "@/lib/types/api";
 
 export function EditBudgetButton({ budget }: { budget: Budget }) {

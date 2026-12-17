@@ -24,7 +24,7 @@ This plan changes these sections of earlier plans:
 | Verification     | Keys are stored only after the provider accepts them: Plaid by creating a Link token with fin's redirect URI and products, Alpaca by fetching the latest `SPY` trade                                       | Catches wrong keys, an unregistered redirect URI and missing products at entry instead of at first bank link |
 | Switching Plaid  | Changing the Plaid client ID or environment is refused while the user has connections; rotating the secret is allowed                                                                                     | Access tokens belong to the client and environment that created them                                          |
 | Storage          | `user_provider_credentials` rows hold only the encrypted client ID and secret ([credential-encryption.md](credential-encryption.md)); secrets never appear in a DTO                    | Plaid's Developer Policy requires the client ID and secret to be encrypted in storage                          |
-| Admin            | `users.is_admin boolean NOT NULL DEFAULT false`. The first admin is bootstrapped with `just seed-admin <email>` against the target `DATABASE_URL`                                                         | One flag is enough for a handful of users                                                                     |
+| Admin            | `users.is_admin boolean NOT NULL DEFAULT false`. The first admin is bootstrapped with `just fin seed-admin <email>` against the target `DATABASE_URL`                                                         | One flag is enough for a handful of users                                                                     |
 | Admin guardrails | Admins cannot demote or delete themselves. A user's email can change only before their first sign-in; afterwards remove and re-add them                                                                  | Prevents lock-out, and an email change after sign-in would hand someone else's data to a new Google account   |
 | Removal          | Deleting a user cascades every row they own: sessions, keys, connections, accounts, transactions, investments and OAuth grants                                                                           | Same as removing a row by hand before                                                                         |
 
@@ -64,7 +64,7 @@ The Plaid instructions cover creating a dashboard account, copying the client ID
 
 ## 5. Operations
 
-- Run migrations before rolling out, then bootstrap the first admin once: `DATABASE_URL=<production> just seed-admin a@tahmid.io` (or `UPDATE users SET is_admin = true WHERE lower(email) = lower('a@tahmid.io');`).
+- Run migrations before rolling out, then bootstrap the first admin once: `DATABASE_URL=<production> just fin seed-admin a@tahmid.io` (or `UPDATE users SET is_admin = true WHERE lower(email) = lower('a@tahmid.io');`).
 - Existing users keep any stored keys; users without Plaid keys, or without Alpaca keys who have not skipped it on that device, see onboarding on their next visit.
 - Each user's Plaid dashboard must list `<PUBLIC_URL>/connections/oauth` as an allowed redirect URI; verification fails with Plaid's message until it does.
 

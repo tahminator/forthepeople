@@ -10,6 +10,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mcpserver"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 var errFake = errors.New("fake service error")
@@ -22,58 +23,58 @@ type fakeServices struct {
 	sent    service.SendResult
 }
 
-func (f *fakeServices) ListThreads(_ context.Context, _ domain.User, request service.ThreadListRequest) (service.ThreadPage, error) {
+func (f *fakeServices) ListThreads(_ context.Context, _ users.User, request service.ThreadListRequest) (service.ThreadPage, error) {
 	f.calls = append(f.calls, "list")
 	f.request = request
 
 	return service.ThreadPage{}, errFake
 }
 
-func (f *fakeServices) Thread(context.Context, domain.User, uuid.UUID) (domain.ThreadDetail, error) {
+func (f *fakeServices) Thread(context.Context, users.User, uuid.UUID) (domain.ThreadDetail, error) {
 	f.calls = append(f.calls, "thread")
 
 	return domain.ThreadDetail{}, errFake
 }
 
-func (f *fakeServices) Body(context.Context, domain.User, uuid.UUID, bool) (domain.MessageBody, error) {
+func (f *fakeServices) Body(context.Context, users.User, uuid.UUID, bool) (domain.MessageBody, error) {
 	f.calls = append(f.calls, "body")
 
 	return domain.MessageBody{}, errFake
 }
 
-func (f *fakeServices) UnreadCounts(context.Context, domain.User) ([]domain.UnreadCount, error) {
+func (f *fakeServices) UnreadCounts(context.Context, users.User) ([]domain.UnreadCount, error) {
 	f.calls = append(f.calls, "unread")
 
 	return nil, errFake
 }
 
-func (f *fakeServices) Create(_ context.Context, _ domain.User, start service.DraftStart) (domain.DraftDetail, error) {
+func (f *fakeServices) Create(_ context.Context, _ users.User, start service.DraftStart) (domain.DraftDetail, error) {
 	f.calls = append(f.calls, "create")
 	f.start = start
 
 	return domain.DraftDetail{}, errFake
 }
 
-func (f *fakeServices) Get(context.Context, domain.User, uuid.UUID) (domain.DraftDetail, error) {
+func (f *fakeServices) Get(context.Context, users.User, uuid.UUID) (domain.DraftDetail, error) {
 	f.calls = append(f.calls, "get")
 
 	return domain.DraftDetail{}, errFake
 }
 
-func (f *fakeServices) Save(_ context.Context, _ domain.User, _ uuid.UUID, version int, _ domain.DraftContent) (domain.DraftDetail, error) {
+func (f *fakeServices) Save(_ context.Context, _ users.User, _ uuid.UUID, version int, _ domain.DraftContent) (domain.DraftDetail, error) {
 	f.calls = append(f.calls, "save")
 	f.version = version
 
 	return domain.DraftDetail{}, errFake
 }
 
-func (f *fakeServices) Send(context.Context, domain.User, uuid.UUID) (service.SendResult, error) {
+func (f *fakeServices) Send(context.Context, users.User, uuid.UUID) (service.SendResult, error) {
 	f.calls = append(f.calls, "send")
 
 	return f.sent, nil
 }
 
-func (f *fakeServices) Delete(context.Context, domain.User, uuid.UUID) error {
+func (f *fakeServices) Delete(context.Context, users.User, uuid.UUID) error {
 	f.calls = append(f.calls, "delete")
 
 	return errFake
@@ -83,7 +84,7 @@ func TestMCPSenderAdapterForwardsToTheDraftService(t *testing.T) {
 	threadID := uuid.New()
 	fake := &fakeServices{sent: service.SendResult{MailboxID: uuid.New(), ThreadID: &threadID}}
 	drafts := newMCPDrafts(fake)
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 	messageID := uuid.New()
 
 	if _, err := drafts.StartDraft(t.Context(), user, nil, domain.DraftModeReplyAll, &messageID); !errors.Is(err, errFake) {
@@ -112,7 +113,7 @@ func TestMCPAdaptersForwardToTheServices(t *testing.T) {
 	fake := &fakeServices{}
 	messages := newMCPMessages(fake)
 	drafts := newMCPDrafts(fake)
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 	mailboxID := uuid.New()
 
 	errs := []error{}

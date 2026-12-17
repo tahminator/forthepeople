@@ -1,18 +1,18 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+import { Progress } from "@forthepeople/ui/components/ui/progress";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import {
   overIndicator,
   percentSpent,
   remainingLabel,
 } from "@/app/budgets/_components/budget-progress";
-import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { formatBudgetName, formatMoney } from "@/lib/format";
 import type { Budget } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface BudgetSummaryProps {
   budget: Budget;
@@ -75,14 +75,5 @@ export function BudgetSummary({ budget, picker, onPrevious, onNext }: BudgetSumm
         </p>
       </CardContent>
     </Card>
-  );
-}
-
-export function BudgetSummarySkeleton() {
-  return (
-    <LoadingRegion label="Loading budget">
-      <SummaryCardSkeleton />
-      <ListSkeleton header rows={4} leading="badge" />
-    </LoadingRegion>
   );
 }

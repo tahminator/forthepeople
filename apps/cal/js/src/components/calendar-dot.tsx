@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 interface CalendarDotProps {
   color?: string | undefined;

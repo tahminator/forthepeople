@@ -10,17 +10,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+} from "@forthepeople/ui/components/ui/alert-dialog";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Checkbox } from "@forthepeople/ui/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { errorMessage } from "@/lib/errors";
+} from "@forthepeople/ui/components/ui/dialog";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useDeleteEvent } from "@/lib/queries/events";
 import type { EditScope, Event } from "@/lib/types/api";
 

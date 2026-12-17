@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +11,10 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
-	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/push"
+	"github.com/tahminator/forthepeople/internal/pushsub"
+	"github.com/tahminator/forthepeople/internal/telemetry"
 )
 
 type notificationFixture struct {
@@ -95,10 +99,10 @@ func TestMailboxSyncedNotifiesPerThread(t *testing.T) {
 		t.Fatalf("sent %d messages, want 2: %+v", len(f.push.sent), f.push.sent)
 	}
 
-	wantSecond := domain.PushMessage{Title: "sender@example.com", Body: "(no subject)", Tag: second.String(), URL: "/threads/" + second.String()}
-	wantFirst := domain.PushMessage{Title: "Grace", Body: "Lunch?", Tag: first.String(), URL: "/threads/" + first.String()}
+	wantSecond := pushsub.Message{Title: "sender@example.com", Body: "(no subject)", Tag: second.String(), URL: "/threads/" + second.String()}
+	wantFirst := pushsub.Message{Title: "Grace", Body: "Lunch?", Tag: first.String(), URL: "/threads/" + first.String()}
 
-	for i, want := range []domain.PushMessage{wantSecond, wantFirst} {
+	for i, want := range []pushsub.Message{wantSecond, wantFirst} {
 		got := f.push.sent[i]
 
 		if got.userID != f.userID || got.message.Badge == nil || *got.message.Badge != 3 {
@@ -202,10 +206,33 @@ func TestMailboxSyncedClaimFailureSendsNothing(t *testing.T) {
 	}
 }
 
+type stubPushSubscriptions struct {
+	pushsub.Store
+	subscriptions []pushsub.Subscription
+}
+
+func (s *stubPushSubscriptions) ListByUser(context.Context, uuid.UUID) ([]pushsub.Subscription, error) {
+	return s.subscriptions, nil
+}
+
+func (s *stubPushSubscriptions) MarkSuccess(context.Context, uuid.UUID, time.Time) error {
+	return nil
+}
+
+type stubPushSender struct {
+	payloads [][]byte
+}
+
+func (s *stubPushSender) Send(_ context.Context, _ push.Target, payload []byte) error {
+	s.payloads = append(s.payloads, payload)
+
+	return nil
+}
+
 func TestNotificationPayloadHasNoBodyText(t *testing.T) {
-	subscriptions := &fakePushSubscriptions{subscriptions: []domain.PushSubscription{newPushSubscription("https://push.example.com/a")}, marked: map[uuid.UUID]time.Time{}}
-	sender := &fakePushSender{errs: map[string]error{}}
-	pushService := NewPushService(subscriptions, sender, PushConfig{Enabled: true}, nil, metrics.Noop{})
+	subscriptions := &stubPushSubscriptions{subscriptions: []pushsub.Subscription{{ID: uuid.New(), Endpoint: "https://push.example.com/a"}}}
+	sender := &stubPushSender{}
+	pushService := pushsub.NewService(subscriptions, sender, pushsub.Config{Enabled: true}, nil, telemetry.Noop{})
 	thread := uuid.New()
 	notifications := &fakeNotifications{claim: activeClaim(freshMail(thread, "Grace", "Lunch?", time.Minute)), unread: 0}
 	service := NewNotificationService(notifications, pushService)
@@ -213,13 +240,13 @@ func TestNotificationPayloadHasNoBodyText(t *testing.T) {
 
 	service.MailboxSynced(t.Context(), uuid.New(), uuid.New())
 
-	if len(sender.sent) != 1 {
-		t.Fatalf("sent %d, want 1", len(sender.sent))
+	if len(sender.payloads) != 1 {
+		t.Fatalf("sent %d, want 1", len(sender.payloads))
 	}
 
 	var payload map[string]any
 
-	if err := json.Unmarshal(sender.sent[0].payload, &payload); err != nil {
+	if err := json.Unmarshal(sender.payloads[0], &payload); err != nil {
 		t.Fatalf("decode payload: %v", err)
 	}
 
@@ -235,20 +262,8 @@ func TestNotificationPayloadHasNoBodyText(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(string(sender.sent[0].payload), "snippet") {
-		t.Errorf("payload %s mentions a snippet", sender.sent[0].payload)
-	}
-}
-
-func TestPushPayloadOmitsBadgeWhenUnset(t *testing.T) {
-	f := newPushFixture(true, newPushSubscription("https://push.example.com/a"))
-
-	if err := f.service.SendToUser(t.Context(), uuid.New(), domain.PushMessage{Title: "t", Body: "b", Tag: "x", URL: "/"}); err != nil {
-		t.Fatalf("SendToUser: %v", err)
-	}
-
-	if strings.Contains(string(f.sender.sent[0].payload), "badge") {
-		t.Errorf("payload %s includes a badge", f.sender.sent[0].payload)
+	if strings.Contains(string(sender.payloads[0]), "snippet") {
+		t.Errorf("payload %s mentions a snippet", sender.payloads[0])
 	}
 }
 
@@ -264,9 +279,9 @@ func TestNotificationSettingsWrites(t *testing.T) {
 		t.Errorf("SetMailboxNotify err %v id %s flag %v, want nil, %s and false", err, f.notifications.mailboxID, f.notifications.mailboxFlag, mailboxID)
 	}
 
-	f.notifications.setErr = domain.ErrNotFound
+	f.notifications.setErr = errs.ErrNotFound
 
-	if err := f.service.SetMailboxNotify(t.Context(), f.userID, mailboxID, true); !errors.Is(err, domain.ErrNotFound) {
+	if err := f.service.SetMailboxNotify(t.Context(), f.userID, mailboxID, true); !errors.Is(err, errs.ErrNotFound) {
 		t.Errorf("SetMailboxNotify err = %v, want ErrNotFound", err)
 	}
 }

@@ -1,10 +1,10 @@
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage, retryAfterSeconds } from "@/lib/errors";
-import { useTestPushCooldown } from "@/lib/hooks/use-test-push-cooldown";
-import { useTestPush } from "@/lib/queries/push";
+import { useTestPushCooldown } from "@forthepeople/platform/lib/hooks/use-test-push-cooldown";
+import { useTestPush } from "@forthepeople/platform/lib/queries/push";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage, retryAfterSeconds } from "@forthepeople/ui/lib/errors";
 
 const testCooldownSeconds = 60;
 

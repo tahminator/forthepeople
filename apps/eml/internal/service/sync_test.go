@@ -13,6 +13,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type syncFixture struct {
@@ -23,7 +26,7 @@ type syncFixture struct {
 	provider  *mailFake
 	recorder  *syncRecorder
 	service   *SyncService
-	user      domain.User
+	user      users.User
 	mailbox   domain.Mailbox
 }
 
@@ -52,7 +55,7 @@ func newSyncFixture(t *testing.T) *syncFixture {
 		&memStates{store: store},
 		f.threads,
 		f.messages,
-		NewRateLimiter(&cooldownLimits{}),
+		ratelimit.NewLimiter(&cooldownLimits{}),
 		f.recorder,
 		SyncSettings{Cooldown: 30 * time.Second, WindowDays: 90, WindowMax: 2000},
 		fixedClock,
@@ -575,7 +578,7 @@ func TestSyncNowUnknownMailbox(t *testing.T) {
 	f := newSyncFixture(t)
 	other := newTestMailbox(f.user.ID)
 
-	if _, err := f.service.SyncNow(context.Background(), f.user, &other.ID); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := f.service.SyncNow(context.Background(), f.user, &other.ID); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("got %v, want not found", err)
 	}
 }
@@ -639,7 +642,7 @@ func TestSyncSchedulerRunOnce(t *testing.T) {
 		return mail.SyncCursor{}, nil
 	}
 
-	scheduler := NewSyncScheduler(f.service, f.mailboxes, f.recorder, "*/5 * * * *", fixedClock)
+	scheduler := NewSyncScheduler(f.service, f.mailboxes, f.recorder, nil, fixedClock)
 
 	summary := scheduler.RunOnce(context.Background())
 
@@ -667,19 +670,9 @@ func TestSyncSchedulerRunOnce(t *testing.T) {
 func TestSyncSchedulerOffReturnsImmediately(t *testing.T) {
 	f := newSyncFixture(t)
 
-	scheduler := NewSyncScheduler(f.service, f.mailboxes, f.recorder, "off", fixedClock)
+	scheduler := NewSyncScheduler(f.service, f.mailboxes, f.recorder, nil, fixedClock)
 
-	requireNoError(t, scheduler.Run(context.Background()))
-}
-
-func TestSyncSchedulerRejectsABadSchedule(t *testing.T) {
-	f := newSyncFixture(t)
-
-	scheduler := NewSyncScheduler(f.service, f.mailboxes, f.recorder, "every now and then", fixedClock)
-
-	if err := scheduler.Run(context.Background()); err == nil {
-		t.Fatal("expected an error")
-	}
+	scheduler.Run(context.Background())
 }
 
 func TestSyncMailboxResumesPartialInitialSync(t *testing.T) {

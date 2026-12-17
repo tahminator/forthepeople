@@ -9,6 +9,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 type RefreshDataInput struct {
@@ -33,7 +35,7 @@ type RefreshDataOutput struct {
 
 func (t *toolset) refreshData(ctx context.Context, input RefreshDataInput) (RefreshDataOutput, error) {
 	if !t.grant.Has(domain.ScopeSync) {
-		return RefreshDataOutput{}, invalidParams("this app was not allowed to refresh data")
+		return RefreshDataOutput{}, mcpkit.InvalidParams("this app was not allowed to refresh data")
 	}
 
 	wanted, err := parseIDs("connection_ids", input.ConnectionIDs)
@@ -68,7 +70,7 @@ func (t *toolset) refreshData(ctx context.Context, input RefreshDataInput) (Refr
 
 	for _, id := range wanted {
 		if _, ok := attempted[id]; !ok {
-			return RefreshDataOutput{}, invalidParams("connection %s was not found; use list_connections", id)
+			return RefreshDataOutput{}, mcpkit.InvalidParams("connection %s was not found; use list_connections", id)
 		}
 	}
 
@@ -112,14 +114,14 @@ func (t *toolset) refreshOne(ctx context.Context, connection domain.Connection) 
 
 	err := t.deps.Syncer.Sync(ctx, t.userID(), connection.ID, metrics.SyncTriggerMCP)
 
-	var throttled *domain.ThrottledError
+	var throttled *errs.ThrottledError
 
 	switch {
 	case err == nil:
 		return "synced", 0
 	case errors.As(err, &throttled):
 		return "throttled", max(int(math.Ceil(throttled.RetryAfter.Seconds())), 1)
-	case errors.Is(err, domain.ErrReauthRequired):
+	case errors.Is(err, errs.ErrReauthRequired):
 		return "needs_reauth", 0
 	}
 

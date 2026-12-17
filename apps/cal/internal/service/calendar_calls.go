@@ -11,6 +11,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/telemetry"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -20,20 +23,20 @@ const (
 )
 
 type CalendarOpener interface {
-	Open(ctx context.Context, user domain.User, accountID uuid.UUID) (OpenAccount, error)
+	Open(ctx context.Context, user users.User, accountID uuid.UUID) (OpenAccount, error)
 	For(account domain.Account) (OpenAccount, error)
 }
 
-func callOutcome(err error) metrics.CallOutcome {
+func callOutcome(err error) telemetry.CallOutcome {
 	if err != nil {
-		return metrics.CallError
+		return telemetry.CallError
 	}
 
-	return metrics.CallSuccess
+	return telemetry.CallSuccess
 }
 
 func isReauth(err error) bool {
-	return errors.Is(err, calendar.ErrReauthRequired) || errors.Is(err, calendar.ErrAdminPolicy) || errors.Is(err, domain.ErrReauthRequired)
+	return errors.Is(err, calendar.ErrReauthRequired) || errors.Is(err, calendar.ErrAdminPolicy) || errors.Is(err, errs.ErrReauthRequired)
 }
 
 func recordProviderCall(recorder metrics.Recorder, operation metrics.ProviderOperation, err error) {
@@ -45,9 +48,9 @@ func providerFailure(ctx context.Context, accounts repository.AccountRepository,
 	case err == nil:
 		return nil
 	case errors.Is(err, calendar.ErrNotFound):
-		return fmt.Errorf("%w: this event no longer exists in Google Calendar", domain.ErrNotFound)
+		return fmt.Errorf("%w: this event no longer exists in Google Calendar", errs.ErrNotFound)
 	case errors.Is(err, calendar.ErrForbidden):
-		return fmt.Errorf("%w: Google Calendar does not allow this change", domain.ErrNotAllowed)
+		return fmt.Errorf("%w: Google Calendar does not allow this change", errs.ErrNotAllowed)
 	case isReauth(err):
 		result := domain.AccountSyncResult{Status: domain.AccountStatusNeedsReauth, LastError: new(reauthMessage)}
 
@@ -55,9 +58,9 @@ func providerFailure(ctx context.Context, accounts repository.AccountRepository,
 			slog.WarnContext(ctx, "mark account needs reauth", "account", open.Account.ID, "err", setErr)
 		}
 
-		return fmt.Errorf("%w: reconnect this account to continue", domain.ErrReauthRequired)
+		return fmt.Errorf("%w: reconnect this account to continue", errs.ErrReauthRequired)
 	case errors.Is(err, calendar.ErrUnavailable):
-		return fmt.Errorf("%w: %s", domain.ErrUnavailable, unavailableMessage)
+		return fmt.Errorf("%w: %s", errs.ErrUnavailable, unavailableMessage)
 	}
 
 	return err

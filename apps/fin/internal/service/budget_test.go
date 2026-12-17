@@ -9,6 +9,8 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 var (
@@ -82,7 +84,7 @@ func newBudgetFixture(t *testing.T) *budgetFixture {
 			f.record("budgets.get")
 
 			if userID != f.userID || id != f.current.ID {
-				return domain.Budget{}, domain.ErrNotFound
+				return domain.Budget{}, errs.ErrNotFound
 			}
 
 			return f.current, nil
@@ -257,8 +259,8 @@ func TestBudgetCreateRefusesMoreThanFiftyBudgets(t *testing.T) {
 		wantErr error
 	}{
 		{name: "forty-ninth existing", count: 49},
-		{name: "at the limit", count: 50, wantErr: domain.ErrConflict},
-		{name: "beyond the limit", count: 51, wantErr: domain.ErrConflict},
+		{name: "at the limit", count: 50, wantErr: errs.ErrConflict},
+		{name: "beyond the limit", count: 51, wantErr: errs.ErrConflict},
 	}
 
 	for _, tt := range tests {
@@ -315,7 +317,7 @@ func TestBudgetCheckPushesOnlyForNewlyRecordedAlerts(t *testing.T) {
 		t.Errorf("BudgetAlerted = %d, want 1", f.recorder.alerted)
 	}
 
-	want := []domain.PushMessage{budgetMessage(fresh)}
+	want := []pushsub.Message{budgetMessage(fresh)}
 	if !slices.Equal(f.pusher.messages, want) || !slices.Equal(f.pusher.users, []uuid.UUID{f.userID}) {
 		t.Errorf("pushes = %+v to %v, want %+v to %v", f.pusher.messages, f.pusher.users, want, f.userID)
 	}
@@ -415,7 +417,7 @@ func TestBudgetAlertMessage(t *testing.T) {
 			status.Amount = tt.amount
 			status.Spent = tt.spent
 
-			want := domain.PushMessage{
+			want := pushsub.Message{
 				Title: "Over budget",
 				Body:  tt.wantBody,
 				Tag:   "budget-" + status.ID.String() + "-2026-03-01-" + tt.spent,
@@ -506,8 +508,8 @@ func TestBudgetUpdateOfUnknownBudgetIsNotFound(t *testing.T) {
 	f := newBudgetFixture(t)
 
 	_, err := f.service.Update(t.Context(), uuid.New(), f.current.ID, f.input())
-	if !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("Update error = %v, want %v", err, domain.ErrNotFound)
+	if !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("Update error = %v, want %v", err, errs.ErrNotFound)
 	}
 
 	if slices.Contains(f.calls, "budgets.update") {
@@ -589,7 +591,7 @@ type fakeCustomCategories map[uuid.UUID]domain.CustomCategory
 func (f fakeCustomCategories) Get(_ context.Context, userID, id uuid.UUID) (domain.CustomCategory, error) {
 	category, ok := f[id]
 	if !ok || category.UserID != userID {
-		return domain.CustomCategory{}, domain.ErrNotFound
+		return domain.CustomCategory{}, errs.ErrNotFound
 	}
 
 	return category, nil

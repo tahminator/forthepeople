@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 const undoWindowSeconds = 5;
 

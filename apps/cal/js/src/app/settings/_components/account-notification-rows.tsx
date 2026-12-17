@@ -1,10 +1,11 @@
 import { toast } from "sonner";
 
-import { SwitchRow } from "@/app/settings/_components/switch-row";
-import { ListRow, ListSection } from "@/components/list-section";
-import { SelectField } from "@/components/select-field";
-import { SelectItem } from "@/components/ui/select";
-import { errorMessage } from "@/lib/errors";
+import { SwitchRow } from "@forthepeople/platform/components/settings/switch-row";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { SelectField } from "@forthepeople/ui/components/select-field";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useAccounts } from "@/lib/queries/accounts";
 import {
   useNotificationSettings,

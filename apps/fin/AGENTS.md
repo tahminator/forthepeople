@@ -1,12 +1,14 @@
 # AGENTS.md
 
-fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`).
+fin is a personal finance tracker, one of the three apps in the forthepeople monorepo: a Go `package main` (`./`, app code in `./internal/`, the dev-only `./cmd/sandbox-reset-login`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). Shared Go lives in the root `internal/`, shared frontend code in `packages/`.
 
 ## Read first
 
-- [STYLEGUIDE.md](STYLEGUIDE.md): engineering conventions and hard rules (no comments, natural blank lines, layering, lint, tests). Follow it for every change.
+- The repository [AGENTS.md](../../AGENTS.md): layout, where shared and app code go, commands, pull request rules and the shared-table rule.
+- The repository [STYLEGUIDE.md](../../STYLEGUIDE.md): the conventions and hard rules all three apps share (no comments, natural blank lines, layering, secret handling, design language, lint, tests, database changes). Follow it for every change.
+- [STYLEGUIDE.md](STYLEGUIDE.md): fin's own rules on top of it (money, Plaid and Alpaca, provider credentials).
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
-  - [init.md](agents/plan/init.md): the base application, CI/CD included.
+  - [init.md](agents/plan/init.md): the base application, CI/CD included (§12, now the pipeline shared by all three apps).
   - [mcp.md](agents/plan/mcp.md): the MCP server and its OAuth authorization server at `/mcp`.
   - [investments.md](agents/plan/investments.md): investment sync, Alpaca market data and the Investments tab.
   - [onboarding.md](agents/plan/onboarding.md): per-user Plaid and Alpaca keys entered during onboarding, and the admin-managed allow-list.
@@ -21,7 +23,7 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
   - [budget-transactions.md](agents/plan/budget-transactions.md): the per-budget page listing the transactions counted toward it in the current period.
   - [budget-history.md](agents/plan/budget-history.md): past weeks and months of a budget, with a history chart and each period's transactions.
   - [transaction-category.md](agents/plan/transaction-category.md): changing a transaction's category, kept across syncs.
-  - [settings.md](agents/plan/settings.md): the Settings page behind the toolbar cog, holding theme, provider keys, MCP and sign out.
+  - [settings.md](agents/plan/settings.md): the Settings page behind the toolbar cog, now the searchable settings layout shared with cal and eml: provider keys, notifications, appearance and text size, MCP, admin and account.
   - [subscriptions.md](agents/plan/subscriptions.md): recurring charges from Plaid, the Subscriptions row on Home, adding and removing subscriptions, and the MCP `find_recurring` tool.
   - [transaction-map.md](agents/plan/transaction-map.md): transaction locations from Plaid and the map view on Transactions.
   - [transaction-search.md](agents/plan/transaction-search.md): searching transactions by text, amount and date, and collapsing a day of transactions.
@@ -37,20 +39,6 @@ fin is a personal finance tracker: a Go backend (`./`), a Vite + React PWA (`./j
 - New features get their own file in `agents/plan/` instead of growing `init.md`. A new plan lists the sections of earlier plans it changes.
 - Plans describe intended design; not everything in them is implemented yet.
 
-## Pull requests
+## Commands and pull requests
 
-- Database migrations go in DB-only PRs (any number of migrations, nothing else), merged before the app PR that uses them. Follow [Database changes](STYLEGUIDE.md#database-changes) in STYLEGUIDE.md, including the one-open-DB-PR merge queue; CI fails a PR that mixes migrations with other files or collides on a migration number.
-
-- Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
-- A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
-- Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- Never commit PR screenshots, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
-
-  ```sh
-  curl -sS -X POST \
-    "https://uploads.github.com/user-attachments/assets?name=home-light.png&content_type=image/png&repository_id=$(gh api repos/tahminator/fin --jq .id)" \
-    -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/json" \
-    --data-binary @home-light.png
-  ```
-
-  The endpoint is undocumented and may change. If it fails, or your environment can't reach it, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.
+Run commands from the repository root: `just fin <recipe>` for fin's recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `seed-dev`, `sandbox-reset-login`, `gen`, `build`, ...), and `just lint fin` and `just test fin` for fin plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes (README screenshots with demo data live in `screenshots/`), and `/try app=fin` and `/revert app=fin` to deploy and roll back.

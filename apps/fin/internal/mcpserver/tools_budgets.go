@@ -8,6 +8,8 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const maxListedBudgets = 50
@@ -111,7 +113,7 @@ type UpdateBudgetInput struct {
 func (t *toolset) updateBudget(ctx context.Context, input UpdateBudgetInput) (BudgetOutput, error) {
 	id, err := uuid.Parse(input.BudgetID)
 	if err != nil {
-		return BudgetOutput{}, invalidParams("budget_id must be an ID returned by list_budgets")
+		return BudgetOutput{}, mcpkit.InvalidParams("budget_id must be an ID returned by list_budgets")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -124,7 +126,7 @@ func (t *toolset) updateBudget(ctx context.Context, input UpdateBudgetInput) (Bu
 
 	index := slices.IndexFunc(statuses, func(status domain.BudgetStatus) bool { return status.ID == id })
 	if index < 0 {
-		return BudgetOutput{}, domain.ErrNotFound
+		return BudgetOutput{}, errs.ErrNotFound
 	}
 
 	current := statuses[index]
@@ -154,7 +156,7 @@ func budgetInput(category, period, amount, currency string) (domain.BudgetInput,
 
 	if category != "" {
 		if !slices.Contains(budgetCategories, category) {
-			return domain.BudgetInput{}, invalidParams("category must be one of %s, or left out for all spending", strings.Join(budgetCategories, ", "))
+			return domain.BudgetInput{}, mcpkit.InvalidParams("category must be one of %s, or left out for all spending", strings.Join(budgetCategories, ", "))
 		}
 
 		spending := domain.SpendingCategory(category)
@@ -162,11 +164,11 @@ func budgetInput(category, period, amount, currency string) (domain.BudgetInput,
 	}
 
 	if !input.Period.Valid() {
-		return domain.BudgetInput{}, invalidParams("period must be monthly or weekly")
+		return domain.BudgetInput{}, mcpkit.InvalidParams("period must be monthly or weekly")
 	}
 
 	if len(input.Currency) != 3 || strings.Trim(input.Currency, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != "" {
-		return domain.BudgetInput{}, invalidParams("currency must be a 3-letter ISO 4217 code such as USD")
+		return domain.BudgetInput{}, mcpkit.InvalidParams("currency must be a 3-letter ISO 4217 code such as USD")
 	}
 
 	return input, nil

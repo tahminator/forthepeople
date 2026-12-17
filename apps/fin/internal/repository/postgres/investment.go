@@ -13,6 +13,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type InvestmentRepository struct {
@@ -588,7 +589,7 @@ func (r *InvestmentRepository) GetTransaction(ctx context.Context, userID, id uu
 		pgx.RowToStructByName[domain.InvestmentTransaction],
 	)
 	if err != nil {
-		return domain.InvestmentTransaction{}, notFound(err)
+		return domain.InvestmentTransaction{}, pgkit.NotFound(err)
 	}
 
 	return transaction, nil
@@ -619,7 +620,7 @@ func (r *InvestmentRepository) ListTransactionsByUser(
 		return nil, 0, fmt.Errorf("collect investment transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countInvestmentTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountIDs, filter.SecurityID)
+	total, err := pgkit.Count(ctx, r.pool, countInvestmentTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountIDs, filter.SecurityID)
 	if err != nil {
 		return nil, 0, err
 	}

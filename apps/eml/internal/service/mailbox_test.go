@@ -12,10 +12,14 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
-	"github.com/tahminator/forthepeople/apps/eml/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -59,7 +63,7 @@ func (m *memoryMailboxes) Find(_ context.Context, userID, id uuid.UUID) (domain.
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (m *memoryMailboxes) FindByEmail(_ context.Context, userID uuid.UUID, email string) (domain.Mailbox, error) {
@@ -69,7 +73,7 @@ func (m *memoryMailboxes) FindByEmail(_ context.Context, userID uuid.UUID, email
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (m *memoryMailboxes) Create(ctx context.Context, userID uuid.UUID, mailbox domain.NewMailbox, limit int) (domain.Mailbox, error) {
@@ -129,7 +133,7 @@ func (m *memoryMailboxes) Reconnect(ctx context.Context, userID, id uuid.UUID, c
 		return m.Find(ctx, userID, id)
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (m *memoryMailboxes) Update(ctx context.Context, userID, id uuid.UUID, update domain.MailboxUpdate) (domain.Mailbox, error) {
@@ -155,7 +159,7 @@ func (m *memoryMailboxes) Update(ctx context.Context, userID, id uuid.UUID, upda
 		return m.Find(ctx, userID, id)
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (m *memoryMailboxes) Reorder(_ context.Context, userID uuid.UUID, ids []uuid.UUID) error {
@@ -199,7 +203,7 @@ func (m *memoryMailboxes) Delete(_ context.Context, userID, id uuid.UUID) error 
 	})
 
 	if len(m.rows) == before {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	if m.defaultID != nil && *m.defaultID == id {
@@ -255,7 +259,7 @@ type mailboxFixture struct {
 	imap    *fakeProvider
 	limits  *fakeRateLimits
 	sealer  *encryption.Cipher
-	user    domain.User
+	user    users.User
 }
 
 func newMailboxFixture(t *testing.T) *mailboxFixture {
@@ -271,13 +275,12 @@ func newMailboxFixture(t *testing.T) *mailboxFixture {
 		google: &fakeGoogle{},
 		gmail:  &fakeProvider{},
 		imap:   &fakeProvider{},
-		limits: &fakeRateLimits{hit: domain.RateLimitHit{Hits: 1}},
+		limits: &fakeRateLimits{hit: ratelimit.Hit{Hits: 1}},
 		sealer: sealer,
-		user:   domain.User{ID: uuid.New(), Email: "me@example.com"},
+		user:   users.User{ID: uuid.New(), Email: "me@example.com"},
 	}
 
-	limiter := NewRateLimiter(f.limits)
-	limiter.now = fixedClock
+	limiter := ratelimit.NewLimiter(f.limits)
 
 	f.service = NewMailboxService(f.repo, sealer, f.google, MailboxProviders{Google: f.gmail, IMAP: f.imap}, nil, limiter)
 
@@ -301,7 +304,7 @@ func (f *mailboxFixture) fill(t *testing.T, count int) {
 }
 
 func googleCallback() GoogleMailboxCallback {
-	pending := PendingLogin{State: "state", Nonce: "nonce", Verifier: "verifier"}
+	pending := session.PendingLogin{State: "state", Nonce: "nonce", Verifier: "verifier"}
 
 	return GoogleMailboxCallback{Code: "code", State: "state", Pending: pending}
 }
@@ -365,7 +368,7 @@ func TestFinishGoogleMapsVerifyErrors(t *testing.T) {
 		want error
 	}{
 		{name: "admin policy", err: mail.ErrAdminPolicy, want: ErrAdminPolicy},
-		{name: "unavailable", err: mail.ErrUnavailable, want: domain.ErrUnavailable},
+		{name: "unavailable", err: mail.ErrUnavailable, want: errs.ErrUnavailable},
 	}
 
 	for _, test := range tests {
@@ -397,7 +400,7 @@ func TestFinishGoogleRefusals(t *testing.T) {
 
 				return c
 			},
-			want: ErrInvalidState,
+			want: session.ErrInvalidState,
 		},
 		{
 			name: "unticked gmail scope",
@@ -504,11 +507,11 @@ func TestStartGoogleChecksLimit(t *testing.T) {
 
 	other := uuid.New()
 
-	if _, err := f.service.StartGoogle(t.Context(), domain.User{ID: uuid.New()}, &id, ""); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := f.service.StartGoogle(t.Context(), users.User{ID: uuid.New()}, &id, ""); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("another user's mailbox: err = %v", err)
 	}
 
-	if _, err := f.service.StartGoogle(t.Context(), f.user, &other, ""); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := f.service.StartGoogle(t.Context(), f.user, &other, ""); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("unknown mailbox: err = %v", err)
 	}
 }
@@ -556,7 +559,7 @@ func TestAddIMAPRefusals(t *testing.T) {
 
 				return s
 			},
-			want:    domain.ErrInvalid,
+			want:    errs.ErrInvalid,
 			message: "TLS or STARTTLS",
 		},
 		{
@@ -566,7 +569,7 @@ func TestAddIMAPRefusals(t *testing.T) {
 
 				return s
 			},
-			want:    domain.ErrInvalid,
+			want:    errs.ErrInvalid,
 			message: "password",
 		},
 		{
@@ -576,21 +579,21 @@ func TestAddIMAPRefusals(t *testing.T) {
 
 				return s
 			},
-			want: domain.ErrInvalid,
+			want: errs.ErrInvalid,
 		},
 		{
 			name:    "wrong password",
 			verify:  mail.ErrReauthRequired,
-			want:    domain.ErrInvalid,
+			want:    errs.ErrInvalid,
 			message: "rejected",
 		},
 		{
 			name:    "server unreachable",
 			verify:  mail.ErrUnavailable,
-			want:    domain.ErrInvalid,
+			want:    errs.ErrInvalid,
 			message: "could not connect",
 		},
-		{name: "throttled", hits: 6, want: domain.ErrThrottled},
+		{name: "throttled", hits: 6, want: errs.ErrThrottled},
 		{name: "limit reached", full: true, want: domain.ErrMailboxLimit},
 	}
 
@@ -602,7 +605,7 @@ func TestAddIMAPRefusals(t *testing.T) {
 			}
 
 			if test.hits > 0 {
-				f.limits.hit = domain.RateLimitHit{Hits: test.hits, RetryAfter: time.Minute}
+				f.limits.hit = ratelimit.Hit{Hits: test.hits, RetryAfter: time.Minute}
 			}
 
 			if test.full {
@@ -711,7 +714,7 @@ func TestRemoveRevokesAndMovesDefault(t *testing.T) {
 		t.Fatalf("remaining = %+v, want the custom mailbox as default", remaining)
 	}
 
-	if err := f.service.Remove(t.Context(), domain.User{ID: uuid.New()}, custom.ID); !errors.Is(err, domain.ErrNotFound) {
+	if err := f.service.Remove(t.Context(), users.User{ID: uuid.New()}, custom.ID); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("removing another user's mailbox: err = %v", err)
 	}
 }
@@ -744,7 +747,7 @@ func TestUpdateSetsDefaultAndValidatesColor(t *testing.T) {
 		t.Fatalf("updated = %+v", updated)
 	}
 
-	if _, err := f.service.Update(t.Context(), f.user, second, MailboxPatch{Color: new(domain.MailboxColor("red"))}); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := f.service.Update(t.Context(), f.user, second, MailboxPatch{Color: new(domain.MailboxColor("red"))}); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("bad color: err = %v", err)
 	}
 }
@@ -794,7 +797,7 @@ func TestReorderMailboxesRefusals(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if _, err := f.service.Reorder(t.Context(), f.user, test.ids); !errors.Is(err, domain.ErrInvalid) {
+			if _, err := f.service.Reorder(t.Context(), f.user, test.ids); !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("err = %v, want ErrInvalid", err)
 			}
 		})

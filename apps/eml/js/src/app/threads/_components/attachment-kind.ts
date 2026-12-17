@@ -1,7 +1,8 @@
 import { FileIcon, FileImageIcon, FileMusicIcon, FilePlayIcon, FileTextIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { formatBytes } from "@/lib/format";
+import { formatBytes } from "@forthepeople/ui/lib/file-size";
+
 import type { MessageAttachment } from "@/lib/types/api";
 
 export type AttachmentKind = "image" | "pdf" | "video" | "audio" | "text" | "file";

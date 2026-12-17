@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
 
 function providerKeysQueryOptions() {
   return $api.queryOptions("get", "/api/provider-keys");

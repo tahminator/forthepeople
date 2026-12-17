@@ -10,15 +10,16 @@ import (
 	"time"
 
 	plaidsdk "github.com/plaid/plaid-go/v50"
-	"github.com/plaid/plaid-go/v50/core"
+	plaidcore "github.com/plaid/plaid-go/v50/core"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func badRequest(code, message string) error {
 	return &plaidsdk.BadRequestError{
-		APIError: core.NewAPIError(400, nil, nil),
+		APIError: plaidcore.NewAPIError(400, nil, nil),
 		Body: &plaidsdk.PlaidError{
 			ErrorType:    plaidsdk.PlaidErrorTypeItemError,
 			ErrorCode:    code,
@@ -117,7 +118,7 @@ func TestMapErrorItemLoginRequiredIsReauthRequired(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := mapError(tt.err)
 
-			if !errors.Is(err, domain.ErrReauthRequired) {
+			if !errors.Is(err, errs.ErrReauthRequired) {
 				t.Fatalf("got %v, want ErrReauthRequired", err)
 			}
 
@@ -131,7 +132,7 @@ func TestMapErrorItemLoginRequiredIsReauthRequired(t *testing.T) {
 func TestMapErrorUnsupportedInvestmentsAreUnsupported(t *testing.T) {
 	for _, code := range []string{"NO_INVESTMENT_ACCOUNTS", "PRODUCTS_NOT_SUPPORTED"} {
 		t.Run(code, func(t *testing.T) {
-			if err := mapError(badRequest(code, "no investments")); !errors.Is(err, domain.ErrUnsupported) {
+			if err := mapError(badRequest(code, "no investments")); !errors.Is(err, errs.ErrUnsupported) {
 				t.Fatalf("got %v, want ErrUnsupported", err)
 			}
 		})
@@ -161,7 +162,7 @@ func TestMapInvestmentTransactionUsesFinSignConvention(t *testing.T) {
 
 func TestMapErrorOtherPlaidErrorsKeepTheirCode(t *testing.T) {
 	serverErr := &plaidsdk.InternalServerError{
-		APIError: core.NewAPIError(500, nil, nil),
+		APIError: plaidcore.NewAPIError(500, nil, nil),
 		Body:     &plaidsdk.PlaidError{ErrorType: plaidsdk.PlaidErrorTypeAPIError, ErrorCode: "INTERNAL_SERVER_ERROR", ErrorMessage: "unexpected error"},
 	}
 
@@ -180,7 +181,7 @@ func TestMapErrorOtherPlaidErrorsKeepTheirCode(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := mapError(tt.err)
 
-			if errors.Is(err, domain.ErrReauthRequired) {
+			if errors.Is(err, errs.ErrReauthRequired) {
 				t.Fatalf("got ErrReauthRequired for %s", tt.wantCode)
 			}
 
@@ -207,7 +208,7 @@ func TestMapErrorOtherPlaidErrorsKeepTheirCode(t *testing.T) {
 func TestKeysErrorSeparatesRejectedKeysFromOutages(t *testing.T) {
 	plaidError := func(errorType plaidsdk.PlaidErrorType, code, message string) error {
 		return mapError(&plaidsdk.BadRequestError{
-			APIError: core.NewAPIError(400, nil, nil),
+			APIError: plaidcore.NewAPIError(400, nil, nil),
 			Body:     &plaidsdk.PlaidError{ErrorType: errorType, ErrorCode: code, ErrorMessage: message},
 		})
 	}
@@ -222,9 +223,9 @@ func TestKeysErrorSeparatesRejectedKeysFromOutages(t *testing.T) {
 		{name: "invalid keys", err: plaidError(plaidsdk.PlaidErrorTypeInvalidInput, "INVALID_API_KEYS", "invalid client_id or secret provided"), want: domain.ErrInvalidKeys, wantMessage: "invalid client_id or secret provided"},
 		{name: "unregistered redirect uri", err: plaidError(plaidsdk.PlaidErrorTypeInvalidRequest, "INVALID_FIELD", "OAuth redirect URI must be configured"), want: domain.ErrInvalidKeys, wantMessage: "OAuth redirect URI must be configured"},
 		{name: "product not enabled", err: plaidError(plaidsdk.PlaidErrorTypeInvalidRequest, "INVALID_PRODUCT", "client is not authorized to access the following products"), want: domain.ErrInvalidKeys, wantMessage: "not authorized"},
-		{name: "plaid outage", err: plaidError(plaidsdk.PlaidErrorTypeAPIError, "INTERNAL_SERVER_ERROR", "unexpected error"), want: domain.ErrUnavailable},
-		{name: "rate limited", err: plaidError(plaidsdk.PlaidErrorTypeRateLimitExceeded, "RATE_LIMIT", "slow down"), want: domain.ErrUnavailable},
-		{name: "network failure", err: mapError(errors.New("dial tcp: timeout")), want: domain.ErrUnavailable},
+		{name: "plaid outage", err: plaidError(plaidsdk.PlaidErrorTypeAPIError, "INTERNAL_SERVER_ERROR", "unexpected error"), want: errs.ErrUnavailable},
+		{name: "rate limited", err: plaidError(plaidsdk.PlaidErrorTypeRateLimitExceeded, "RATE_LIMIT", "slow down"), want: errs.ErrUnavailable},
+		{name: "network failure", err: mapError(errors.New("dial tcp: timeout")), want: errs.ErrUnavailable},
 	}
 
 	for _, tt := range tests {
@@ -243,7 +244,7 @@ func TestKeysErrorSeparatesRejectedKeysFromOutages(t *testing.T) {
 }
 
 func TestMapErrorWrapsNonPlaidErrors(t *testing.T) {
-	missingBody := &plaidsdk.BadRequestError{APIError: core.NewAPIError(400, nil, nil)}
+	missingBody := &plaidsdk.BadRequestError{APIError: plaidcore.NewAPIError(400, nil, nil)}
 
 	tests := []struct {
 		name string
@@ -261,7 +262,7 @@ func TestMapErrorWrapsNonPlaidErrors(t *testing.T) {
 				t.Fatalf("got %v, does not wrap the original error", err)
 			}
 
-			if errors.Is(err, domain.ErrReauthRequired) {
+			if errors.Is(err, errs.ErrReauthRequired) {
 				t.Fatal("got ErrReauthRequired")
 			}
 
@@ -286,7 +287,7 @@ func TestIsMutationDuringPagination(t *testing.T) {
 		{name: "mutation during pagination", err: badRequest(mutationErrorCode, "data changed"), want: true},
 		{name: "wrapped mutation during pagination", err: fmt.Errorf("sync: %w", badRequest(mutationErrorCode, "data changed")), want: true},
 		{name: "other Plaid code", err: badRequest("ITEM_LOGIN_REQUIRED", "login"), want: false},
-		{name: "SDK error without body", err: &plaidsdk.BadRequestError{APIError: core.NewAPIError(400, nil, nil)}, want: false},
+		{name: "SDK error without body", err: &plaidsdk.BadRequestError{APIError: plaidcore.NewAPIError(400, nil, nil)}, want: false},
 		{name: "plain error with matching text", err: errors.New(mutationErrorCode), want: false},
 		{name: "nil", err: nil, want: false},
 	}

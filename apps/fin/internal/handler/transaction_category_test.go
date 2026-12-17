@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type categoryTransactions struct {
@@ -22,7 +23,7 @@ type categoryTransactions struct {
 
 func (f *categoryTransactions) SetCategory(_ context.Context, userID, id uuid.UUID, category *string) error {
 	if userID != f.owner || id != f.transaction.ID {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.transaction.CategoryEdited = category != nil
@@ -37,7 +38,7 @@ func (f *categoryTransactions) SetCategory(_ context.Context, userID, id uuid.UU
 
 func (f *categoryTransactions) Get(_ context.Context, userID, id uuid.UUID) (domain.Transaction, error) {
 	if userID != f.owner || id != f.transaction.ID {
-		return domain.Transaction{}, domain.ErrNotFound
+		return domain.Transaction{}, errs.ErrNotFound
 	}
 
 	return f.transaction, nil

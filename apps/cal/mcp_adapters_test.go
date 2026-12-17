@@ -10,6 +10,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/mcpserver"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 var errFake = errors.New("fake service error")
@@ -20,21 +21,21 @@ type fakeEventService struct {
 	savedEvent domain.Event
 }
 
-func (f *fakeEventService) Range(context.Context, domain.User, time.Time, time.Time, *uuid.UUID, *uuid.UUID) ([]domain.Event, error) {
+func (f *fakeEventService) Range(context.Context, users.User, time.Time, time.Time, *uuid.UUID, *uuid.UUID) ([]domain.Event, error) {
 	return nil, errFake
 }
 
-func (f *fakeEventService) Search(_ context.Context, _ domain.User, req service.EventSearchRequest) (service.EventSearchPage, error) {
+func (f *fakeEventService) Search(_ context.Context, _ users.User, req service.EventSearchRequest) (service.EventSearchPage, error) {
 	f.searchReq = req
 
 	return service.EventSearchPage{Items: []domain.Event{f.savedEvent}}, nil
 }
 
-func (f *fakeEventService) Find(context.Context, domain.User, uuid.UUID) (domain.Event, error) {
+func (f *fakeEventService) Find(context.Context, users.User, uuid.UUID) (domain.Event, error) {
 	return domain.Event{}, errFake
 }
 
-func (f *fakeEventService) Respond(_ context.Context, _ domain.User, _ uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
+func (f *fakeEventService) Respond(_ context.Context, _ users.User, _ uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
 	f.rsvpStatus = status
 
 	return f.savedEvent, nil
@@ -45,25 +46,25 @@ type fakeDraftService struct {
 	savedEvent domain.Event
 }
 
-func (f *fakeDraftService) Create(_ context.Context, _ domain.User, input service.EventDraftStart) (domain.EventDraft, error) {
+func (f *fakeDraftService) Create(_ context.Context, _ users.User, input service.EventDraftStart) (domain.EventDraft, error) {
 	f.draftStart = input
 
 	return domain.EventDraft{}, errFake
 }
 
-func (f *fakeDraftService) Find(context.Context, domain.User, uuid.UUID) (domain.EventDraft, error) {
+func (f *fakeDraftService) Find(context.Context, users.User, uuid.UUID) (domain.EventDraft, error) {
 	return domain.EventDraft{}, errFake
 }
 
-func (f *fakeDraftService) Update(context.Context, domain.User, uuid.UUID, int, domain.EventDraftUpdate) (domain.EventDraft, error) {
+func (f *fakeDraftService) Update(context.Context, users.User, uuid.UUID, int, domain.EventDraftUpdate) (domain.EventDraft, error) {
 	return domain.EventDraft{}, errFake
 }
 
-func (f *fakeDraftService) Save(context.Context, domain.User, uuid.UUID) (domain.Event, error) {
+func (f *fakeDraftService) Save(context.Context, users.User, uuid.UUID) (domain.Event, error) {
 	return f.savedEvent, nil
 }
 
-func (f *fakeDraftService) Delete(context.Context, domain.User, uuid.UUID) error {
+func (f *fakeDraftService) Delete(context.Context, users.User, uuid.UUID) error {
 	return errFake
 }
 
@@ -73,7 +74,7 @@ func TestMCPAdaptersForwardToServices(t *testing.T) {
 	draftFake := &fakeDraftService{savedEvent: domain.Event{ID: evID}}
 	events := newMCPEvents(eventFake)
 	drafts := newMCPDrafts(draftFake)
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 
 	page, err := events.Search(t.Context(), user, mcpserver.SearchRequest{Query: "standup", Past: true})
 	if err != nil || len(page.Items) != 1 || eventFake.searchReq.Query != "standup" || !eventFake.searchReq.Past {

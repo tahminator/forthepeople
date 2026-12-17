@@ -17,6 +17,10 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const googleCallbackStyle = `:root{color-scheme:light dark;background:#f2f2f7;color:#000}` +
@@ -36,17 +40,17 @@ const (
 )
 
 type SessionResolver interface {
-	ResolveSession(ctx context.Context, token string) (domain.User, error)
+	ResolveSession(ctx context.Context, token string) (users.User, error)
 }
 
 type AccountHandler struct {
 	accounts *service.AccountService
 	sessions SessionResolver
-	cookies  CookieConfig
+	cookies  session.CookieConfig
 	finishes *googleFinishes
 }
 
-func NewAccountHandler(accounts *service.AccountService, sessions SessionResolver, cookies CookieConfig) *AccountHandler {
+func NewAccountHandler(accounts *service.AccountService, sessions SessionResolver, cookies session.CookieConfig) *AccountHandler {
 	return &AccountHandler{
 		accounts: accounts,
 		sessions: sessions,
@@ -64,7 +68,7 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:        "/accounts",
 		Summary:     "The signed-in user's Google accounts in display order",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -73,7 +77,7 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}",
 		Summary:     "Rename, recolor, reorder, toggle notifications or make an account the default",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
@@ -82,13 +86,13 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:          "/accounts/{accountId}",
 		Summary:       "Remove an account from cal; events stay in Google Calendar",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 }
 
 func (h *AccountHandler) list(ctx context.Context, _ *struct{}) (*AccountListOutput, error) {
-	accounts, err := h.accounts.List(ctx, UserFrom(ctx))
+	accounts, err := h.accounts.List(ctx, users.Current(ctx))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -102,7 +106,7 @@ func (h *AccountHandler) list(ctx context.Context, _ *struct{}) (*AccountListOut
 }
 
 func (h *AccountHandler) update(ctx context.Context, input *UpdateAccountInput) (*AccountOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +122,7 @@ func (h *AccountHandler) update(ctx context.Context, input *UpdateAccountInput) 
 		patch.Color = new(domain.AccountColor(*input.Body.Color))
 	}
 
-	account, err := h.accounts.Update(ctx, UserFrom(ctx), id, patch)
+	account, err := h.accounts.Update(ctx, users.Current(ctx), id, patch)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -127,12 +131,12 @@ func (h *AccountHandler) update(ctx context.Context, input *UpdateAccountInput) 
 }
 
 func (h *AccountHandler) remove(ctx context.Context, input *AccountPathInput) (*struct{}, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.accounts.Remove(ctx, UserFrom(ctx), id); err != nil {
+	if err := h.accounts.Remove(ctx, users.Current(ctx), id); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -165,10 +169,10 @@ func (h *AccountHandler) GoogleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pending := strings.Join([]string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}, oauthCookieDivider)
+	pending := strings.Join([]string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}, session.OAuthCookieDivider)
 
-	http.SetCookie(w, h.oauthCookie(pending, oauthCookieMaxAge))
-	http.SetCookie(w, h.sessionHandoffCookie(sessionToken, oauthCookieMaxAge))
+	http.SetCookie(w, h.oauthCookie(pending, session.OAuthCookieMaxAge))
+	http.SetCookie(w, h.sessionHandoffCookie(sessionToken, session.OAuthCookieMaxAge))
 	http.Redirect(w, r, start.URL, http.StatusFound)
 }
 
@@ -212,7 +216,7 @@ func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key := user.ID.String() + oauthCookieDivider + r.URL.Query().Get("state")
+	key := user.ID.String() + session.OAuthCookieDivider + r.URL.Query().Get("state")
 	pending := pendingAccountFrom(r)
 
 	location, ok := h.finishes.do(r.Context(), key, func(ctx context.Context) string {
@@ -225,7 +229,7 @@ func (h *AccountHandler) GoogleFinish(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, location, http.StatusSeeOther)
 }
 
-func (h *AccountHandler) finishGoogle(ctx context.Context, user domain.User, query url.Values, pending service.PendingLogin) string {
+func (h *AccountHandler) finishGoogle(ctx context.Context, user users.User, query url.Values, pending session.PendingLogin) string {
 	switch query.Get("error") {
 	case "":
 	case "access_denied":
@@ -248,14 +252,14 @@ func (h *AccountHandler) finishGoogle(ctx context.Context, user domain.User, que
 	return "/settings/accounts/" + account.ID.String() + "?added=1"
 }
 
-func (h *AccountHandler) user(w http.ResponseWriter, r *http.Request) (domain.User, string, bool) {
-	cookie, err := r.Cookie(SessionCookie)
+func (h *AccountHandler) user(w http.ResponseWriter, r *http.Request) (users.User, string, bool) {
+	cookie, err := r.Cookie(h.cookies.SessionName())
 
 	return h.resolveUser(w, r, cookie, err)
 }
 
-func (h *AccountHandler) finishUser(w http.ResponseWriter, r *http.Request) (domain.User, bool) {
-	cookie, err := r.Cookie(SessionCookie)
+func (h *AccountHandler) finishUser(w http.ResponseWriter, r *http.Request) (users.User, bool) {
+	cookie, err := r.Cookie(h.cookies.SessionName())
 	if err != nil {
 		cookie, err = r.Cookie(accountSessionCookie)
 	}
@@ -265,31 +269,31 @@ func (h *AccountHandler) finishUser(w http.ResponseWriter, r *http.Request) (dom
 	return user, ok
 }
 
-func (h *AccountHandler) resolveUser(w http.ResponseWriter, r *http.Request, cookie *http.Cookie, err error) (domain.User, string, bool) {
+func (h *AccountHandler) resolveUser(w http.ResponseWriter, r *http.Request, cookie *http.Cookie, err error) (users.User, string, bool) {
 	if err != nil {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 
-		return domain.User{}, "", false
+		return users.User{}, "", false
 	}
 
 	user, err := h.sessions.ResolveSession(r.Context(), cookie.Value)
-	if errors.Is(err, service.ErrUnauthenticated) {
+	if errors.Is(err, session.ErrUnauthenticated) {
 		http.Redirect(w, r, "/login", http.StatusSeeOther)
 
-		return domain.User{}, "", false
+		return users.User{}, "", false
 	}
 
 	if err != nil {
 		slog.ErrorContext(r.Context(), "resolve session", "err", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
 
-		return domain.User{}, "", false
+		return users.User{}, "", false
 	}
 
-	if !user.AcceptedTerms() {
+	if !user.AcceptedTermsSince(domain.TermsUpdatedAt) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 
-		return domain.User{}, "", false
+		return users.User{}, "", false
 	}
 
 	return user, cookie.Value, true
@@ -319,18 +323,18 @@ func (h *AccountHandler) sessionHandoffCookie(value string, maxAge int) *http.Co
 	}
 }
 
-func pendingAccountFrom(r *http.Request) service.PendingLogin {
+func pendingAccountFrom(r *http.Request) session.PendingLogin {
 	cookie, err := r.Cookie(accountOAuthCookie)
 	if err != nil {
-		return service.PendingLogin{}
+		return session.PendingLogin{}
 	}
 
-	parts := strings.Split(cookie.Value, oauthCookieDivider)
+	parts := strings.Split(cookie.Value, session.OAuthCookieDivider)
 	if len(parts) != 3 {
-		return service.PendingLogin{}
+		return session.PendingLogin{}
 	}
 
-	return service.PendingLogin{State: parts[0], Nonce: parts[1], Verifier: parts[2]}
+	return session.PendingLogin{State: parts[0], Nonce: parts[1], Verifier: parts[2]}
 }
 
 func googleFailureReason(ctx context.Context, err error) string {
@@ -345,7 +349,7 @@ func googleFailureReason(ctx context.Context, err error) string {
 		reason = "unverified"
 	case errors.Is(err, service.ErrAdminPolicy):
 		reason = "admin_policy"
-	case errors.Is(err, domain.ErrNotFound):
+	case errors.Is(err, errs.ErrNotFound):
 		reason = "not_found"
 	}
 

@@ -1,11 +1,12 @@
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { AccountBalances } from "@/app/connections/_components/account-balances";
 import { AccountDetails } from "@/app/connections/_components/account-details";
 import { AccountHero } from "@/app/connections/_components/account-hero";
 import { AccountImportSection } from "@/app/connections/_components/account-import";
 import { AccountReauthNotice } from "@/app/connections/_components/account-reauth-notice";
 import { AccountRecentTransactions } from "@/app/connections/_components/account-recent-transactions";
-import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAccount } from "@/lib/queries/accounts";
 import { useConnections } from "@/lib/queries/connections";
 
@@ -23,27 +24,24 @@ export function AccountView({ accountId }: { accountId: string }) {
   const account = useAccount(accountId);
   const connections = useConnections();
 
-  if (account.isPending) {
-    return <AccountViewSkeleton />;
-  }
-
-  if (account.isError) {
-    return <ErrorState error={account.error} onRetry={account.refetch} />;
-  }
-
-  const { data } = account;
-  const connection = connections.data?.find((item) => item.id === data.connectionId);
-
   return (
-    <>
-      <AccountHero account={data} />
-      {connection?.status === "needs_reauth" ? (
-        <AccountReauthNotice connectionId={connection.id} />
-      ) : null}
-      <AccountBalances account={data} />
-      <AccountRecentTransactions accountId={data.id} />
-      <AccountImportSection accountId={data.id} />
-      <AccountDetails account={data} connection={connection} />
-    </>
+    <QueryContent query={account} skeleton={<AccountViewSkeleton />}>
+      {(data) => {
+        const connection = connections.data?.find((item) => item.id === data.connectionId);
+
+        return (
+          <>
+            <AccountHero account={data} />
+            {connection?.status === "needs_reauth" ? (
+              <AccountReauthNotice connectionId={connection.id} />
+            ) : null}
+            <AccountBalances account={data} />
+            <AccountRecentTransactions accountId={data.id} />
+            <AccountImportSection accountId={data.id} />
+            <AccountDetails account={data} connection={connection} />
+          </>
+        );
+      }}
+    </QueryContent>
   );
 }

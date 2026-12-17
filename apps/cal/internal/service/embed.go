@@ -19,6 +19,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/oauth"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -64,7 +67,7 @@ type EmbedService struct {
 	publicURL      string
 	allowedOrigins []string
 	tokenTTL       time.Duration
-	users          repository.UserRepository
+	users          users.AllowList
 	accounts       repository.AccountRepository
 	calendars      repository.CalendarRepository
 	events         repository.EventRepository
@@ -79,7 +82,7 @@ type EmbedDependencies struct {
 	PublicURL      string
 	AllowedOrigins []string
 	TokenTTL       time.Duration
-	Users          repository.UserRepository
+	Users          users.AllowList
 	Accounts       repository.AccountRepository
 	Calendars      repository.CalendarRepository
 	Events         repository.EventRepository
@@ -119,18 +122,18 @@ func (s *EmbedService) Enabled() bool {
 	return len(s.allowedOrigins) > 0
 }
 
-func (s *EmbedService) Mint(ctx context.Context, user domain.User, icalUID, accountEmail string, start *time.Time, origin string) (MintedEmbed, error) {
+func (s *EmbedService) Mint(ctx context.Context, user users.User, icalUID, accountEmail string, start *time.Time, origin string) (MintedEmbed, error) {
 	if !s.Enabled() {
 		return MintedEmbed{}, ErrEmbedDisabled
 	}
 
 	if !slices.Contains(s.allowedOrigins, origin) {
-		return MintedEmbed{}, fmt.Errorf("%w: origin is not allowed", domain.ErrInvalid)
+		return MintedEmbed{}, fmt.Errorf("%w: origin is not allowed", errs.ErrInvalid)
 	}
 
 	icalUID = strings.TrimSpace(icalUID)
 	if icalUID == "" {
-		return MintedEmbed{}, fmt.Errorf("%w: icalUid is required", domain.ErrInvalid)
+		return MintedEmbed{}, fmt.Errorf("%w: icalUid is required", errs.ErrInvalid)
 	}
 
 	event, err := s.resolveEvent(ctx, user, icalUID, strings.TrimSpace(accountEmail), start)
@@ -162,36 +165,36 @@ func (s *EmbedService) Verify(token string) (EmbedClaims, error) {
 
 	rest, ok := strings.CutPrefix(token, embedTokenPrefix)
 	if !ok {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	encodedPayload, encodedMAC, found := strings.Cut(rest, ".")
 	if !found || encodedPayload == "" || encodedMAC == "" {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	gotMAC, err := base64.RawURLEncoding.DecodeString(encodedMAC)
 	if err != nil {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	expectedMAC := s.computeMAC(embedTokenPrefix + encodedPayload)
 	if !hmac.Equal(gotMAC, expectedMAC) {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	rawPayload, err := base64.RawURLEncoding.DecodeString(encodedPayload)
 	if err != nil {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	var payload embedTokenPayload
 	if err := json.Unmarshal(rawPayload, &payload); err != nil {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	if !slices.Contains(s.allowedOrigins, payload.Origin) {
-		return EmbedClaims{}, domain.ErrInvalidToken
+		return EmbedClaims{}, oauth.ErrInvalidAccessToken
 	}
 
 	expiresAt := time.Unix(payload.ExpiresUnix, 0).UTC()
@@ -213,8 +216,8 @@ func (s *EmbedService) Event(ctx context.Context, claims EmbedClaims) (EmbedEven
 		return EmbedEventView{}, err
 	}
 
-	if !user.AcceptedTerms() {
-		return EmbedEventView{}, fmt.Errorf("%w: accept the terms in the cal app to continue", domain.ErrNotAllowed)
+	if !user.AcceptedTermsSince(domain.TermsUpdatedAt) {
+		return EmbedEventView{}, fmt.Errorf("%w: accept the terms in the cal app to continue", errs.ErrNotAllowed)
 	}
 
 	stored, err := s.events.Find(ctx, user.ID, claims.EventID)
@@ -243,8 +246,8 @@ func (s *EmbedService) Respond(ctx context.Context, claims EmbedClaims, status d
 		return EmbedEventView{}, err
 	}
 
-	if !user.AcceptedTerms() {
-		return EmbedEventView{}, fmt.Errorf("%w: accept the terms in the cal app to continue", domain.ErrNotAllowed)
+	if !user.AcceptedTermsSince(domain.TermsUpdatedAt) {
+		return EmbedEventView{}, fmt.Errorf("%w: accept the terms in the cal app to continue", errs.ErrNotAllowed)
 	}
 
 	updated, err := s.eventSvc.Respond(ctx, user, claims.EventID, status)
@@ -276,7 +279,7 @@ func (s *EmbedService) buildView(event domain.Event, cal domain.Calendar, accoun
 	}
 }
 
-func (s *EmbedService) refreshLive(ctx context.Context, user domain.User, account domain.Account, cal domain.Calendar, stored domain.Event) domain.Event {
+func (s *EmbedService) refreshLive(ctx context.Context, user users.User, account domain.Account, cal domain.Calendar, stored domain.Event) domain.Event {
 	if account.Status == domain.AccountStatusNeedsReauth {
 		return stored
 	}
@@ -304,7 +307,7 @@ func (s *EmbedService) refreshLive(ctx context.Context, user domain.User, accoun
 	return upserted[0]
 }
 
-func (s *EmbedService) resolveEvent(ctx context.Context, user domain.User, icalUID, accountEmail string, start *time.Time) (domain.Event, error) {
+func (s *EmbedService) resolveEvent(ctx context.Context, user users.User, icalUID, accountEmail string, start *time.Time) (domain.Event, error) {
 	matches, err := s.events.FindByICalUID(ctx, user.ID, icalUID)
 	if err != nil {
 		return domain.Event{}, err
@@ -321,7 +324,7 @@ func (s *EmbedService) resolveEvent(ctx context.Context, user domain.User, icalU
 	}
 
 	if len(live) == 0 {
-		return domain.Event{}, domain.ErrNotFound
+		return domain.Event{}, errs.ErrNotFound
 	}
 
 	return pickInstance(live, start, s.now().UTC()), nil

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { LoadingRegion } from "@/components/skeletons";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
 
 export const mapHeight = "h-[44svh] min-h-64";
 

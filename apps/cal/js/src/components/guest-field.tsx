@@ -2,13 +2,14 @@ import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Label } from "@forthepeople/ui/components/ui/label";
+import { Popover, PopoverAnchor, PopoverContent } from "@forthepeople/ui/components/ui/popover";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { guestLabel } from "@/lib/guests";
 import type { GuestChip } from "@/lib/guests";
 import { useGuestInput } from "@/lib/hooks/use-guest-input";
 import type { Contact } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface GuestChipItemProps {
   guest: GuestChip;

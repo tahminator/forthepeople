@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type FolderRepository struct {
@@ -130,7 +131,7 @@ func (r *FolderRepository) SaveCursor(ctx context.Context, userID uuid.UUID, fol
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

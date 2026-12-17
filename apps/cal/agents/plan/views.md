@@ -65,7 +65,7 @@ Loading uses skeletons shaped like the view (new `ScheduleSkeleton`, `TimeGridSk
 
 ## 7. On-device cache
 
-eml's `mail-cache.ts` becomes `src/lib/event-cache.ts`: IndexedDB `cal-event-cache`, namespaced by `userId`, persisting loaded `["get", "/api/events", ...]` (including infinite pages), `["get", "/api/events/{eventId}", ...]` and `["get", "/api/calendars", ...]` entries with per-kind LRU caps (60 ranges, 300 events, 1 calendar list), hydrated on authenticated mount and wiped on sign-out, deletion and 401, as eml did. Settings → Storage shows its size and clears it. The service worker still never caches API responses.
+eml's `mail-cache.ts` becomes `src/lib/event-cache.ts`: IndexedDB `cal-event-cache`, namespaced by `userId`, persisting loaded `["get", "/api/events", ...]` (including infinite pages), `["get", "/api/events/{eventId}", ...]` and `["get", "/api/calendars", ...]` entries with per-kind LRU caps (60 ranges, 300 events, 1 calendar list), hydrated on authenticated mount and wiped on sign-out, deletion and 401, as eml did. Settings → Storage shows its size and clears it. The service worker still never caches API responses. Since the monorepo the IndexedDB code is the shared `createQueryCache` in `@forthepeople/platform/lib/query-cache`; `src/lib/event-cache.ts` only declares `eventCache` (same database name, store and record shape, so existing caches keep working) with `bootCacheKey` and `clearLocalData`, `use-app-sync.ts` calls `useQueryCache(eventCache, userId)`, and Storage uses the shared `OfflineCacheSection`.
 
 ## 8. Tests
 

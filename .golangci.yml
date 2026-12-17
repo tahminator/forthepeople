@@ -1,0 +1,307 @@
+version: "2"
+
+linters:
+  default: standard
+
+  enable:
+    - bodyclose
+    - contextcheck
+    - depguard
+    - forbidigo
+    - errorlint
+    - exhaustive
+    - gocritic
+    - gosec
+    - misspell
+    - noctx
+    - rowserrcheck
+    - sqlclosecheck
+    - unparam
+
+  settings:
+    depguard:
+      rules:
+        shared-handlers:
+          files:
+            - "**/internal/{users,session,oauthserver,pushsub}/{handler*,admin,consent,deletion,me,middleware,openapi,routes}.go"
+            - "**/internal/httpkit/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: HTTP handlers never encrypt or decrypt; secrets belong to the service layer
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: HTTP handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: HTTP handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/internal/identity
+              desc: HTTP handlers reach the identity provider only through AuthService
+        shared-repositories:
+          files:
+            - "**/internal/{users,session,oauthserver,pushsub,ratelimit}/repository*.go"
+            - "**/internal/pgkit/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: shared repositories store opaque ciphertext; encryption belongs to the service layer
+            - pkg: github.com/danielgtaylor/huma
+              desc: repositories never speak HTTP
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: repositories never speak HTTP
+        shared-leaves:
+          files:
+            - "**/internal/encryption/**"
+            - "**/internal/envconfig/**"
+            - "**/internal/errs/**"
+            - "**/internal/identity/**"
+            - "**/internal/oauth/**"
+            - "**/internal/push/**"
+            - "**/internal/schedule/**"
+            - "**/internal/secret/**"
+            - "**/internal/telemetry/**"
+            - "**/internal/token/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: leaf libraries sit below the HTTP plumbing
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: leaf libraries never depend on Postgres
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: leaf libraries sit below the feature slices
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: leaf libraries sit below the feature slices
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: leaf libraries sit below the feature slices
+            - pkg: github.com/tahminator/forthepeople/internal/ratelimit
+              desc: leaf libraries sit below the feature slices
+        shared-mcpkit:
+          files:
+            - "**/internal/mcpkit/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: mcpkit must never touch ciphers or encrypted tokens
+            - pkg: github.com/tahminator/forthepeople/internal/users
+              desc: mcpkit depends on narrow TokenVerifier and RateLimiter interfaces, not user services
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: mcpkit depends on narrow interfaces, not session services
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: mcpkit depends on a narrow TokenVerifier, not the OAuth server
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: mcpkit never sends push notifications
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: mcpkit never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: mcpkit never depends on Postgres
+            - pkg: github.com/jackc/pgx
+              desc: mcpkit never depends on Postgres
+        cal-handlers:
+          files:
+            - "**/apps/cal/internal/handler/**"
+            - "**/apps/cal/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: handlers never encrypt or decrypt; mailbox secrets are sealed and opened in the service layer
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/calendar
+              desc: handlers never reach a calendar provider; go through AccountService, SyncService, EventService or DraftService
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/repository/postgres
+              desc: handlers depend on repository interfaces, not the pgx implementation
+        cal-repositories:
+          files:
+            - "**/apps/cal/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: repositories store opaque ciphertext; encryption belongs to the service layer
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/calendar
+              desc: repositories never talk to calendar providers
+        cal-providers:
+          files:
+            - "**/apps/cal/internal/calendar/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: providers take plaintext secrets from the service and never decrypt anything themselves
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/repository
+              desc: providers are stateless; the service loads and saves accounts
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/service
+              desc: providers sit below the service layer
+        cal-domain:
+          files:
+            - "**/apps/cal/internal/domain/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: domain types carry ciphertext and secret.String, never a cipher
+        cal-mcpserver:
+          files:
+            - "**/apps/cal/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/calendar
+              desc: the MCP server must never reach a calendar provider directly; it only gets narrow read and draft interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the MCP server must never see mailbox tokens or passwords
+            - pkg: github.com/tahminator/forthepeople/apps/cal/internal/service
+              desc: depend on the narrow interfaces declared in mcpserver, not on services that can link, remove or send
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: session services mint sessions; the MCP server only gets narrow interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: the OAuth server mints and revokes tokens; the MCP server only gets a narrow verifier through mcpkit
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: the MCP server never manages push subscriptions
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: the MCP server never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+        eml-handlers:
+          files:
+            - "**/apps/eml/internal/handler/**"
+            - "**/apps/eml/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: handlers never encrypt or decrypt; mailbox secrets are sealed and opened in the service layer
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: handlers depend on store interfaces, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
+              desc: handlers never reach a mail provider; go through MailboxService
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository/postgres
+              desc: handlers depend on repository interfaces, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/sanitize
+              desc: handlers never sanitize mail; MessageService returns bodies that are already safe
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/cal
+              desc: handlers never call cal; go through CalService
+        eml-bluemonday:
+          files:
+            - "**/apps/eml/internal/**"
+            - "!**/apps/eml/internal/sanitize/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/microcosm-cc/bluemonday
+              desc: only internal/sanitize builds HTML policies, so every sanitizer lives in one reviewed place
+        eml-repositories:
+          files:
+            - "**/apps/eml/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: repositories store opaque ciphertext; encryption belongs to the service layer
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
+              desc: repositories never talk to mail providers
+        eml-providers:
+          files:
+            - "**/apps/eml/internal/mail/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: providers take plaintext secrets from the service and never decrypt anything themselves
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository
+              desc: providers are stateless; the service loads and saves mailboxes
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
+              desc: providers sit below the service layer
+        eml-cal:
+          files:
+            - "**/apps/eml/internal/cal/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the cal client takes plaintext tokens from the service and never decrypts anything itself
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository
+              desc: the cal client is stateless; CalService loads and saves the connection
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
+              desc: the cal client sits below the service layer
+        eml-domain:
+          files:
+            - "**/apps/eml/internal/domain/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: domain types carry ciphertext and secret.String, never a cipher
+        eml-mcpserver:
+          files:
+            - "**/apps/eml/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/mail
+              desc: the MCP server must never reach a mail provider directly; it only gets narrow read and draft interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the MCP server must never see mailbox tokens or passwords
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
+              desc: depend on the narrow interfaces declared in mcpserver, not on services that can link, remove or send
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: session services mint sessions; the MCP server only gets narrow interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: the OAuth server mints and revokes tokens; the MCP server only gets a narrow verifier through mcpkit
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: the MCP server never manages push subscriptions
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: the MCP server never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+        fin-mcpserver:
+          files:
+            - "**/apps/fin/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/fin/internal/provider
+              desc: the MCP server must never reach Plaid directly; it only gets the Sync interface
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the MCP server must never see bank access tokens
+            - pkg: github.com/tahminator/forthepeople/apps/fin/internal/service
+              desc: depend on the narrow interfaces declared in mcpserver, not on services that can link or remove banks
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: session services mint sessions; the MCP server only gets narrow interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: the OAuth server mints and revokes tokens; the MCP server only gets a narrow verifier through mcpkit
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: the MCP server never manages push subscriptions
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: the MCP server never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/plaid/plaid-go
+              desc: the MCP server must never call Plaid
+
+    forbidigo:
+      forbid:
+        - pattern: ^users\.(New\w+|Check\w+|Service|AllowList|Store|\w+Repository|\w+Handler)$
+          msg: the MCP server only uses users.User; user services can delete users and are never handed to it
+
+    staticcheck:
+      checks:
+        - all
+        - -ST1000
+        - -ST1020
+        - -ST1021
+        - -ST1022
+
+  exclusions:
+    rules:
+      - path: internal/encryption/cipher\.go
+        linters: [gosec]
+        text: G407
+
+      - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go)
+        linters: [gosec]
+        text: G124
+
+      - path: (internal/httpkit/spa\.go|tools/(nocomments|secretguard)/main\.go)
+        linters: [gosec]
+        text: G703
+
+      - path: (internal/[a-z]+/repository[a-z_]*\.go|internal/oauthserver/(handler|service_test)\.go|apps/.+/internal/repository/postgres/)
+        linters: [gosec]
+        text: G101
+
+      - path-except: apps/[^/]+/internal/mcpserver/
+        linters: [forbidigo]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/tahminator/forthepeople

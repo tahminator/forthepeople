@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo } from "react";
 
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+
 import { MapCard, MapNote, MapSkeleton, mapHeight } from "@/app/transactions/_components/map-card";
-import { ErrorState } from "@/components/error-state";
 import { RangePicker } from "@/components/range-picker";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { groupIntoPlaces } from "@/lib/places";

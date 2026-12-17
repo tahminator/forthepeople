@@ -1,6 +1,7 @@
+import { SelectField } from "@forthepeople/ui/components/select-field";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+
 import { periods } from "@/app/budgets/_components/budget-fields";
-import { SelectField } from "@/components/select-field";
-import { SelectItem } from "@/components/ui/select";
 import { formatPeriod } from "@/lib/format";
 import type { BudgetPeriod } from "@/lib/types/api";
 

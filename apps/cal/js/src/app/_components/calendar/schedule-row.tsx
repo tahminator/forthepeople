@@ -1,12 +1,13 @@
-import { ListRow, ListSection } from "@/components/list-section";
-import { Badge } from "@/components/ui/badge";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Badge } from "@forthepeople/ui/components/ui/badge";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { dayHeading, eventTimeLabel } from "@/lib/calendar-format";
 import { formatDateParam } from "@/lib/calendar-time";
 import type { DayGroup } from "@/lib/calendar-time";
 import { isDeclined, isInvitation } from "@/lib/event-status";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 function eventSubtitle(event: Event): string {
   if (event.location !== "") {

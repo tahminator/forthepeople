@@ -1,6 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import { summaryWindow } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";
 

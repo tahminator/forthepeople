@@ -1,5 +1,6 @@
+import { formText } from "@forthepeople/ui/lib/form-data";
+
 import { spendingCategories } from "@/lib/categories";
-import { formText } from "@/lib/form-data";
 import type { BudgetBody, BudgetPeriod } from "@/lib/types/api";
 
 export const allSpending = "ALL";

@@ -1,0 +1,231 @@
+{
+  "users": {
+    "columns": {
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "email": "text NOT NULL",
+      "google_sub": "text",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "is_admin": "boolean NOT NULL DEFAULT false",
+      "name": "text",
+      "terms_accepted_at": "timestamp with time zone"
+    },
+    "indexes": {
+      "users_email_lower_idx": "CREATE UNIQUE INDEX users_email_lower_idx ON public.users USING btree (lower(email))",
+      "users_google_sub_key": "CREATE UNIQUE INDEX users_google_sub_key ON public.users USING btree (google_sub)",
+      "users_pkey": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    },
+    "constraints": {
+      "users_created_at_not_null": "NOT NULL created_at",
+      "users_email_not_null": "NOT NULL email",
+      "users_google_sub_key": "UNIQUE (google_sub)",
+      "users_id_not_null": "NOT NULL id",
+      "users_is_admin_not_null": "NOT NULL is_admin",
+      "users_pkey": "PRIMARY KEY (id)"
+    }
+  },
+  "sessions": {
+    "columns": {
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "expires_at": "timestamp with time zone NOT NULL",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "token_hash": "bytea NOT NULL",
+      "user_id": "uuid NOT NULL"
+    },
+    "indexes": {
+      "sessions_pkey": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)",
+      "sessions_token_hash_key": "CREATE UNIQUE INDEX sessions_token_hash_key ON public.sessions USING btree (token_hash)",
+      "sessions_user_id_idx": "CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id)"
+    },
+    "constraints": {
+      "sessions_created_at_not_null": "NOT NULL created_at",
+      "sessions_expires_at_not_null": "NOT NULL expires_at",
+      "sessions_id_not_null": "NOT NULL id",
+      "sessions_pkey": "PRIMARY KEY (id)",
+      "sessions_token_hash_key": "UNIQUE (token_hash)",
+      "sessions_token_hash_not_null": "NOT NULL token_hash",
+      "sessions_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "sessions_user_id_not_null": "NOT NULL user_id"
+    }
+  },
+  "rate_limits": {
+    "columns": {
+      "expires_at": "timestamp with time zone NOT NULL",
+      "hits": "integer NOT NULL",
+      "key": "text NOT NULL",
+      "scope": "text NOT NULL",
+      "window_started_at": "timestamp with time zone NOT NULL"
+    },
+    "indexes": {
+      "rate_limits_expires_at_idx": "CREATE INDEX rate_limits_expires_at_idx ON public.rate_limits USING btree (expires_at)",
+      "rate_limits_pkey": "CREATE UNIQUE INDEX rate_limits_pkey ON public.rate_limits USING btree (scope, key)"
+    },
+    "constraints": {
+      "rate_limits_expires_at_not_null": "NOT NULL expires_at",
+      "rate_limits_hits_not_null": "NOT NULL hits",
+      "rate_limits_key_not_null": "NOT NULL key",
+      "rate_limits_pkey": "PRIMARY KEY (scope, key)",
+      "rate_limits_scope_not_null": "NOT NULL scope",
+      "rate_limits_window_started_at_not_null": "NOT NULL window_started_at"
+    }
+  },
+  "push_subscriptions": {
+    "columns": {
+      "auth": "text NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "endpoint": "text NOT NULL",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "last_success_at": "timestamp with time zone",
+      "p256dh": "text NOT NULL",
+      "user_id": "uuid NOT NULL"
+    },
+    "indexes": {
+      "push_subscriptions_endpoint_key": "CREATE UNIQUE INDEX push_subscriptions_endpoint_key ON public.push_subscriptions USING btree (endpoint)",
+      "push_subscriptions_pkey": "CREATE UNIQUE INDEX push_subscriptions_pkey ON public.push_subscriptions USING btree (id)",
+      "push_subscriptions_user_id_idx": "CREATE INDEX push_subscriptions_user_id_idx ON public.push_subscriptions USING btree (user_id)"
+    },
+    "constraints": {
+      "push_subscriptions_auth_not_null": "NOT NULL auth",
+      "push_subscriptions_created_at_not_null": "NOT NULL created_at",
+      "push_subscriptions_endpoint_key": "UNIQUE (endpoint)",
+      "push_subscriptions_endpoint_not_null": "NOT NULL endpoint",
+      "push_subscriptions_id_not_null": "NOT NULL id",
+      "push_subscriptions_p256dh_not_null": "NOT NULL p256dh",
+      "push_subscriptions_pkey": "PRIMARY KEY (id)",
+      "push_subscriptions_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "push_subscriptions_user_id_not_null": "NOT NULL user_id"
+    }
+  },
+  "oauth_clients": {
+    "columns": {
+      "client_name": "text NOT NULL",
+      "client_secret_hash": "bytea",
+      "client_uri": "text",
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "id": "text NOT NULL",
+      "logo_uri": "text",
+      "metadata_expires_at": "timestamp with time zone",
+      "redirect_uris": "_text NOT NULL",
+      "source": "text NOT NULL",
+      "token_endpoint_auth_method": "text NOT NULL",
+      "updated_at": "timestamp with time zone NOT NULL DEFAULT now()"
+    },
+    "indexes": {
+      "oauth_clients_pkey": "CREATE UNIQUE INDEX oauth_clients_pkey ON public.oauth_clients USING btree (id)"
+    },
+    "constraints": {
+      "oauth_clients_client_name_not_null": "NOT NULL client_name",
+      "oauth_clients_created_at_not_null": "NOT NULL created_at",
+      "oauth_clients_id_not_null": "NOT NULL id",
+      "oauth_clients_pkey": "PRIMARY KEY (id)",
+      "oauth_clients_redirect_uris_not_null": "NOT NULL redirect_uris",
+      "oauth_clients_source_not_null": "NOT NULL source",
+      "oauth_clients_token_endpoint_auth_method_not_null": "NOT NULL token_endpoint_auth_method",
+      "oauth_clients_updated_at_not_null": "NOT NULL updated_at"
+    }
+  },
+  "oauth_grants": {
+    "columns": {
+      "client_id": "text NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "expires_at": "timestamp with time zone NOT NULL",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "last_used_at": "timestamp with time zone",
+      "resource": "text NOT NULL",
+      "scope": "text NOT NULL",
+      "user_id": "uuid NOT NULL"
+    },
+    "indexes": {
+      "oauth_grants_client_id_idx": "CREATE INDEX oauth_grants_client_id_idx ON public.oauth_grants USING btree (client_id)",
+      "oauth_grants_pkey": "CREATE UNIQUE INDEX oauth_grants_pkey ON public.oauth_grants USING btree (id)",
+      "oauth_grants_user_id_client_id_key": "CREATE UNIQUE INDEX oauth_grants_user_id_client_id_key ON public.oauth_grants USING btree (user_id, client_id)"
+    },
+    "constraints": {
+      "oauth_grants_client_id_fkey": "FOREIGN KEY (client_id) REFERENCES oauth_clients(id) ON DELETE CASCADE",
+      "oauth_grants_client_id_not_null": "NOT NULL client_id",
+      "oauth_grants_created_at_not_null": "NOT NULL created_at",
+      "oauth_grants_expires_at_not_null": "NOT NULL expires_at",
+      "oauth_grants_id_not_null": "NOT NULL id",
+      "oauth_grants_pkey": "PRIMARY KEY (id)",
+      "oauth_grants_resource_not_null": "NOT NULL resource",
+      "oauth_grants_scope_not_null": "NOT NULL scope",
+      "oauth_grants_user_id_client_id_key": "UNIQUE (user_id, client_id)",
+      "oauth_grants_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "oauth_grants_user_id_not_null": "NOT NULL user_id"
+    }
+  },
+  "oauth_authorizations": {
+    "columns": {
+      "client_id": "text NOT NULL",
+      "code_challenge": "text NOT NULL",
+      "code_expires_at": "timestamp with time zone",
+      "code_hash": "bytea",
+      "consumed_at": "timestamp with time zone",
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "expires_at": "timestamp with time zone NOT NULL",
+      "grant_id": "uuid",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "redirect_uri": "text NOT NULL",
+      "request_token_hash": "bytea NOT NULL",
+      "resource": "text NOT NULL",
+      "scope": "text NOT NULL",
+      "state": "text",
+      "user_id": "uuid"
+    },
+    "indexes": {
+      "oauth_authorizations_code_hash_key": "CREATE UNIQUE INDEX oauth_authorizations_code_hash_key ON public.oauth_authorizations USING btree (code_hash)",
+      "oauth_authorizations_expires_at_idx": "CREATE INDEX oauth_authorizations_expires_at_idx ON public.oauth_authorizations USING btree (expires_at)",
+      "oauth_authorizations_pkey": "CREATE UNIQUE INDEX oauth_authorizations_pkey ON public.oauth_authorizations USING btree (id)",
+      "oauth_authorizations_request_token_hash_key": "CREATE UNIQUE INDEX oauth_authorizations_request_token_hash_key ON public.oauth_authorizations USING btree (request_token_hash)"
+    },
+    "constraints": {
+      "oauth_authorizations_client_id_fkey": "FOREIGN KEY (client_id) REFERENCES oauth_clients(id) ON DELETE CASCADE",
+      "oauth_authorizations_client_id_not_null": "NOT NULL client_id",
+      "oauth_authorizations_code_challenge_not_null": "NOT NULL code_challenge",
+      "oauth_authorizations_code_hash_key": "UNIQUE (code_hash)",
+      "oauth_authorizations_created_at_not_null": "NOT NULL created_at",
+      "oauth_authorizations_expires_at_not_null": "NOT NULL expires_at",
+      "oauth_authorizations_grant_id_fkey": "FOREIGN KEY (grant_id) REFERENCES oauth_grants(id) ON DELETE CASCADE",
+      "oauth_authorizations_id_not_null": "NOT NULL id",
+      "oauth_authorizations_pkey": "PRIMARY KEY (id)",
+      "oauth_authorizations_redirect_uri_not_null": "NOT NULL redirect_uri",
+      "oauth_authorizations_request_token_hash_key": "UNIQUE (request_token_hash)",
+      "oauth_authorizations_request_token_hash_not_null": "NOT NULL request_token_hash",
+      "oauth_authorizations_resource_not_null": "NOT NULL resource",
+      "oauth_authorizations_scope_not_null": "NOT NULL scope",
+      "oauth_authorizations_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    }
+  },
+  "oauth_tokens": {
+    "columns": {
+      "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
+      "expires_at": "timestamp with time zone NOT NULL",
+      "grant_id": "uuid NOT NULL",
+      "id": "uuid NOT NULL DEFAULT uuidv7()",
+      "kind": "text NOT NULL",
+      "scope": "text NOT NULL",
+      "token_hash": "bytea NOT NULL",
+      "used_at": "timestamp with time zone",
+      "user_id": "uuid NOT NULL"
+    },
+    "indexes": {
+      "oauth_tokens_expires_at_idx": "CREATE INDEX oauth_tokens_expires_at_idx ON public.oauth_tokens USING btree (expires_at)",
+      "oauth_tokens_grant_id_idx": "CREATE INDEX oauth_tokens_grant_id_idx ON public.oauth_tokens USING btree (grant_id)",
+      "oauth_tokens_pkey": "CREATE UNIQUE INDEX oauth_tokens_pkey ON public.oauth_tokens USING btree (id)",
+      "oauth_tokens_token_hash_key": "CREATE UNIQUE INDEX oauth_tokens_token_hash_key ON public.oauth_tokens USING btree (token_hash)"
+    },
+    "constraints": {
+      "oauth_tokens_created_at_not_null": "NOT NULL created_at",
+      "oauth_tokens_expires_at_not_null": "NOT NULL expires_at",
+      "oauth_tokens_grant_id_fkey": "FOREIGN KEY (grant_id) REFERENCES oauth_grants(id) ON DELETE CASCADE",
+      "oauth_tokens_grant_id_not_null": "NOT NULL grant_id",
+      "oauth_tokens_id_not_null": "NOT NULL id",
+      "oauth_tokens_kind_not_null": "NOT NULL kind",
+      "oauth_tokens_pkey": "PRIMARY KEY (id)",
+      "oauth_tokens_scope_not_null": "NOT NULL scope",
+      "oauth_tokens_token_hash_key": "UNIQUE (token_hash)",
+      "oauth_tokens_token_hash_not_null": "NOT NULL token_hash",
+      "oauth_tokens_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "oauth_tokens_user_id_not_null": "NOT NULL user_id"
+    }
+  }
+}

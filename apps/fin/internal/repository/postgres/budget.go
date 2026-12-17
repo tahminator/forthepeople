@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 const duplicateBudget = "a budget for this category, period and currency already exists"
@@ -153,7 +155,7 @@ func (r *BudgetRepository) ListTransactions(ctx context.Context, userID, id uuid
 		return nil, 0, fmt.Errorf("collect budget transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countBudgetTransactions, userID, id, day)
+	total, err := pgkit.Count(ctx, r.pool, countBudgetTransactions, userID, id, day)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -312,7 +314,7 @@ func (r *BudgetRepository) Delete(ctx context.Context, userID, id uuid.UUID) err
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -325,18 +327,18 @@ WHERE b.user_id = $1;
 `
 
 func (r *BudgetRepository) Count(ctx context.Context, userID uuid.UUID) (int, error) {
-	return count(ctx, r.pool, countBudgets, userID)
+	return pgkit.Count(ctx, r.pool, countBudgets, userID)
 }
 
 func (r *BudgetRepository) findOne(ctx context.Context, query string, args ...any) (domain.Budget, error) {
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return domain.Budget{}, conflict(fmt.Errorf("query budget: %w", err), duplicateBudget)
+		return domain.Budget{}, pgkit.Conflict(fmt.Errorf("query budget: %w", err), duplicateBudget)
 	}
 
 	budget, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Budget])
 	if err != nil {
-		return domain.Budget{}, conflict(notFound(err), duplicateBudget)
+		return domain.Budget{}, pgkit.Conflict(pgkit.NotFound(err), duplicateBudget)
 	}
 
 	return budget, nil

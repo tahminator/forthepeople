@@ -1,5 +1,7 @@
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatDate, formatFrequency, formatMoney } from "@/lib/format";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { formatDate } from "@forthepeople/ui/lib/format";
+
+import { formatFrequency, formatMoney } from "@/lib/format";
 import type { Subscription } from "@/lib/types/api";
 
 export function SubscriptionDetails({ subscription }: { subscription: Subscription }) {

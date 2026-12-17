@@ -1,13 +1,14 @@
 import { PaperclipIcon, StarIcon } from "lucide-react";
 import { Link } from "react-router";
 
-import { formatAge } from "@/lib/format";
-import { useOnDwell } from "@/lib/hooks/use-on-dwell";
+import { formatAge } from "@forthepeople/ui/lib/format";
+import { useOnDwell } from "@forthepeople/ui/lib/hooks/use-on-dwell";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { threadPath } from "@/lib/mail-folders";
 import { usePrefetchThread } from "@/lib/queries/threads";
 import { addressLabel, sentRecipients } from "@/lib/recipients";
 import type { ThreadFolder, ThreadSummary } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface ThreadRowLinkProps {
   thread: ThreadSummary;

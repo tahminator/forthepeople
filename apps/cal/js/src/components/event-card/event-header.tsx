@@ -1,10 +1,11 @@
 import { RepeatIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@forthepeople/ui/components/ui/badge";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { dateTileParts, eventWhenLabel } from "@/lib/calendar-format";
 import type { EventKind } from "@/lib/event-status";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 const kindBadges: Record<EventKind, { label: string; className: string }> = {
   cancelled: { label: "Cancelled", className: "bg-destructive/15 text-destructive" },

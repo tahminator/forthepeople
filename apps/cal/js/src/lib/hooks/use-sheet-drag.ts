@@ -1,7 +1,7 @@
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
-import { useScrollLock } from "@/lib/hooks/use-scroll-lock";
+import { useScrollLock } from "@forthepeople/ui/lib/hooks/use-scroll-lock";
 
 export type SheetSnap = "peek" | "full";
 

@@ -1,9 +1,10 @@
 import { ArchiveIcon, MailIcon, StarIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface ThreadToolbarProps {
   starred: boolean;

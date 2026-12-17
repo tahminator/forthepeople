@@ -9,6 +9,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type CatalogCard struct {
@@ -69,7 +71,7 @@ func (h *CardArtHandler) Register(api huma.API) {
 		Path:        "/card-art/search",
 		Summary:     "Search the card catalog for card art",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.search)
 
 	huma.Register(api, huma.Operation{
@@ -78,7 +80,7 @@ func (h *CardArtHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}/card-art",
 		Summary:     "Choose the card art shown for an account",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.selectCardArt)
 }
 
@@ -93,16 +95,16 @@ func (h *CardArtHandler) search(ctx context.Context, input *SearchCardArtInput) 
 		return nil, problem(ctx, err)
 	}
 
-	return &SearchCardArtOutput{Body: CardArtSearchResults{Items: mapItems(cards, newCatalogCard)}}, nil
+	return &SearchCardArtOutput{Body: CardArtSearchResults{Items: httpkit.MapItems(cards, newCatalogCard)}}, nil
 }
 
 func (h *CardArtHandler) selectCardArt(ctx context.Context, input *SelectCardArtInput) (*AccountOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	account, err := h.service.Select(ctx, UserFrom(ctx).ID, id, input.Body.CardID)
+	account, err := h.service.Select(ctx, users.Current(ctx).ID, id, input.Body.CardID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

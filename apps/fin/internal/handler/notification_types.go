@@ -5,6 +5,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 type Notification struct {
@@ -70,5 +71,5 @@ func newBudgetNotification(status *domain.BudgetStatus) *BudgetNotification {
 }
 
 type ListNotificationsInput struct {
-	PageParams
+	httpkit.PageParams
 }

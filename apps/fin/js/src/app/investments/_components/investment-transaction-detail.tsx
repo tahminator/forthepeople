@@ -1,5 +1,7 @@
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatDate, formatDateTime, formatMoney, formatShares } from "@/lib/format";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { formatDate, formatDateTime } from "@forthepeople/ui/lib/format";
+
+import { formatMoney, formatShares } from "@/lib/format";
 import type { InvestmentTransaction } from "@/lib/types/api";
 
 function valueOrDash(value: string | null | undefined): string {

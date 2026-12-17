@@ -1,11 +1,12 @@
 import { useLocation, useNavigate } from "react-router";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { useDetailTitle } from "@forthepeople/ui/lib/hooks/use-detail-title";
+
 import { RemoveSubscriptionRow } from "@/app/subscriptions/_components/remove-subscription-row";
 import { SubscriptionCharges } from "@/app/subscriptions/_components/subscription-charges";
 import { SubscriptionDetails } from "@/app/subscriptions/_components/subscription-details";
 import { SubscriptionFallback } from "@/app/subscriptions/_components/subscription-fallback";
-import { DetailPanel } from "@/components/detail-panel";
-import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 import { useSubscription } from "@/lib/queries/subscriptions";
 import { hideSearchParams } from "@/lib/search-params";
 

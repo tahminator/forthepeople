@@ -10,6 +10,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type ThreadHandler struct {
@@ -30,7 +32,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:        "/threads",
 		Summary:     "Threads in a folder of one mailbox or all of them, newest first, optionally searched and filtered",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -39,7 +41,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:        "/threads/{threadId}",
 		Summary:     "Every message in a thread, oldest first",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -48,7 +50,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:          "/threads/{threadId}",
 		Summary:       "Mark a thread read or unread, starred or not",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.update)
 
@@ -58,7 +60,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:          "/threads/{threadId}/move",
 		Summary:       "Archive, trash, mark as spam, or move a thread back to the inbox",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.move)
 
@@ -68,7 +70,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:        "/messages/{messageId}/body",
 		Summary:     "A message's sanitized body and attachments, fetched from the mail server",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.body)
 
 	huma.Register(api, huma.Operation{
@@ -77,7 +79,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:          "/image-senders",
 		Summary:       "Always load remote images from this sender",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.allowImages)
 
@@ -87,7 +89,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:        "/sync",
 		Summary:     "Fetch new mail now for one mailbox or all of them; each mailbox has a short cooldown",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.syncNow)
 
 	huma.Register(api, huma.Operation{
@@ -96,7 +98,7 @@ func (h *ThreadHandler) Register(api huma.API) {
 		Path:        "/unread-counts",
 		Summary:     "Unread inbox threads per mailbox and in total",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.unreadCounts)
 
 	h.registerRaw(api, tags)
@@ -108,7 +110,7 @@ func (h *ThreadHandler) list(ctx context.Context, input *ListThreadsInput) (*Cur
 		return nil, err
 	}
 
-	page, err := h.messages.ListThreads(ctx, UserFrom(ctx), service.ThreadListRequest{
+	page, err := h.messages.ListThreads(ctx, users.Current(ctx), service.ThreadListRequest{
 		MailboxID:   mailboxID,
 		Role:        domain.FolderRole(input.Folder),
 		Query:       input.Q,
@@ -123,18 +125,18 @@ func (h *ThreadHandler) list(ctx context.Context, input *ListThreadsInput) (*Cur
 	}
 
 	return &CursorPageOutput[ThreadSummary]{Body: CursorPage[ThreadSummary]{
-		Items:      mapItems(page.Items, newThreadSummary),
+		Items:      httpkit.MapItems(page.Items, newThreadSummary),
 		NextCursor: page.NextCursor,
 	}}, nil
 }
 
 func (h *ThreadHandler) get(ctx context.Context, input *ThreadPathInput) (*ThreadOutput, error) {
-	id, err := parseID(input.ThreadID)
+	id, err := httpkit.ParseID(input.ThreadID)
 	if err != nil {
 		return nil, err
 	}
 
-	thread, err := h.messages.Thread(ctx, UserFrom(ctx), id)
+	thread, err := h.messages.Thread(ctx, users.Current(ctx), id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -143,14 +145,14 @@ func (h *ThreadHandler) get(ctx context.Context, input *ThreadPathInput) (*Threa
 }
 
 func (h *ThreadHandler) update(ctx context.Context, input *UpdateThreadInput) (*struct{}, error) {
-	id, err := parseID(input.ThreadID)
+	id, err := httpkit.ParseID(input.ThreadID)
 	if err != nil {
 		return nil, err
 	}
 
 	change := domain.ThreadChange{Read: input.Body.Read, Starred: input.Body.Starred}
 
-	if err := h.messages.UpdateThread(ctx, UserFrom(ctx), id, change); err != nil {
+	if err := h.messages.UpdateThread(ctx, users.Current(ctx), id, change); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -158,14 +160,14 @@ func (h *ThreadHandler) update(ctx context.Context, input *UpdateThreadInput) (*
 }
 
 func (h *ThreadHandler) move(ctx context.Context, input *MoveThreadInput) (*struct{}, error) {
-	id, err := parseID(input.ThreadID)
+	id, err := httpkit.ParseID(input.ThreadID)
 	if err != nil {
 		return nil, err
 	}
 
 	role := domain.FolderRole(input.Body.To)
 
-	if err := h.messages.UpdateThread(ctx, UserFrom(ctx), id, domain.ThreadChange{MoveTo: &role}); err != nil {
+	if err := h.messages.UpdateThread(ctx, users.Current(ctx), id, domain.ThreadChange{MoveTo: &role}); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -173,12 +175,12 @@ func (h *ThreadHandler) move(ctx context.Context, input *MoveThreadInput) (*stru
 }
 
 func (h *ThreadHandler) body(ctx context.Context, input *MessageBodyInput) (*MessageBodyOutput, error) {
-	id, err := parseID(input.MessageID)
+	id, err := httpkit.ParseID(input.MessageID)
 	if err != nil {
 		return nil, err
 	}
 
-	body, err := h.messages.Body(ctx, UserFrom(ctx), id, input.Images)
+	body, err := h.messages.Body(ctx, users.Current(ctx), id, input.Images)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -187,7 +189,7 @@ func (h *ThreadHandler) body(ctx context.Context, input *MessageBodyInput) (*Mes
 }
 
 func (h *ThreadHandler) allowImages(ctx context.Context, input *AllowImagesInput) (*struct{}, error) {
-	if err := h.messages.AllowImages(ctx, UserFrom(ctx), input.Body.Email); err != nil {
+	if err := h.messages.AllowImages(ctx, users.Current(ctx), input.Body.Email); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -200,16 +202,16 @@ func (h *ThreadHandler) syncNow(ctx context.Context, input *SyncInput) (*SyncOut
 		return nil, err
 	}
 
-	results, err := h.sync.SyncNow(ctx, UserFrom(ctx), mailboxID)
+	results, err := h.sync.SyncNow(ctx, users.Current(ctx), mailboxID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &SyncOutput{Body: SyncResult{Mailboxes: mapItems(results, newMailboxSync)}}, nil
+	return &SyncOutput{Body: SyncResult{Mailboxes: httpkit.MapItems(results, newMailboxSync)}}, nil
 }
 
 func (h *ThreadHandler) unreadCounts(ctx context.Context, _ *struct{}) (*UnreadCountsOutput, error) {
-	counts, err := h.messages.UnreadCounts(ctx, UserFrom(ctx))
+	counts, err := h.messages.UnreadCounts(ctx, users.Current(ctx))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -222,7 +224,7 @@ func (h *ThreadHandler) unreadCounts(ctx context.Context, _ *struct{}) (*UnreadC
 
 	return &UnreadCountsOutput{Body: UnreadCounts{
 		Total: total,
-		Mailboxes: mapItems(counts, func(count domain.UnreadCount) UnreadCount {
+		Mailboxes: httpkit.MapItems(counts, func(count domain.UnreadCount) UnreadCount {
 			return UnreadCount{MailboxID: count.MailboxID, Threads: count.Threads}
 		}),
 	}}, nil

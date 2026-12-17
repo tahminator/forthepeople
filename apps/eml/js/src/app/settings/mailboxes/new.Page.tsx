@@ -1,10 +1,11 @@
 import { useNavigate, useSearchParams } from "react-router";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+
 import { AddMailboxError } from "@/app/settings/mailboxes/_components/add-mailbox-error";
 import { EmailStep } from "@/app/settings/mailboxes/_components/email-step";
 import { GoogleStep } from "@/app/settings/mailboxes/_components/google-step";
 import { ImapStep } from "@/app/settings/mailboxes/_components/imap-step";
-import { DetailPanel } from "@/components/detail-panel";
 import { mailboxPath } from "@/lib/mailbox-links";
 import { useDiscoverMailbox } from "@/lib/queries/mailboxes";
 

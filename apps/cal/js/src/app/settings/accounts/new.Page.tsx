@@ -1,10 +1,10 @@
 import { AlertCircleIcon, CalendarPlusIcon } from "lucide-react";
 import { useSearchParams } from "react-router";
 
-import { DetailPanel } from "@/components/detail-panel";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Alert, AlertDescription, AlertTitle } from "@forthepeople/ui/components/ui/alert";
+import { Button } from "@forthepeople/ui/components/ui/button";
 
 const errorMessages: Partial<Record<string, string>> = {
   scopes: "Google Calendar permissions are needed so cal can sync and edit your calendars.",

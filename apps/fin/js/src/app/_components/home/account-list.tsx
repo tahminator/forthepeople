@@ -1,14 +1,14 @@
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Link } from "react-router";
+
+import { ListLinkRow, ListRowLabel } from "@forthepeople/ui/components/list-section";
+import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import { AccountIcon } from "@/components/account-icon";
 import { InstitutionLogo } from "@/components/institution-logo";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import type { Account } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface AccountRowProps {
   account: Account;
@@ -23,18 +23,13 @@ function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowPr
     .join(" · ");
 
   return (
-    <ListRow className="gap-0 py-0 pr-1 pl-0">
-      <Link
-        to={{
-          pathname: "/transactions",
-          search: new URLSearchParams(otherAccountIds.map((id) => ["hide", id])).toString(),
-        }}
-        className={cn(
-          "flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-4 transition-[background-color,opacity] outline-none focus-visible:bg-accent active:bg-fill",
-          hidden ? "opacity-40" : null,
-        )}
-      >
-        <div className="relative shrink-0">
+    <ListLinkRow
+      to={{
+        pathname: "/transactions",
+        search: new URLSearchParams(otherAccountIds.map((id) => ["hide", id])).toString(),
+      }}
+      leading={
+        <div className={cn("relative transition-opacity", hidden ? "opacity-40" : null)}>
           <span className="flex size-8 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <AccountIcon account={account} />
           </span>
@@ -43,6 +38,15 @@ function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowPr
             className="absolute -right-1 -bottom-1 size-4 bg-card ring-2 ring-card [&_svg]:size-2.5"
           />
         </div>
+      }
+      accessory={<AccountToggle account={account} hidden={hidden} onToggle={onToggle} />}
+    >
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3 transition-opacity",
+          hidden ? "opacity-40" : null,
+        )}
+      >
         <ListRowLabel
           title={
             <>
@@ -59,20 +63,31 @@ function AccountRow({ account, hidden, otherAccountIds, onToggle }: AccountRowPr
             ? "—"
             : formatMoney(account.currentBalance, account.currency)}
         </p>
-      </Link>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="ml-1 shrink-0 text-muted-foreground aria-pressed:text-primary"
-        aria-label={hidden ? `Show ${account.displayName}` : `Hide ${account.displayName}`}
-        aria-pressed={hidden}
-        onClick={() => {
-          onToggle(account.id);
-        }}
-      >
-        {hidden ? <EyeOffIcon /> : <EyeIcon />}
-      </Button>
-    </ListRow>
+      </div>
+    </ListLinkRow>
+  );
+}
+
+interface AccountToggleProps {
+  account: Account;
+  hidden: boolean;
+  onToggle: (accountId: string) => void;
+}
+
+function AccountToggle({ account, hidden, onToggle }: AccountToggleProps) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="ml-1 shrink-0 text-muted-foreground aria-pressed:text-primary"
+      aria-label={hidden ? `Show ${account.displayName}` : `Hide ${account.displayName}`}
+      aria-pressed={hidden}
+      onClick={() => {
+        onToggle(account.id);
+      }}
+    >
+      {hidden ? <EyeOffIcon /> : <EyeIcon />}
+    </Button>
   );
 }
 
@@ -96,7 +111,13 @@ export function AccountList({
   onLoadMore,
 }: AccountListProps) {
   return (
-    <ListSection header="Accounts" footer="Hidden accounts are left out of the totals above.">
+    <PagedListSection
+      header="Accounts"
+      footer="Hidden accounts are left out of the totals above."
+      hasMore={hasMore}
+      loadingMore={loadingMore}
+      onLoadMore={onLoadMore}
+    >
       {accounts.map((account) => (
         <AccountRow
           key={account.id}
@@ -106,11 +127,6 @@ export function AccountList({
           onToggle={onToggleAccount}
         />
       ))}
-      {hasMore ? (
-        <ListRow className="p-0">
-          <LoadMoreButton loading={loadingMore} onLoadMore={onLoadMore} />
-        </ListRow>
-      ) : null}
-    </ListSection>
+    </PagedListSection>
   );
 }

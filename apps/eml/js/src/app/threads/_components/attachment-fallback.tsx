@@ -1,7 +1,8 @@
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { formatBytes } from "@forthepeople/ui/lib/file-size";
+
 import { attachmentKind, attachmentKindIcons } from "@/app/threads/_components/attachment-kind";
-import { LoadingRegion } from "@/components/skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatBytes } from "@/lib/format";
 import { attachmentTextLimit, useAttachmentText } from "@/lib/hooks/use-attachment-text";
 import { attachmentHref } from "@/lib/mail-folders";
 import type { MessageAttachment } from "@/lib/types/api";

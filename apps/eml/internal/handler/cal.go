@@ -11,8 +11,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -25,10 +28,10 @@ const (
 type CalHandler struct {
 	cal      *service.CalService
 	sessions SessionResolver
-	cookies  CookieConfig
+	cookies  session.CookieConfig
 }
 
-func NewCalHandler(cal *service.CalService, sessions SessionResolver, cookies CookieConfig) *CalHandler {
+func NewCalHandler(cal *service.CalService, sessions SessionResolver, cookies session.CookieConfig) *CalHandler {
 	return &CalHandler{cal: cal, sessions: sessions, cookies: cookies}
 }
 
@@ -41,7 +44,7 @@ func (h *CalHandler) Register(api huma.API) {
 		Path:        "/cal",
 		Summary:     "Whether cal is set up on this server and whether the user connected eml to it",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.status)
 
 	huma.Register(api, huma.Operation{
@@ -50,7 +53,7 @@ func (h *CalHandler) Register(api huma.API) {
 		Path:          "/cal",
 		Summary:       "Revoke eml's access to cal and forget the connection",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.disconnect)
 
@@ -60,12 +63,12 @@ func (h *CalHandler) Register(api huma.API) {
 		Path:        "/cal/embeds",
 		Summary:     "Get a short-lived cal URL that shows an invite's event live",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.embed)
 }
 
 func (h *CalHandler) status(ctx context.Context, _ *struct{}) (*CalStatusOutput, error) {
-	status, err := h.cal.Status(ctx, UserFrom(ctx))
+	status, err := h.cal.Status(ctx, users.Current(ctx))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -74,7 +77,7 @@ func (h *CalHandler) status(ctx context.Context, _ *struct{}) (*CalStatusOutput,
 }
 
 func (h *CalHandler) disconnect(ctx context.Context, _ *struct{}) (*struct{}, error) {
-	if err := h.cal.Disconnect(ctx, UserFrom(ctx)); err != nil {
+	if err := h.cal.Disconnect(ctx, users.Current(ctx)); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -82,7 +85,7 @@ func (h *CalHandler) disconnect(ctx context.Context, _ *struct{}) (*struct{}, er
 }
 
 func (h *CalHandler) embed(ctx context.Context, input *CreateCalEmbedInput) (*CalEmbedOutput, error) {
-	embed, err := h.cal.Embed(ctx, UserFrom(ctx), service.CalEmbedRequest{
+	embed, err := h.cal.Embed(ctx, users.Current(ctx), service.CalEmbedRequest{
 		ICalUID:   input.Body.ICalUID,
 		Start:     input.Body.Start,
 		MailboxID: input.Body.MailboxID,
@@ -110,9 +113,9 @@ func (h *CalHandler) ConnectStart(w http.ResponseWriter, r *http.Request) {
 		start.Pending.State,
 		start.Pending.Verifier,
 		base64.RawURLEncoding.EncodeToString([]byte(start.Pending.ClientID)),
-	}, oauthCookieDivider)
+	}, session.OAuthCookieDivider)
 
-	http.SetCookie(w, h.oauthCookie(pending, oauthCookieMaxAge))
+	http.SetCookie(w, h.oauthCookie(pending, session.OAuthCookieMaxAge))
 	http.Redirect(w, r, start.URL, http.StatusFound)
 }
 
@@ -174,7 +177,7 @@ func pendingCalFrom(r *http.Request) service.CalPending {
 		return service.CalPending{}
 	}
 
-	parts := strings.Split(cookie.Value, oauthCookieDivider)
+	parts := strings.Split(cookie.Value, session.OAuthCookieDivider)
 	if len(parts) != 3 {
 		return service.CalPending{}
 	}
@@ -195,7 +198,7 @@ func calFailureReason(ctx context.Context, err error) string {
 		reason = "scopes"
 	case errors.Is(err, service.ErrCalNotAvailable):
 		reason = "not_available"
-	case errors.Is(err, domain.ErrUnavailable):
+	case errors.Is(err, errs.ErrUnavailable):
 		reason = "unavailable"
 	}
 

@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "sortImports": {
+    "internalPattern": ["@/"],
+    "newlinesBetween": true,
+    "customGroups": [
+      {
+        "groupName": "workspace",
+        "elementNamePattern": ["@forthepeople/**"]
+      }
+    ],
+    "groups": [
+      "builtin",
+      "external",
+      "workspace",
+      ["internal", "subpath"],
+      ["parent", "sibling", "index"],
+      "style",
+      "unknown"
+    ]
+  },
+  "sortTailwindcss": {
+    "stylesheet": "../ui/src/theme.css",
+    "functions": ["cn", "cva"]
+  },
+  "overrides": [
+    {
+      "files": ["**/apps/cal/js/**"],
+      "options": {
+        "sortTailwindcss": {
+          "stylesheet": "../../apps/cal/js/src/index.css",
+          "functions": ["cn", "cva"]
+        }
+      }
+    }
+  ]
+}

@@ -10,11 +10,12 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func (f *categoryTransactions) SetExcluded(_ context.Context, userID, id uuid.UUID, excluded bool) error {
 	if userID != f.owner || id != f.transaction.ID {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.transaction.Excluded = excluded
@@ -24,7 +25,7 @@ func (f *categoryTransactions) SetExcluded(_ context.Context, userID, id uuid.UU
 
 func (f *categoryTransactions) SetNote(_ context.Context, userID, id uuid.UUID, note *string) error {
 	if userID != f.owner || id != f.transaction.ID {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.transaction.Note = note

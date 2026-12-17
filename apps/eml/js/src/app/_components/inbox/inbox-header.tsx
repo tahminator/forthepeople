@@ -1,5 +1,6 @@
+import { useHorizontalSwipe } from "@forthepeople/ui/lib/hooks/use-horizontal-swipe";
+
 import { MailboxSwitcher } from "@/app/_components/inbox/mailbox-switcher";
-import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel } from "@/lib/mail-folders";
 import { useUnreadCounts } from "@/lib/queries/threads";

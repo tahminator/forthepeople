@@ -1,9 +1,10 @@
 import { useParams } from "react-router";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { useBackLabel } from "@forthepeople/ui/lib/hooks/use-back-label";
+
 import { EventBody } from "@/app/events/_components/event-body";
 import { EventTrailingActions } from "@/app/events/_components/event-trailing-actions";
-import { DetailPanel } from "@/components/detail-panel";
-import { useBackLabel } from "@/lib/hooks/use-back-label";
 import { useEventDetail } from "@/lib/hooks/use-event-detail";
 
 export function EventPage() {

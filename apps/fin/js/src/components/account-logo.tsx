@@ -1,10 +1,11 @@
 import { useState } from "react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { AccountIcon } from "@/components/account-icon";
 import { InstitutionLogo } from "@/components/institution-logo";
 import { supportsCardArt } from "@/lib/card-art";
 import type { Account } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 type AccountLogoAccount = Pick<Account, "cardArtUrl" | "institutionLogoUrl" | "subtype" | "type">;
 

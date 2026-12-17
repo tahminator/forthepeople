@@ -1,27 +1,32 @@
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { DetailListSkeleton } from "@forthepeople/ui/components/skeletons";
+
 import { EditScopeDialog, EventDeleteDialog } from "@/app/events/_components/event-dialogs";
-import { ErrorState } from "@/components/error-state";
 import { EventDetails } from "@/components/event-card/event-details";
 import { RsvpControl } from "@/components/rsvp-control";
-import { DetailListSkeleton } from "@/components/skeletons";
 import type { useEventDetail } from "@/lib/hooks/use-event-detail";
 
-export function EventBody({ detail }: { detail: ReturnType<typeof useEventDetail> }) {
-  if (detail.event.isPending) {
-    return <DetailListSkeleton />;
-  }
+type EventDetail = ReturnType<typeof useEventDetail>;
 
-  if (detail.event.isError) {
-    return (
-      <ErrorState
-        title="Couldn’t load event"
-        error={detail.event.error}
-        onRetry={detail.event.refetch}
-      />
-    );
-  }
+export function EventBody({ detail }: { detail: EventDetail }) {
+  return (
+    <QueryContent
+      query={detail.event}
+      skeleton={<DetailListSkeleton />}
+      errorTitle="Couldn’t load event"
+    >
+      {(loaded) => <LoadedEvent detail={detail} loaded={loaded} />}
+    </QueryContent>
+  );
+}
 
-  const loaded = detail.event.data;
-
+function LoadedEvent({
+  detail,
+  loaded,
+}: {
+  detail: EventDetail;
+  loaded: NonNullable<EventDetail["event"]["data"]>;
+}) {
   return (
     <>
       <EventDetails

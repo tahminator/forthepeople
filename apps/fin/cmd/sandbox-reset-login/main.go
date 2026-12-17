@@ -13,10 +13,10 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/config"
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider/plaid"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository/postgres"
+	"github.com/tahminator/forthepeople/internal/encryption"
 )
 
 const providerTimeout = 30 * time.Second

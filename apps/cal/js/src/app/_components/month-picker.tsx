@@ -1,7 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { formatDayOfMonth, formatWeekday } from "@/lib/calendar-format";
 import {
   addMonths,
@@ -12,7 +14,6 @@ import {
   startOfMonth,
   weekStartDay,
 } from "@/lib/calendar-time";
-import { cn } from "@/lib/utils";
 
 const monthLabel = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
 

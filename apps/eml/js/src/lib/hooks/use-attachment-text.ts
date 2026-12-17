@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { ProblemError } from "@/lib/errors";
+import { ProblemError } from "@forthepeople/ui/lib/errors";
+
 import { attachmentPreviewHref } from "@/lib/mail-folders";
 
 export const attachmentTextLimit = 256 * 1024;

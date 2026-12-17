@@ -1,18 +1,20 @@
 # AGENTS.md
 
-cal is a PWA calendar client for Google accounts, forked from eml: a Go backend (`./`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). It also serves the live event widget eml embeds.
+cal is a PWA calendar client for Google accounts, forked from eml and now one of the three apps in the forthepeople monorepo: a Go `package main` (`./`, app code in `./internal/`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). It also serves the live event widget [eml](../eml) embeds. Shared Go lives in the root `internal/`, shared frontend code in `packages/`.
 
 ## Read first
 
-- [STYLEGUIDE.md](STYLEGUIDE.md): engineering conventions and hard rules (no comments, natural blank lines, layering, secret handling, lint, tests). Follow it for every change.
+- The repository [AGENTS.md](../../AGENTS.md): layout, where shared and app code go, commands, pull request rules and the shared-table rule.
+- The repository [STYLEGUIDE.md](../../STYLEGUIDE.md): the conventions and hard rules all three apps share (no comments, natural blank lines, layering, secret handling, design language, lint, tests, database changes). Follow it for every change.
+- [STYLEGUIDE.md](STYLEGUIDE.md): cal's own rules on top of it (Google Calendar provider, event content, calendar time, the embed).
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
   - [init.md](agents/plan/init.md): the base application, what was kept from eml, what was repurposed or removed, what is new, milestones, configuration and manual verification.
-  - [ci-cd.md](agents/plan/ci-cd.md): the CI/CD contract and PR slash commands, carried over from eml.
+  - [ci-cd.md](agents/plan/ci-cd.md): this app's CI/CD details; the shared contract is the root [agents/plan/ci-cd.md](../../agents/plan/ci-cd.md).
   - [accounts.md](agents/plan/accounts.md): adding Google accounts (personal and Workspace), credential encryption and re-auth.
   - [sync.md](agents/plan/sync.md): calendar list and event sync, the stored window, live reads outside it, and the read API.
   - [views.md](agents/plan/views.md): Schedule, Day, Week and Month views, the account switcher and All calendars, the event view and the shared event card.
   - [navigation.md](agents/plan/navigation.md): the 3 Day view, swiping, quick create and event view (its toolbar and drawer are replaced by identity.md).
-  - [identity.md](agents/plan/identity.md): the shell shared with fin and eml (toolbar pill, tab bar, large title, Calendars sheet), the Up next card, keyboard shortcuts and grid chips.
+  - [identity.md](agents/plan/identity.md): the shell shared with fin and eml (toolbar pill, tab bar, large title, Calendars sheet), the Up next card, keyboard shortcuts and grid chips. The shell pieces now live in `packages/ui` ([STYLEGUIDE.md](../../STYLEGUIDE.md#shared-design-language)).
   - [events.md](agents/plan/events.md): creating, editing, deleting and answering events, guests, optional guests, hidden guest lists, Meet, repeats, and event drafts.
   - [search.md](agents/plan/search.md): the event search syntax and execution.
   - [notifications.md](agents/plan/notifications.md): Web Push for new invitations and event reminders.
@@ -27,20 +29,6 @@ cal is a PWA calendar client for Google accounts, forked from eml: a Go backend 
 - New features get their own file in `agents/plan/` instead of growing `init.md`. A new plan lists the sections of earlier plans it changes.
 - Plans describe intended design; not everything in them is implemented yet.
 
-## Pull requests
+## Commands and pull requests
 
-- Database migrations go in DB-only PRs (any number of migrations, nothing else), merged before the app PR that uses them. Follow [Database changes](STYLEGUIDE.md#database-changes) in STYLEGUIDE.md, including the one-open-DB-PR merge queue; CI fails a PR that mixes migrations with other files or collides on a migration number.
-
-- Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
-- A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
-- Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- Never commit PR screenshots, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
-
-  ```sh
-  curl -sS -X POST \
-    "https://uploads.github.com/user-attachments/assets?name=inbox-light.png&content_type=image/png&repository_id=$(gh api repos/tahminator/cal --jq .id)" \
-    -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/json" \
-    --data-binary @inbox-light.png
-  ```
-
-  The endpoint is undocumented and may change. If it fails, or your environment can't reach it, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.
+Run commands from the repository root: `just cal <recipe>` for cal's recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `gen`, `build`, ...), and `just lint cal` and `just test cal` for cal plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=cal` and `/revert app=cal` to deploy and roll back.

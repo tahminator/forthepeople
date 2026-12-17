@@ -1,4 +1,4 @@
-import { ListRow, ListSection } from "@/components/list-section";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@forthepeople/ui/components/ui/alert-dialog";
 
 export function ComposeFooter({
   editing,

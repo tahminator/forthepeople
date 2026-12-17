@@ -1,9 +1,10 @@
 import { AlignLeftIcon, MapPinIcon, VideoIcon } from "lucide-react";
 import { useId } from "react";
 
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Switch } from "@/components/ui/switch";
 import type { DraftFormState } from "@/lib/draft-fields";
 
 export interface SectionProps {

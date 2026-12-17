@@ -1,15 +1,8 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { FormDialog } from "@forthepeople/ui/components/form-dialog";
+
 import { CustomCategoryForm } from "@/app/budgets/_components/custom-category-form";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useCreateCustomCategory } from "@/lib/queries/custom-categories";
 import type { CustomCategory } from "@/lib/types/api";
 
@@ -19,25 +12,18 @@ interface NewCustomCategoryDialogProps {
 }
 
 export function NewCustomCategoryDialog({ children, onCreated }: NewCustomCategoryDialogProps) {
-  const [open, setOpen] = useState(false);
   const create = useCreateCustomCategory();
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
+    <FormDialog
+      trigger={children}
+      title="New category"
+      description="Your own category inside a bank category. Its spending counts toward both."
+      onOpenChange={() => {
         create.reset();
       }}
     >
-      <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New category</DialogTitle>
-          <DialogDescription>
-            Your own category inside a bank category. Its spending counts toward both.
-          </DialogDescription>
-        </DialogHeader>
+      {(close) => (
         <CustomCategoryForm
           defaults={{ name: "", parent: "OTHER", keywords: [] }}
           pending={create.isPending}
@@ -48,14 +34,14 @@ export function NewCustomCategoryDialog({ children, onCreated }: NewCustomCatego
               { body },
               {
                 onSuccess: (category) => {
-                  setOpen(false);
+                  close();
                   onCreated?.(category);
                 },
               },
             );
           }}
         />
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormDialog>
   );
 }

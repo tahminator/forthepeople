@@ -5,25 +5,8 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
-
-type User struct {
-	ID            uuid.UUID `json:"id"`
-	Email         string    `json:"email" format:"email"`
-	Name          *string   `json:"name"`
-	IsAdmin       bool      `json:"isAdmin"`
-	TermsAccepted bool      `json:"termsAccepted" doc:"Whether the user has accepted the current terms; every other endpoint answers 403 until they do"`
-}
-
-func newUser(user domain.User) User {
-	return User{
-		ID:            user.ID,
-		Email:         user.Email,
-		Name:          user.Name,
-		IsAdmin:       user.IsAdmin,
-		TermsAccepted: user.AcceptedTerms(),
-	}
-}
 
 type AllowedUser struct {
 	ID                uuid.UUID `json:"id"`
@@ -47,7 +30,7 @@ func newAllowedUser(user domain.UserOverview) AllowedUser {
 		SignedIn:          user.GoogleSub != nil,
 		PlaidConfigured:   user.PlaidConfigured,
 		AlpacaConfigured:  user.AlpacaConfigured,
-		TermsAccepted:     user.AcceptedTerms(),
+		TermsAccepted:     user.AcceptedTermsSince(domain.TermsUpdatedAt),
 		ConnectionsLinked: user.ConnectionsLinked,
 		CreatedAt:         user.CreatedAt,
 	}
@@ -59,7 +42,7 @@ type AllowedUserBody struct {
 }
 
 type ListAllowedUsersInput struct {
-	PageParams
+	httpkit.PageParams
 }
 
 type CreateAllowedUserInput struct {

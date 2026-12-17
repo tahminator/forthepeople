@@ -5,12 +5,13 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
-var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
+var Definitions = sync.OnceValue(func() map[metrics.MCPTool]mcpkit.ToolDefinition {
 	read := domain.ScopeRead
 
-	return map[metrics.MCPTool]ToolDefinition{
+	return map[metrics.MCPTool]mcpkit.ToolDefinition{
 		metrics.ToolListMailboxes: define[ListMailboxesInput, ListMailboxesOutput](
 			metrics.ToolListMailboxes,
 			"List mailboxes",

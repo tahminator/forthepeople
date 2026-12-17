@@ -1,6 +1,3 @@
-import { AlpacaInstructions } from "@/app/_components/provider-keys/alpaca-instructions";
-import { AlpacaKeysForm } from "@/app/_components/provider-keys/alpaca-keys-form";
-import { KeyStatusBadge } from "@/app/_components/provider-keys/key-status-badge";
 import {
   Card,
   CardAction,
@@ -8,8 +5,12 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+} from "@forthepeople/ui/components/ui/card";
+import { Separator } from "@forthepeople/ui/components/ui/separator";
+
+import { AlpacaInstructions } from "@/app/_components/provider-keys/alpaca-instructions";
+import { AlpacaKeysForm } from "@/app/_components/provider-keys/alpaca-keys-form";
+import { KeyStatusBadge } from "@/app/_components/provider-keys/key-status-badge";
 import type { AlpacaKeyStatus } from "@/lib/types/api";
 
 export function AlpacaKeysCard({ alpaca }: { alpaca: AlpacaKeyStatus }) {

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
 
 export function useSyncAccounts() {
   const queryClient = useQueryClient();

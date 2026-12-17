@@ -9,6 +9,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type fakeEventNotifications struct {
@@ -43,7 +44,7 @@ func TestNotificationServiceReminderOptions(t *testing.T) {
 	userID := uuid.New()
 
 	invalid := 12
-	if err := svc.SetReminderMinutes(t.Context(), userID, &invalid); !errors.Is(err, domain.ErrInvalid) {
+	if err := svc.SetReminderMinutes(t.Context(), userID, &invalid); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("SetReminderMinutes(12) = %v, want ErrInvalid", err)
 	}
 

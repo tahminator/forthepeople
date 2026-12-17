@@ -13,6 +13,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -121,7 +122,7 @@ func sessionStart(window rangeWindow, now time.Time, bars map[string][]marketdat
 
 func (s *PortfolioService) prices(ctx context.Context, userID uuid.UUID, positions []*position, window rangeWindow, now time.Time) marketPrices {
 	credential, err := s.credentials.Find(ctx, userID, domain.ProviderAlpaca)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return marketPrices{status: domain.MarketDataNotConfigured}
 	}
 

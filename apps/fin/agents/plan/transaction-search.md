@@ -17,8 +17,8 @@ The Transactions tab gains a search button that filters the list by text, amount
 
 ## Frontend
 
-- A magnifier button in the Transactions header opens a search card (`?searching=1`). It holds a text box for name, merchant or `$` amount, **From** and **To** date pickers, **Min $** and **Max $**, and a **Search** button. Submitting writes the filled fields to the URL (`search`, `from`, `to`, `minAmount`, `maxAmount`, with `$` and `,` stripped from amounts), so a search survives opening a transaction and coming back.
-- While searching, the button becomes an ✕ that closes the card and clears every search field. With no results, the empty state says nothing matched.
+- The list view of Transactions always shows a search field for name, merchant or `$` amount, plus two filter chips: **Dates** opens a popover with **From** and **To**, and **Amount** one with **Min $** and **Max $**. Text commits as you type (debounced) and the chips commit their values to the URL (`search`, `from`, `to`, `minAmount`, `maxAmount`, with `$` and `,` stripped from amounts) with the same validation, so a search survives opening a transaction and coming back. The search field's clear button clears the text. With no results, the empty state says nothing matched.
+- This replaced the original magnifier button, its `?searching=1` search card and **Search** button when fin moved onto the shared `SearchField` in the monorepo.
 - Every day header in a transaction list (Transactions, budgets, categories, subscriptions) is a button with a ^ chevron. Tapping it collapses that day to one line: the date, the number of transactions and the day's net total (when the day has one currency). Collapsing is per day and not remembered across visits.
 
 ## Verification

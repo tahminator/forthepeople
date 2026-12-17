@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type CalConnectionRepository struct {
@@ -106,7 +108,7 @@ func (r *CalConnectionRepository) UpdateTokens(ctx context.Context, userID uuid.
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -124,7 +126,7 @@ func (r *CalConnectionRepository) Delete(ctx context.Context, userID uuid.UUID) 
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -138,7 +140,7 @@ func (r *CalConnectionRepository) one(ctx context.Context, query string, args ..
 
 	connection, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.CalConnection])
 	if err != nil {
-		return domain.CalConnection{}, notFound(err)
+		return domain.CalConnection{}, pgkit.NotFound(err)
 	}
 
 	return connection, nil

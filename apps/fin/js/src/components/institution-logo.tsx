@@ -1,7 +1,7 @@
 import { LandmarkIcon } from "lucide-react";
 import { useState } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 interface InstitutionLogoProps {
   url: string | null;

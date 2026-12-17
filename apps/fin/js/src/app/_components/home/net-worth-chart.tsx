@@ -1,8 +1,10 @@
 import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from "recharts";
 
+import { formatDate, formatShortDate } from "@forthepeople/ui/lib/format";
+
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { formatDate, formatMoney, formatShortDate } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import type { ChangeTone } from "@/lib/format";
 import type { CurrencyNetWorth } from "@/lib/types/api";
 

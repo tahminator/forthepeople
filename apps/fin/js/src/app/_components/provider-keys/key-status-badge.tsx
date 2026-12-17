@@ -1,7 +1,7 @@
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@forthepeople/ui/components/ui/badge";
 
 interface KeyStatusBadgeProps {
   configured: boolean;

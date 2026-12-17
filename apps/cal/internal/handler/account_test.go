@@ -10,12 +10,14 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
+
 	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
-	"github.com/tahminator/forthepeople/apps/cal/internal/service"
 )
 
 func TestGoogleCallbackNavigatesImmediatelyWithContinueFallback(t *testing.T) {
-	api := handler.NewAccountHandler(nil, nil, handler.CookieConfig{})
+	api := handler.NewAccountHandler(nil, nil, session.CookieConfig{})
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/accounts/google/callback?code=abc&state=xyz", nil)
 	rec := httptest.NewRecorder()
 
@@ -36,9 +38,9 @@ func TestGoogleCallbackNavigatesImmediatelyWithContinueFallback(t *testing.T) {
 
 func TestGoogleFinishUsesHandoffSessionWhenStrictCookieIsMissing(t *testing.T) {
 	acceptedAt := domain.TermsUpdatedAt.Add(time.Second)
-	user := domain.User{ID: uuid.New(), TermsAcceptedAt: &acceptedAt}
+	user := users.User{ID: uuid.New(), TermsAcceptedAt: &acceptedAt}
 	sessions := accountSessionResolver{token: "handoff-token", user: user}
-	api := handler.NewAccountHandler(nil, sessions, handler.CookieConfig{Secure: true})
+	api := handler.NewAccountHandler(nil, sessions, session.CookieConfig{Secure: true})
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/accounts/google/finish?error=access_denied", nil)
 	req.AddCookie(&http.Cookie{
 		Name:     "cal_account_session",
@@ -73,12 +75,12 @@ func TestGoogleFinishUsesHandoffSessionWhenStrictCookieIsMissing(t *testing.T) {
 
 type accountSessionResolver struct {
 	token string
-	user  domain.User
+	user  users.User
 }
 
-func (s accountSessionResolver) ResolveSession(_ context.Context, token string) (domain.User, error) {
+func (s accountSessionResolver) ResolveSession(_ context.Context, token string) (users.User, error) {
 	if token != s.token {
-		return domain.User{}, service.ErrUnauthenticated
+		return users.User{}, session.ErrUnauthenticated
 	}
 
 	return s.user, nil

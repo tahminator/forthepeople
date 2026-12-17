@@ -1,54 +1,53 @@
-import { Navigate } from "react-router";
+import { AuthGate } from "@forthepeople/platform/components/auth-gate";
+import { useMe } from "@forthepeople/platform/lib/queries/me";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { ListSkeleton, PageSkeleton } from "@forthepeople/ui/components/skeletons";
 
 import { AppShell } from "@/app/_components/app-shell";
 import { Onboarding } from "@/app/_components/onboarding";
-import { TermsAcceptance } from "@/app/_components/terms-acceptance";
-import { ErrorState } from "@/components/error-state";
-import { PageSkeleton } from "@/components/skeletons";
-import { problemStatus } from "@/lib/errors";
+import { SummaryCardSkeleton } from "@/components/skeletons";
 import { useAlpacaSkipped } from "@/lib/hooks/use-alpaca-skipped";
-import { useMe } from "@/lib/queries/me";
 import { useProviderKeys } from "@/lib/queries/provider-keys";
+
+const pageSkeleton = (
+  <PageSkeleton
+    label="Loading fin"
+    body={
+      <>
+        <SummaryCardSkeleton stats />
+        <ListSkeleton header rows={4} />
+      </>
+    }
+  />
+);
 
 function ProviderKeysGate({ userId }: { userId: string }) {
   const keys = useProviderKeys();
   const alpaca = useAlpacaSkipped(userId);
 
-  if (keys.isPending) {
-    return <PageSkeleton />;
-  }
+  return (
+    <QueryContent query={keys} skeleton={pageSkeleton}>
+      {(data) =>
+        !data.plaid.configured || (!data.alpaca.configured && !alpaca.skipped) ? (
+          <Onboarding keys={data} alpacaSkipped={alpaca.skipped} onSkipAlpaca={alpaca.skip} />
+        ) : (
+          <AppShell />
+        )
+      }
+    </QueryContent>
+  );
+}
 
-  if (keys.isError) {
-    return <ErrorState error={keys.error} onRetry={keys.refetch} />;
-  }
+function SignedInShell() {
+  const me = useMe();
 
-  if (!keys.data.plaid.configured || (!keys.data.alpaca.configured && !alpaca.skipped)) {
-    return (
-      <Onboarding keys={keys.data} alpacaSkipped={alpaca.skipped} onSkipAlpaca={alpaca.skip} />
-    );
-  }
-
-  return <AppShell />;
+  return me.data === undefined ? pageSkeleton : <ProviderKeysGate userId={me.data.id} />;
 }
 
 export function AuthenticatedLayout() {
-  const me = useMe();
-
-  if (me.isPending) {
-    return <PageSkeleton />;
-  }
-
-  if (me.isError) {
-    if (problemStatus(me.error) === 401) {
-      return <Navigate to="/login" replace />;
-    }
-
-    return <ErrorState error={me.error} onRetry={me.refetch} />;
-  }
-
-  if (!me.data.termsAccepted) {
-    return <TermsAcceptance />;
-  }
-
-  return <ProviderKeysGate userId={me.data.id} />;
+  return (
+    <AuthGate fallback={pageSkeleton}>
+      <SignedInShell />
+    </AuthGate>
+  );
 }

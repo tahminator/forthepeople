@@ -1,6 +1,7 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { ReconnectImapDialog } from "@/app/settings/mailboxes/_components/reconnect-imap-dialog";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
 import { googleReconnectHref } from "@/lib/mailbox-links";
 import type { Mailbox } from "@/lib/types/api";
 

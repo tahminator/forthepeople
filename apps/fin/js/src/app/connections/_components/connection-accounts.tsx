@@ -1,9 +1,10 @@
+import { ListRow } from "@forthepeople/ui/components/list-section";
+import { LoadMoreRow } from "@forthepeople/ui/components/paged-list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { ConnectionAccountRow } from "@/app/connections/_components/connection-account-row";
-import { ListRow } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { errorMessage } from "@/lib/errors";
 import { useConnectionAccounts } from "@/lib/queries/accounts";
 
 export function ConnectionAccounts({ connectionId }: { connectionId: string }) {
@@ -63,12 +64,7 @@ export function ConnectionAccounts({ connectionId }: { connectionId: string }) {
         <ConnectionAccountRow key={account.id} account={account} />
       ))}
       {accounts.hasNextPage ? (
-        <ListRow className="p-0">
-          <LoadMoreButton
-            loading={accounts.isFetchingNextPage}
-            onLoadMore={accounts.fetchNextPage}
-          />
-        </ListRow>
+        <LoadMoreRow loading={accounts.isFetchingNextPage} onLoadMore={accounts.fetchNextPage} />
       ) : null}
     </>
   );

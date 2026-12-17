@@ -1,5 +1,6 @@
-import { SelectField } from "@/components/select-field";
-import { SelectItem } from "@/components/ui/select";
+import { SelectField } from "@forthepeople/ui/components/select-field";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+
 import { spendingCategories } from "@/lib/categories";
 import { formatCategory } from "@/lib/format";
 

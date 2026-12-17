@@ -21,11 +21,12 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+} from "@forthepeople/ui/components/ui/context-menu";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { useEmailContextActions } from "@/lib/hooks/use-email-context-actions";
 import type { EmailContextTarget } from "@/lib/hooks/use-email-context-actions";
 import type { ReplyMode } from "@/lib/mail-folders";
-import { cn } from "@/lib/utils";
 
 interface EmailContextMenuProps {
   target: EmailContextTarget;

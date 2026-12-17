@@ -1,45 +1,41 @@
 import { useParams, useSearchParams } from "react-router";
 
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+import { PanelPage } from "@forthepeople/ui/components/page";
+
 import {
   AccountCalendarsSection,
   AccountProfileSection,
   AccountRemoveButton,
   AccountSyncSection,
 } from "@/app/settings/accounts/_components/account-sections";
-import { DetailPanel } from "@/components/detail-panel";
-import { ErrorState } from "@/components/error-state";
-import { DetailListSkeleton } from "@/components/skeletons";
+import { CalendarDetailSkeleton } from "@/components/skeletons";
 import { useAccounts } from "@/lib/queries/accounts";
 import { useCalendars } from "@/lib/queries/calendars";
+import type { Account } from "@/lib/types/api";
 
-function AccountDetailBody({ accountId }: { accountId: string }) {
+function AccountDetailBody({
+  account,
+  refetch,
+}: {
+  account: Account | undefined;
+  refetch: () => Promise<unknown>;
+}) {
   const [searchParams] = useSearchParams();
-  const accounts = useAccounts();
   const calendars = useCalendars();
-  const account = accounts.data?.items.find((item) => item.id === accountId);
-
-  if (accounts.isPending) {
-    return <DetailListSkeleton />;
-  }
-
-  if (accounts.isError) {
-    return (
-      <ErrorState title="Couldn’t load account" error={accounts.error} onRetry={accounts.refetch} />
-    );
-  }
 
   if (account === undefined) {
     return (
       <ErrorState
         title="Account not found"
         error={new Error("This Google account is no longer connected.")}
-        onRetry={accounts.refetch}
+        onRetry={refetch}
       />
     );
   }
 
   const accountCalendars = (calendars.data?.items ?? []).filter(
-    (item) => item.accountId === accountId,
+    (item) => item.accountId === account.id,
   );
   const connected = searchParams.get("connected") === "1";
 
@@ -65,12 +61,20 @@ export function AccountDetailPage() {
   const account = accounts.data?.items.find((item) => item.id === accountId);
 
   return (
-    <DetailPanel
+    <PanelPage
       title={account?.displayName ?? account?.email ?? "Account"}
       backLabel="Settings"
       backTo="/settings"
+      query={accounts}
+      skeleton={<CalendarDetailSkeleton />}
+      errorTitle="Couldn’t load account"
     >
-      <AccountDetailBody accountId={accountId} />
-    </DetailPanel>
+      {(data) => (
+        <AccountDetailBody
+          account={data.items.find((item) => item.id === accountId)}
+          refetch={accounts.refetch}
+        />
+      )}
+    </PanelPage>
   );
 }

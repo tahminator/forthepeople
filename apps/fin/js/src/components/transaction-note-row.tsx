@@ -1,8 +1,9 @@
 import { useId } from "react";
 import { toast } from "sonner";
 
-import { ListRow } from "@/components/list-section";
-import { errorMessage } from "@/lib/errors";
+import { ListRow } from "@forthepeople/ui/components/list-section";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useSetTransactionNote } from "@/lib/queries/transactions";
 import type { TransactionDetail } from "@/lib/types/api";
 

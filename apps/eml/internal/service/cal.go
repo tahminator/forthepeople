@@ -16,7 +16,11 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/cal"
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/token"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -25,10 +29,10 @@ const (
 )
 
 var (
-	ErrCalScopes       = fmt.Errorf("%w: allow eml to show cal events to connect", domain.ErrNotAllowed)
-	ErrCalReconnect    = fmt.Errorf("%w: cal no longer accepts eml's connection; connect to cal again", domain.ErrConflict)
-	ErrCalNotAvailable = fmt.Errorf("%w: cal is not set up on this server", domain.ErrNotFound)
-	ErrCalNotConnected = fmt.Errorf("%w: eml is not connected to cal", domain.ErrNotFound)
+	ErrCalScopes       = fmt.Errorf("%w: allow eml to show cal events to connect", errs.ErrNotAllowed)
+	ErrCalReconnect    = fmt.Errorf("%w: cal no longer accepts eml's connection; connect to cal again", errs.ErrConflict)
+	ErrCalNotAvailable = fmt.Errorf("%w: cal is not set up on this server", errs.ErrNotFound)
+	ErrCalNotConnected = fmt.Errorf("%w: eml is not connected to cal", errs.ErrNotFound)
 )
 
 type CalClient interface {
@@ -103,7 +107,7 @@ func (s *CalService) Available() bool {
 	return s.client != nil && s.cfg.URL != ""
 }
 
-func (s *CalService) Status(ctx context.Context, user domain.User) (domain.CalStatus, error) {
+func (s *CalService) Status(ctx context.Context, user users.User) (domain.CalStatus, error) {
 	if !s.Available() {
 		return domain.CalStatus{}, nil
 	}
@@ -111,7 +115,7 @@ func (s *CalService) Status(ctx context.Context, user domain.User) (domain.CalSt
 	status := domain.CalStatus{Available: true, URL: s.cfg.URL}
 
 	connection, err := s.connections.Find(ctx, user.ID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return status, nil
 	}
 
@@ -134,7 +138,7 @@ func (s *CalService) StartConnect(ctx context.Context) (CalConnectStart, error) 
 		return CalConnectStart{}, calError(err)
 	}
 
-	pending := CalPending{State: randomToken(), Verifier: oauth2.GenerateVerifier(), ClientID: clientID}
+	pending := CalPending{State: token.Random(), Verifier: oauth2.GenerateVerifier(), ClientID: clientID}
 
 	return CalConnectStart{
 		Pending: pending,
@@ -142,7 +146,7 @@ func (s *CalService) StartConnect(ctx context.Context) (CalConnectStart, error) 
 	}, nil
 }
 
-func (s *CalService) FinishConnect(ctx context.Context, user domain.User, callback CalConnectCallback) error {
+func (s *CalService) FinishConnect(ctx context.Context, user users.User, callback CalConnectCallback) error {
 	if !s.Available() {
 		return ErrCalNotAvailable
 	}
@@ -150,7 +154,7 @@ func (s *CalService) FinishConnect(ctx context.Context, user domain.User, callba
 	pending := callback.Pending
 
 	if pending.State == "" || pending.ClientID == "" || callback.State != pending.State {
-		return ErrInvalidState
+		return session.ErrInvalidState
 	}
 
 	tokens, err := s.client.Exchange(ctx, pending.ClientID, s.cfg.RedirectURL, callback.Code, pending.Verifier)
@@ -169,7 +173,7 @@ func (s *CalService) FinishConnect(ctx context.Context, user domain.User, callba
 	}
 
 	previous, err := s.connections.Find(ctx, user.ID)
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
 		return err
 	}
 
@@ -191,9 +195,9 @@ func (s *CalService) FinishConnect(ctx context.Context, user domain.User, callba
 	return nil
 }
 
-func (s *CalService) Disconnect(ctx context.Context, user domain.User) error {
+func (s *CalService) Disconnect(ctx context.Context, user users.User) error {
 	connection, err := s.connections.Find(ctx, user.ID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil
 	}
 
@@ -203,7 +207,7 @@ func (s *CalService) Disconnect(ctx context.Context, user domain.User) error {
 
 	s.revoke(ctx, connection)
 
-	if err := s.connections.Delete(ctx, user.ID); err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err := s.connections.Delete(ctx, user.ID); err != nil && !errors.Is(err, errs.ErrNotFound) {
 		return err
 	}
 
@@ -216,7 +220,7 @@ func (s *CalService) RevokeAll(ctx context.Context, userID uuid.UUID) error {
 	}
 
 	connection, err := s.connections.Find(ctx, userID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return nil
 	}
 
@@ -232,7 +236,7 @@ func (s *CalService) RevokeAll(ctx context.Context, userID uuid.UUID) error {
 	return s.client.Revoke(ctx, connection.ClientID, refresh)
 }
 
-func (s *CalService) Embed(ctx context.Context, user domain.User, request CalEmbedRequest) (domain.CalEmbed, error) {
+func (s *CalService) Embed(ctx context.Context, user users.User, request CalEmbedRequest) (domain.CalEmbed, error) {
 	if !s.Available() {
 		return domain.CalEmbed{}, ErrCalNotAvailable
 	}
@@ -281,7 +285,7 @@ func (s *CalService) accessToken(ctx context.Context, userID uuid.UUID, force bo
 	defer lock.Unlock()
 
 	connection, err := s.connections.Find(ctx, userID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return secret.String{}, ErrCalNotConnected
 	}
 
@@ -382,7 +386,7 @@ func (s *CalService) revokeGrant(ctx context.Context, clientID string, refresh s
 }
 
 func (s *CalService) drop(ctx context.Context, userID uuid.UUID) {
-	if err := s.connections.Delete(ctx, userID); err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err := s.connections.Delete(ctx, userID); err != nil && !errors.Is(err, errs.ErrNotFound) {
 		slog.WarnContext(ctx, "delete rejected cal connection", "err", err)
 	}
 }
@@ -392,9 +396,9 @@ func calError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, cal.ErrNotFound):
-		return fmt.Errorf("%w: %w", domain.ErrNotFound, err)
+		return fmt.Errorf("%w: %w", errs.ErrNotFound, err)
 	case errors.Is(err, cal.ErrUnavailable):
-		return fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: %w", errs.ErrUnavailable, err)
 	}
 
 	return err

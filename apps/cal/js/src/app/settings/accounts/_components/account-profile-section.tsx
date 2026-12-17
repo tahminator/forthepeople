@@ -2,11 +2,12 @@ import { CheckIcon, StarIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Input } from "@forthepeople/ui/components/ui/input";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { accountColorClass } from "@/lib/account-colors";
-import { errorMessage } from "@/lib/errors";
 import { useUpdateAccount } from "@/lib/queries/accounts";
 import type { Account, AccountColor } from "@/lib/types/api";
 

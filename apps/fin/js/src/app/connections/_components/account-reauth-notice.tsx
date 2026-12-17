@@ -1,5 +1,6 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+
 import { ReconnectButton } from "@/app/connections/_components/connection-actions";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
 
 export function AccountReauthNotice({ connectionId }: { connectionId: string }) {
   return (

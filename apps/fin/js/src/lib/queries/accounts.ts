@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+import { flattenPages, nextPage, pageSize } from "@forthepeople/platform/lib/queries/pagination";
+
 import { invalidateFinanceData } from "@/lib/queries/invalidate";
-import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
 
 const excludeType: "investment"[] = ["investment"];
 

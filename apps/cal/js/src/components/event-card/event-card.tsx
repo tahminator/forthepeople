@@ -2,11 +2,12 @@ import { AlignLeftIcon, ExternalLinkIcon, MapPinIcon, VideoIcon } from "lucide-r
 import type { ReactNode } from "react";
 import { useId } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { CalendarDot } from "@/components/calendar-dot";
 import { descriptionPreview, mapsHref, safeHttpUrl } from "@/components/event-card/event-format";
 import { EventGuests } from "@/components/event-card/event-guests";
 import { EventHeader } from "@/components/event-card/event-header";
-import { Button } from "@/components/ui/button";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { eventKind } from "@/lib/event-status";
 import type { CalendarSummary, Event } from "@/lib/types/calendar";

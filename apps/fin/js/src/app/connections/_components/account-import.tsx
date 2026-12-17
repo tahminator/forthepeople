@@ -1,7 +1,8 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { formatDate } from "@forthepeople/ui/lib/format";
+
 import { ClearImportButton } from "@/app/connections/_components/clear-import-button";
 import { ImportFileButton } from "@/app/connections/_components/import-file-button";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { formatDate } from "@/lib/format";
 import { useAccountImport } from "@/lib/queries/accounts";
 import type { AccountImport } from "@/lib/types/api";
 

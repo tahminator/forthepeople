@@ -6,6 +6,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type threadMove struct {
@@ -42,7 +43,7 @@ func planMove(target *domain.FolderRole, messages []domain.MessageWithLocations,
 	}
 
 	if destination == nil {
-		return threadMove{}, fmt.Errorf("%w: this mailbox has no %s folder", domain.ErrUnsupported, *target)
+		return threadMove{}, fmt.Errorf("%w: this mailbox has no %s folder", errs.ErrUnsupported, *target)
 	}
 
 	seen := map[uuid.UUID]struct{}{}

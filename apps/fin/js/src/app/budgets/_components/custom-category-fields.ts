@@ -1,5 +1,6 @@
+import { formText } from "@forthepeople/ui/lib/form-data";
+
 import { spendingCategories } from "@/lib/categories";
-import { formText } from "@/lib/form-data";
 import type { CustomCategoryBody } from "@/lib/types/api";
 
 export function parseCustomCategory(form: FormData): CustomCategoryBody | Error {

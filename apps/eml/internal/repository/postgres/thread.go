@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type ThreadRepository struct {
@@ -43,7 +45,7 @@ func (r *ThreadRepository) Ensure(ctx context.Context, userID, mailboxID uuid.UU
 	var id uuid.UUID
 
 	if err := r.pool.QueryRow(ctx, ensureThread, userID, mailboxID, externalKey).Scan(&id); err != nil {
-		return uuid.UUID{}, notFound(fmt.Errorf("ensure thread: %w", err))
+		return uuid.UUID{}, pgkit.NotFound(fmt.Errorf("ensure thread: %w", err))
 	}
 
 	return id, nil
@@ -184,7 +186,7 @@ func (r *ThreadRepository) Find(ctx context.Context, userID, threadID uuid.UUID)
 
 	err := r.pool.QueryRow(ctx, findThread, userID, threadID).Scan(&detail.ID, &detail.MailboxID, &detail.Key)
 	if err != nil {
-		return domain.ThreadDetail{}, notFound(fmt.Errorf("find thread: %w", err))
+		return domain.ThreadDetail{}, pgkit.NotFound(fmt.Errorf("find thread: %w", err))
 	}
 
 	rows, err := r.pool.Query(ctx, threadMessages, userID, threadID)
@@ -198,7 +200,7 @@ func (r *ThreadRepository) Find(ctx context.Context, userID, threadID uuid.UUID)
 	}
 
 	if len(messageRows) == 0 {
-		return domain.ThreadDetail{}, domain.ErrNotFound
+		return domain.ThreadDetail{}, errs.ErrNotFound
 	}
 
 	rows, err = r.pool.Query(ctx, threadAttachments, userID, threadID)

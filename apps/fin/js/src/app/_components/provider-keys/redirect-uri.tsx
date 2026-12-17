@@ -1,7 +1,7 @@
 import { CheckIcon, CopyIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { useCopy } from "@/lib/hooks/use-copy";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { useCopy } from "@forthepeople/ui/lib/hooks/use-copy";
 
 export function RedirectUri({ uri }: { uri: string }) {
   const clipboard = useCopy(uri, "Couldn’t copy. Select the URI instead.");

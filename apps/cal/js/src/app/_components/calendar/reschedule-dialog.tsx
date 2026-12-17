@@ -8,10 +8,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+} from "@forthepeople/ui/components/ui/alert-dialog";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Label } from "@forthepeople/ui/components/ui/label";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+
 import { slotWhenLabel } from "@/lib/calendar-format";
 import type { PendingMove } from "@/lib/hooks/use-reschedule";
 

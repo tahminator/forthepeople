@@ -11,6 +11,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/telemetry"
 )
 
 const clientName = "fin"
@@ -50,10 +51,10 @@ func (p *Provider) client(creds domain.Credential) (*client.Client, error) {
 }
 
 func (p *Provider) observe(operation metrics.ProviderOperation, started time.Time, err error) {
-	outcome := metrics.CallSuccess
+	outcome := telemetry.CallSuccess
 
 	if err != nil {
-		outcome = metrics.CallError
+		outcome = telemetry.CallError
 	}
 
 	p.recorder.ProviderCalled(metrics.ProviderPlaid, operation, outcome, time.Since(started))

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -103,18 +104,18 @@ func aggregateSpec(input AggregateTransactionsInput, t *toolset) (repository.Agg
 	}
 
 	if len(input.GroupBy) > maxDimensions {
-		return repository.AggregateSpec{}, invalidParams("group_by may hold at most %d dimensions", maxDimensions)
+		return repository.AggregateSpec{}, mcpkit.InvalidParams("group_by may hold at most %d dimensions", maxDimensions)
 	}
 
 	if len(input.Metrics) == 0 {
-		return repository.AggregateSpec{}, invalidParams("metrics needs at least one of %v", metricNames)
+		return repository.AggregateSpec{}, mcpkit.InvalidParams("metrics needs at least one of %v", metricNames)
 	}
 
 	spec := repository.AggregateSpec{Query: query, OrderBy: input.OrderBy, Descending: input.Order == "desc"}
 
 	for _, name := range input.GroupBy {
 		if !slices.Contains(dimensionNames, name) || slices.Contains(spec.GroupBy, repository.Dimension(name)) {
-			return repository.AggregateSpec{}, invalidParams("group_by values must be distinct values from %v", dimensionNames)
+			return repository.AggregateSpec{}, mcpkit.InvalidParams("group_by values must be distinct values from %v", dimensionNames)
 		}
 
 		spec.GroupBy = append(spec.GroupBy, repository.Dimension(name))
@@ -122,18 +123,18 @@ func aggregateSpec(input AggregateTransactionsInput, t *toolset) (repository.Agg
 
 	for _, name := range input.Metrics {
 		if !slices.Contains(metricNames, name) || slices.Contains(spec.Metrics, repository.Metric(name)) {
-			return repository.AggregateSpec{}, invalidParams("metrics must be distinct values from %v", metricNames)
+			return repository.AggregateSpec{}, mcpkit.InvalidParams("metrics must be distinct values from %v", metricNames)
 		}
 
 		spec.Metrics = append(spec.Metrics, repository.Metric(name))
 	}
 
 	if input.OrderBy != "" && !slices.Contains(input.GroupBy, input.OrderBy) && !slices.Contains(input.Metrics, input.OrderBy) {
-		return repository.AggregateSpec{}, invalidParams("order_by must be one of the requested group_by or metrics values")
+		return repository.AggregateSpec{}, mcpkit.InvalidParams("order_by must be one of the requested group_by or metrics values")
 	}
 
 	if input.Order != "" && input.Order != "asc" && input.Order != "desc" {
-		return repository.AggregateSpec{}, invalidParams("order must be asc or desc")
+		return repository.AggregateSpec{}, mcpkit.InvalidParams("order must be asc or desc")
 	}
 
 	spec.Limit = input.Limit
@@ -142,7 +143,7 @@ func aggregateSpec(input AggregateTransactionsInput, t *toolset) (repository.Agg
 	}
 
 	if spec.Limit < 1 || spec.Limit > maxAggregateLimit {
-		return repository.AggregateSpec{}, invalidParams("limit must be between 1 and %d", maxAggregateLimit)
+		return repository.AggregateSpec{}, mcpkit.InvalidParams("limit must be between 1 and %d", maxAggregateLimit)
 	}
 
 	return spec, nil
@@ -185,7 +186,7 @@ func (t *toolset) cashFlow(ctx context.Context, input CashFlowInput) (CashFlowOu
 
 	dimension, ok := intervals[input.Interval]
 	if !ok {
-		return CashFlowOutput{}, invalidParams("interval must be day, week, month, quarter or year")
+		return CashFlowOutput{}, mcpkit.InvalidParams("interval must be day, week, month, quarter or year")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)

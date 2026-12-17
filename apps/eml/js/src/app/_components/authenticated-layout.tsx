@@ -1,30 +1,26 @@
-import { Navigate } from "react-router";
+import { AuthGate } from "@forthepeople/platform/components/auth-gate";
+import { PageSkeleton } from "@forthepeople/ui/components/skeletons";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
 
 import { AppShell } from "@/app/_components/app-shell";
-import { TermsAcceptance } from "@/app/_components/terms-acceptance";
-import { ErrorState } from "@/components/error-state";
-import { PageSkeleton } from "@/components/skeletons";
-import { problemStatus } from "@/lib/errors";
-import { useMe } from "@/lib/queries/me";
+import { MessageListSkeleton } from "@/components/skeletons";
 
 export function AuthenticatedLayout() {
-  const me = useMe();
-
-  if (me.isPending) {
-    return <PageSkeleton />;
-  }
-
-  if (me.isError) {
-    if (problemStatus(me.error) === 401) {
-      return <Navigate to="/login" replace />;
-    }
-
-    return <ErrorState title="Couldn’t load your account" error={me.error} onRetry={me.refetch} />;
-  }
-
-  if (!me.data.termsAccepted) {
-    return <TermsAcceptance />;
-  }
-
-  return <AppShell />;
+  return (
+    <AuthGate
+      fallback={
+        <PageSkeleton
+          label="Loading eml"
+          body={
+            <>
+              <Skeleton className="h-11 w-full rounded-full" />
+              <MessageListSkeleton />
+            </>
+          }
+        />
+      }
+    >
+      <AppShell />
+    </AuthGate>
+  );
 }

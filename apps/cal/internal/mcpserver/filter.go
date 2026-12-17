@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -25,7 +26,7 @@ const (
 func parseID(field, raw string) (uuid.UUID, error) {
 	id, err := uuid.Parse(strings.TrimSpace(raw))
 	if err != nil {
-		return uuid.UUID{}, invalidParams("%s must be a UUID returned by cal", field)
+		return uuid.UUID{}, mcpkit.InvalidParams("%s must be a UUID returned by cal", field)
 	}
 
 	return id, nil
@@ -47,7 +48,7 @@ func parseOptionalID(field, raw string) (*uuid.UUID, error) {
 func parseInstant(field, raw string, endOfDay bool) (time.Time, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return time.Time{}, invalidParams("%s is required", field)
+		return time.Time{}, mcpkit.InvalidParams("%s is required", field)
 	}
 
 	if parsed, err := time.Parse(time.RFC3339, raw); err == nil {
@@ -62,7 +63,7 @@ func parseInstant(field, raw string, endOfDay bool) (time.Time, error) {
 		return day.UTC(), nil
 	}
 
-	return time.Time{}, invalidParams("%s must be RFC3339 (e.g. 2026-03-14T09:00:00Z) or YYYY-MM-DD", field)
+	return time.Time{}, mcpkit.InvalidParams("%s must be RFC3339 (e.g. 2026-03-14T09:00:00Z) or YYYY-MM-DD", field)
 }
 
 func parseOptionalInstant(field, raw string) (*time.Time, error) {
@@ -85,7 +86,7 @@ func parseGuests(items []GuestInput) ([]domain.Guest, error) {
 		address := strings.TrimSpace(item.Email)
 		parsed, err := mail.ParseAddress(address)
 		if err != nil || parsed.Address == "" {
-			return nil, invalidParams("invalid guest email %q", item.Email)
+			return nil, mcpkit.InvalidParams("invalid guest email %q", item.Email)
 		}
 
 		name := strings.TrimSpace(item.Name)
@@ -106,7 +107,7 @@ func parseGuests(items []GuestInput) ([]domain.Guest, error) {
 func validateSearchQuery(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if utf8.RuneCountInString(trimmed) > maxSearchLength {
-		return "", invalidParams("query is too long")
+		return "", mcpkit.InvalidParams("query is too long")
 	}
 
 	return trimmed, nil
@@ -121,6 +122,6 @@ func parseRSVPStatus(raw string) (domain.AttendeeStatus, error) {
 	case rsvpDeclined:
 		return domain.AttendeeStatusDeclined, nil
 	default:
-		return "", invalidParams("status must be accepted, tentative, or declined")
+		return "", mcpkit.InvalidParams("status must be accepted, tentative, or declined")
 	}
 }

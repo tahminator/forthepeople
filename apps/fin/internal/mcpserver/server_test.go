@@ -17,17 +17,22 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/mcpserver"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
+	"github.com/tahminator/forthepeople/internal/oauth"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const validToken = "fin_at_valid"
 
 type fakeVerifier struct {
-	grant domain.AccessGrant
+	grant oauth.AccessGrant
 }
 
-func (f fakeVerifier) VerifyAccessToken(_ context.Context, token string) (domain.AccessGrant, error) {
+func (f fakeVerifier) VerifyAccessToken(_ context.Context, token string) (oauth.AccessGrant, error) {
 	if token != validToken {
-		return domain.AccessGrant{}, domain.ErrInvalidToken
+		return oauth.AccessGrant{}, oauth.ErrInvalidAccessToken
 	}
 
 	return f.grant, nil
@@ -135,7 +140,7 @@ func (f *fakeData) Get(_ context.Context, userID, _ uuid.UUID) (repository.Trans
 		return *f.detail, nil
 	}
 
-	return repository.TransactionDetail{}, domain.ErrNotFound
+	return repository.TransactionDetail{}, errs.ErrNotFound
 }
 
 func (f *fakeData) ListHoldingsByUser(_ context.Context, userID uuid.UUID, filter repository.InvestmentFilter) ([]domain.InvestmentHolding, error) {
@@ -175,22 +180,22 @@ func (fakeBalances) Balances(context.Context, uuid.UUID, []uuid.UUID, []domain.A
 
 type refusingLimiter struct{ refuse bool }
 
-func (l refusingLimiter) Allow(context.Context, domain.RateLimit, string) (domain.RateLimitDecision, error) {
-	return domain.RateLimitDecision{Allowed: !l.refuse, RetryAfter: 30 * time.Second}, nil
+func (l refusingLimiter) Allow(context.Context, ratelimit.Limit, string) (ratelimit.Decision, error) {
+	return ratelimit.Decision{Allowed: !l.refuse, RetryAfter: 30 * time.Second}, nil
 }
 
-func newServer(t *testing.T, scopes []domain.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, domain.AccessGrant) {
+func newServer(t *testing.T, scopes []oauth.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, oauth.AccessGrant) {
 	t.Helper()
 
 	accepted := domain.TermsUpdatedAt.Add(time.Hour)
 
-	return newServerFor(t, domain.User{ID: uuid.New(), TermsAcceptedAt: &accepted}, scopes, data, limiter)
+	return newServerFor(t, users.User{ID: uuid.New(), TermsAcceptedAt: &accepted}, scopes, data, limiter)
 }
 
-func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, domain.AccessGrant) {
+func newServerFor(t *testing.T, user users.User, scopes []oauth.Scope, data *fakeData, limiter refusingLimiter) (*httptest.Server, oauth.AccessGrant) {
 	t.Helper()
 
-	grant := domain.AccessGrant{User: user, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
+	grant := oauth.AccessGrant{User: user, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
 
 	handler := mcpserver.NewHandler(mcpserver.Deps{
 		Verifier:      fakeVerifier{grant: grant},
@@ -210,7 +215,7 @@ func newServerFor(t *testing.T, user domain.User, scopes []domain.Scope, data *f
 		Config: mcpserver.Config{
 			ResourceMetadataURL: "https://fin.example.test/.well-known/oauth-protected-resource/mcp",
 			AllowedOrigins:      []string{"https://allowed.example.test"},
-			CallLimit:           mcpserver.DefaultCallLimit(),
+			CallLimit:           mcpkit.DefaultCallLimit(),
 		},
 	})
 
@@ -291,7 +296,7 @@ func callTool(t *testing.T, server *httptest.Server, name string, args map[strin
 }
 
 func TestBearerChecks(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
 
 	tests := []struct {
 		name    string
@@ -327,7 +332,7 @@ func TestBearerChecks(t *testing.T) {
 }
 
 func TestQueryStringTokensAreRejected(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
 
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"?access_token="+validToken, bytes.NewReader([]byte(`{}`)))
 
@@ -348,15 +353,15 @@ func TestBearerRequiresAcceptedTerms(t *testing.T) {
 
 	tests := []struct {
 		name string
-		user domain.User
+		user users.User
 	}{
-		{name: "never accepted", user: domain.User{ID: uuid.New()}},
-		{name: "accepted older terms", user: domain.User{ID: uuid.New(), TermsAcceptedAt: &outdated}},
+		{name: "never accepted", user: users.User{ID: uuid.New()}},
+		{name: "accepted older terms", user: users.User{ID: uuid.New(), TermsAcceptedAt: &outdated}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			server, _ := newServerFor(t, tt.user, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+			server, _ := newServerFor(t, tt.user, []oauth.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
 
 			resp, body := post(t, server, bearer, "tools/list", map[string]any{})
 
@@ -368,7 +373,7 @@ func TestBearerRequiresAcceptedTerms(t *testing.T) {
 }
 
 func TestRateLimitedGrantGets429(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{refuse: true})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{refuse: true})
 
 	resp, _ := post(t, server, bearer, "tools/list", map[string]any{})
 
@@ -378,8 +383,8 @@ func TestRateLimitedGrantGets429(t *testing.T) {
 }
 
 func TestRefreshDataNeedsTheSyncScope(t *testing.T) {
-	readOnly, _ := newServer(t, []domain.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
-	withSync, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+	readOnly, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, &fakeData{}, refusingLimiter{})
+	withSync, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
 
 	if slices.Contains(toolNames(t, readOnly), "refresh_data") {
 		t.Error("refresh_data listed without fin:sync")
@@ -396,7 +401,7 @@ func TestRefreshDataNeedsTheSyncScope(t *testing.T) {
 }
 
 func TestNoToolCanManageBankConnections(t *testing.T) {
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
 
 	for _, name := range toolNames(t, server) {
 		for _, forbidden := range []string{"link", "reauth", "reconnect", "remove", "delete", "exchange"} {
@@ -417,12 +422,12 @@ func TestRefreshDataMapsSyncResults(t *testing.T) {
 			{ID: broken, Status: domain.ConnectionStatusNeedsReauth},
 		},
 		syncErrs: map[uuid.UUID]error{
-			throttled: &domain.ThrottledError{RetryAfter: 90 * time.Second},
+			throttled: &errs.ThrottledError{RetryAfter: 90 * time.Second},
 			failing:   errors.New("plaid down"),
 		},
 	}
 
-	server, grant := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, data, refusingLimiter{})
+	server, grant := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeSync}, data, refusingLimiter{})
 
 	output := callTool(t, server, "refresh_data", map[string]any{})["structuredContent"].(map[string]any)
 
@@ -456,7 +461,7 @@ func TestRefreshDataMapsSyncResults(t *testing.T) {
 
 func TestToolsPassTheTokenUserAndHideInternalErrors(t *testing.T) {
 	data := &fakeData{}
-	server, grant := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+	server, grant := newServer(t, []oauth.Scope{domain.ScopeRead}, data, refusingLimiter{})
 
 	result := callTool(t, server, "get_transaction", map[string]any{"transaction_id": uuid.New().String()})
 
@@ -499,7 +504,7 @@ func TestFindRecurringReadsStoredStreams(t *testing.T) {
 			Currency:      "USD",
 		},
 	}}
-	server, grant := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+	server, grant := newServer(t, []oauth.Scope{domain.ScopeRead}, data, refusingLimiter{})
 
 	series := callTool(t, server, "find_recurring", map[string]any{})["structuredContent"].(map[string]any)["series"].([]any)
 	if len(series) != 2 {
@@ -524,7 +529,7 @@ func TestFindRecurringReadsStoredStreams(t *testing.T) {
 
 func TestCashFlowCoversAllTime(t *testing.T) {
 	data := &fakeData{aggregateTruncated: true}
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, data, refusingLimiter{})
 
 	result := callTool(t, server, "cash_flow", map[string]any{"all": true, "to": "2026-06-30", "interval": "year"})
 
@@ -599,7 +604,7 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 			MarketData: domain.MarketDataLive,
 		},
 	}
-	server, grant := newServer(t, []domain.Scope{domain.ScopeRead}, data, refusingLimiter{})
+	server, grant := newServer(t, []oauth.Scope{domain.ScopeRead}, data, refusingLimiter{})
 
 	holdings := callTool(t, server, "list_investment_holdings", map[string]any{
 		"account_id": accountID.String(),
@@ -657,7 +662,7 @@ func TestInvestmentToolsQueryTokenUsersData(t *testing.T) {
 }
 
 func TestOpenAPIToolsMatchToolsList(t *testing.T) {
-	server, _ := newServer(t, domain.AllScopes(), &fakeData{}, refusingLimiter{})
+	server, _ := newServer(t, domain.MCPScopes(), &fakeData{}, refusingLimiter{})
 
 	var documented []string
 

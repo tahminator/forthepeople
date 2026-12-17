@@ -1,35 +1,28 @@
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { Card, CardContent, CardHeader, CardTitle } from "@forthepeople/ui/components/ui/card";
+
 import { ActivityContentSkeleton } from "@/app/_components/home/activity-skeleton";
 import { CashFlowChart } from "@/app/_components/home/cash-flow-chart";
 import { SpendingPie } from "@/app/_components/home/spending-pie";
-import { ErrorState } from "@/components/error-state";
 import { RangePicker } from "@/components/range-picker";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCashFlow, useCategorySpending } from "@/lib/queries/summary";
 import { hideSearchParams } from "@/lib/search-params";
 import { summaryRanges, summaryRangePhrase } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";
 
-function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange }) {
-  const cashFlow = useCashFlow(hide, range);
-  const spending = useCategorySpending(hide, range);
+interface ActivityCurrenciesProps {
+  hide: string[];
+  range: SummaryRange;
+  cashFlow: NonNullable<ReturnType<typeof useCashFlow>["data"]>;
+  spending: NonNullable<ReturnType<typeof useCategorySpending>["data"]>;
+}
 
-  if (cashFlow.isPending || spending.isPending) {
-    return <ActivityContentSkeleton />;
-  }
-
-  if (cashFlow.isError) {
-    return <ErrorState error={cashFlow.error} onRetry={cashFlow.refetch} />;
-  }
-
-  if (spending.isError) {
-    return <ErrorState error={spending.error} onRetry={spending.refetch} />;
-  }
-
+function ActivityCurrencies({ hide, range, cashFlow, spending }: ActivityCurrenciesProps) {
   const currencies = [
     ...new Set([
-      ...cashFlow.data.currencies.map((flow) => flow.currency),
-      ...spending.data.currencies.map((total) => total.currency),
+      ...cashFlow.currencies.map((flow) => flow.currency),
+      ...spending.currencies.map((total) => total.currency),
     ]),
   ].toSorted();
 
@@ -49,17 +42,34 @@ function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange 
       <div className="grid grid-cols-3 gap-4">
         <CashFlowChart
           className="col-span-2"
-          flow={cashFlow.data.currencies.find((flow) => flow.currency === currency)}
+          flow={cashFlow.currencies.find((flow) => flow.currency === currency)}
           currency={currency}
         />
         <SpendingPie
-          spending={spending.data.currencies.find((total) => total.currency === currency)}
+          spending={spending.currencies.find((total) => total.currency === currency)}
           currency={currency}
           to={{ pathname: "/spending", search: hideSearchParams(hide).toString() }}
         />
       </div>
     </section>
   ));
+}
+
+function ActivityContent({ hide, range }: { hide: string[]; range: SummaryRange }) {
+  const cashFlow = useCashFlow(hide, range);
+  const spending = useCategorySpending(hide, range);
+
+  return (
+    <QueryContent query={cashFlow} skeleton={<ActivityContentSkeleton />}>
+      {(flow) => (
+        <QueryContent query={spending} skeleton={<ActivityContentSkeleton />}>
+          {(totals) => (
+            <ActivityCurrencies hide={hide} range={range} cashFlow={flow} spending={totals} />
+          )}
+        </QueryContent>
+      )}
+    </QueryContent>
+  );
 }
 
 export function ActivityCard({ excludeAccountId }: { excludeAccountId: string[] }) {

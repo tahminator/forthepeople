@@ -1,12 +1,13 @@
 import { ClockIcon, GlobeIcon, RepeatIcon } from "lucide-react";
 import { useId } from "react";
 
+import { ListSection } from "@forthepeople/ui/components/list-section";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+
 import { DateTimeRow } from "@/app/_components/event-form/date-time-row";
 import { FormRow } from "@/app/_components/event-form/form-row";
 import { InlineSelect } from "@/app/_components/event-form/inline-select";
-import { ListSection } from "@/components/list-section";
-import { SelectItem } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { recurrenceOptions, shiftEndWithStart } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 

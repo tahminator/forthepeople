@@ -9,6 +9,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 var testCatalogCards = []domain.CatalogCard{
@@ -210,7 +211,7 @@ func TestMatchConnectionSearchFailureLeavesAccountPending(t *testing.T) {
 	failing := f.account("Platinum Card Authorized User", domain.AccountTypeCredit, "credit card", nil)
 	healthy := f.account("Freedom Unlimited", domain.AccountTypeCredit, "credit card", nil)
 	f.accounts = []domain.Account{failing, healthy}
-	f.searchErr["platinum card"] = errors.Join(domain.ErrUnavailable, errors.New("429"))
+	f.searchErr["platinum card"] = errors.Join(errs.ErrUnavailable, errors.New("429"))
 
 	f.service.MatchConnection(t.Context(), f.userID, f.connectionID)
 

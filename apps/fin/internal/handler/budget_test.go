@@ -9,9 +9,11 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
-func foodBudget(owner domain.User) domain.BudgetStatus {
+func foodBudget(owner users.User) domain.BudgetStatus {
 	status := spendingStatus(owner.ID, domain.BudgetInput{
 		Category: new(domain.SpendingCategoryFoodAndDrink),
 		Period:   domain.BudgetPeriodMonthly,
@@ -45,7 +47,7 @@ func TestBudgetTenancy(t *testing.T) {
 	}
 
 	rec := api.Get("/api/budgets")
-	if page := decode[handler.Page[handler.Budget]](t, rec); page.Total != 0 || len(page.Items) != 0 {
+	if page := decode[httpkit.Page[handler.Budget]](t, rec); page.Total != 0 || len(page.Items) != 0 {
 		t.Errorf("intruder list = %+v, want empty", page)
 	}
 
@@ -64,7 +66,7 @@ func TestBudgetListMapsSpending(t *testing.T) {
 		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
 	}
 
-	page := decode[handler.Page[handler.Budget]](t, rec)
+	page := decode[httpkit.Page[handler.Budget]](t, rec)
 
 	want := handler.Budget{
 		ID:          budget.ID,
@@ -121,7 +123,7 @@ func TestBudgetTransactions(t *testing.T) {
 			t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
 		}
 
-		page := decode[handler.Page[handler.Transaction]](t, rec)
+		page := decode[httpkit.Page[handler.Transaction]](t, rec)
 
 		if page.Total != 2 || len(page.Items) != 2 {
 			t.Fatalf("page = %+v, want two items", page)
@@ -138,7 +140,7 @@ func TestBudgetTransactions(t *testing.T) {
 
 	t.Run("pages", func(t *testing.T) {
 		rec := newAPI(t, owner, newBudgetHandler(budgets)).Get(path + "?page=2&pageSize=1")
-		page := decode[handler.Page[handler.Transaction]](t, rec)
+		page := decode[httpkit.Page[handler.Transaction]](t, rec)
 
 		if page.Total != 2 || page.HasNext || len(page.Items) != 1 || page.Items[0].ID != groceries.ID {
 			t.Errorf("page 2 = %+v, want only the groceries", page)

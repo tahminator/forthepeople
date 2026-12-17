@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type PortfolioPoint struct {
@@ -93,7 +95,7 @@ func (h *InvestmentHandler) performance(ctx context.Context, input *PortfolioPer
 		return nil, err
 	}
 
-	performance, err := h.portfolio.Performance(ctx, UserFrom(ctx).ID, input.Range, domain.PortfolioFilter{AccountID: accountID, SecurityID: securityID})
+	performance, err := h.portfolio.Performance(ctx, users.Current(ctx).ID, input.Range, domain.PortfolioFilter{AccountID: accountID, SecurityID: securityID})
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -106,13 +108,13 @@ func newPortfolioPerformance(performance domain.PortfolioPerformance) PortfolioP
 		Range:         performance.Range,
 		Currency:      performance.Currency,
 		Start:         performance.Start.UTC().Format(time.RFC3339),
-		Points:        mapItems(performance.Points, newPortfolioPoint),
+		Points:        httpkit.MapItems(performance.Points, newPortfolioPoint),
 		StartValue:    performance.StartValue,
 		EndValue:      performance.EndValue,
 		Change:        performance.Change,
 		ChangePercent: performance.ChangePercent,
-		Positions:     mapItems(performance.Positions, newPositionPerformance),
-		Accounts:      mapItems(performance.Accounts, newAccountPerformance),
+		Positions:     httpkit.MapItems(performance.Positions, newPositionPerformance),
+		Accounts:      httpkit.MapItems(performance.Accounts, newAccountPerformance),
 		MarketData:    performance.MarketData,
 	}
 }
@@ -135,7 +137,7 @@ func newPositionPerformance(position domain.PositionPerformance) PositionPerform
 		ChangePercent:            position.ChangePercent,
 		MarketPriceChange:        position.MarketPriceChange,
 		MarketPriceChangePercent: position.MarketPriceChangePercent,
-		MarketPricePoints:        mapItems(position.MarketPricePoints, newPortfolioPoint),
+		MarketPricePoints:        httpkit.MapItems(position.MarketPricePoints, newPortfolioPoint),
 		CostBasis:                position.CostBasis,
 		AverageCost:              position.AverageCost,
 		TotalReturn:              position.TotalReturn,

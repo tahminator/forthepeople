@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { $api, fetchClient } from "@/lib/api/client";
-import { ProblemError } from "@/lib/errors";
-import { flattenPages } from "@/lib/queries/pagination";
+import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
+import { flattenPages } from "@forthepeople/platform/lib/queries/pagination";
+import { ProblemError } from "@forthepeople/ui/lib/errors";
+
 import {
   bodyKey,
   invalidateMail,

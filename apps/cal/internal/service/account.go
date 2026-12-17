@@ -14,15 +14,19 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
-	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/token"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const columnRefreshToken = "refresh_token"
 
 var (
-	ErrGoogleScopes     = fmt.Errorf("%w: allow cal to see and edit your calendars to add this account", domain.ErrNotAllowed)
-	ErrGoogleUnverified = fmt.Errorf("%w: google has not verified this email address", domain.ErrNotAllowed)
-	ErrAdminPolicy      = fmt.Errorf("%w: workspace admin blocks cal. ask them to allow it", domain.ErrNotAllowed)
+	ErrGoogleScopes     = fmt.Errorf("%w: allow cal to see and edit your calendars to add this account", errs.ErrNotAllowed)
+	ErrGoogleUnverified = fmt.Errorf("%w: google has not verified this email address", errs.ErrNotAllowed)
+	ErrAdminPolicy      = fmt.Errorf("%w: workspace admin blocks cal. ask them to allow it", errs.ErrNotAllowed)
 )
 
 type Sealer interface {
@@ -35,14 +39,14 @@ type AccountSyncStarter interface {
 }
 
 type GoogleAccountStart struct {
-	Pending PendingLogin
+	Pending session.PendingLogin
 	URL     string
 }
 
 type GoogleAccountCallback struct {
 	Code    string
 	State   string
-	Pending PendingLogin
+	Pending session.PendingLogin
 }
 
 type AccountPatch struct {
@@ -79,15 +83,15 @@ func NewAccountService(
 	}
 }
 
-func (s *AccountService) List(ctx context.Context, user domain.User) ([]domain.Account, error) {
+func (s *AccountService) List(ctx context.Context, user users.User) ([]domain.Account, error) {
 	return s.accounts.List(ctx, user.ID)
 }
 
-func (s *AccountService) Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.Account, error) {
+func (s *AccountService) Find(ctx context.Context, user users.User, id uuid.UUID) (domain.Account, error) {
 	return s.accounts.Find(ctx, user.ID, id)
 }
 
-func (s *AccountService) StartGoogle(ctx context.Context, user domain.User, reconnect *uuid.UUID, loginHint string) (GoogleAccountStart, error) {
+func (s *AccountService) StartGoogle(ctx context.Context, user users.User, reconnect *uuid.UUID, loginHint string) (GoogleAccountStart, error) {
 	if reconnect != nil {
 		account, err := s.accounts.Find(ctx, user.ID, *reconnect)
 		if err != nil {
@@ -108,9 +112,9 @@ func (s *AccountService) StartGoogle(ctx context.Context, user domain.User, reco
 		}
 	}
 
-	pending := PendingLogin{
-		State:    randomToken(),
-		Nonce:    randomToken(),
+	pending := session.PendingLogin{
+		State:    token.Random(),
+		Nonce:    token.Random(),
 		Verifier: oauth2.GenerateVerifier(),
 	}
 
@@ -120,9 +124,9 @@ func (s *AccountService) StartGoogle(ctx context.Context, user domain.User, reco
 	}, nil
 }
 
-func (s *AccountService) FinishGoogle(ctx context.Context, user domain.User, callback GoogleAccountCallback) (domain.Account, error) {
+func (s *AccountService) FinishGoogle(ctx context.Context, user users.User, callback GoogleAccountCallback) (domain.Account, error) {
 	if callback.Pending.State == "" || callback.State != callback.Pending.State {
-		return domain.Account{}, ErrInvalidState
+		return domain.Account{}, session.ErrInvalidState
 	}
 
 	grant, err := s.google.Exchange(ctx, callback.Code, callback.Pending.Verifier, callback.Pending.Nonce)
@@ -162,7 +166,7 @@ func (s *AccountService) FinishGoogle(ctx context.Context, user domain.User, cal
 	return saved, nil
 }
 
-func (s *AccountService) upsertGoogleAccount(ctx context.Context, user domain.User, grant calendar.GoogleGrant) (domain.Account, error) {
+func (s *AccountService) upsertGoogleAccount(ctx context.Context, user users.User, grant calendar.GoogleGrant) (domain.Account, error) {
 	existing, err := s.accounts.FindByEmail(ctx, user.ID, grant.Email)
 
 	switch {
@@ -174,7 +178,7 @@ func (s *AccountService) upsertGoogleAccount(ctx context.Context, user domain.Us
 			GoogleHostedDomain:     grant.HostedDomain,
 			RefreshTokenCiphertext: ciphertext,
 		})
-	case !errors.Is(err, domain.ErrNotFound):
+	case !errors.Is(err, errs.ErrNotFound):
 		return domain.Account{}, err
 	}
 
@@ -194,7 +198,7 @@ func (s *AccountService) upsertGoogleAccount(ctx context.Context, user domain.Us
 	}, domain.AccountLimit)
 }
 
-func (s *AccountService) Update(ctx context.Context, user domain.User, id uuid.UUID, patch AccountPatch) (domain.Account, error) {
+func (s *AccountService) Update(ctx context.Context, user users.User, id uuid.UUID, patch AccountPatch) (domain.Account, error) {
 	update := domain.AccountUpdate{
 		Color:    patch.Color,
 		Position: patch.Position,
@@ -207,7 +211,7 @@ func (s *AccountService) Update(ctx context.Context, user domain.User, id uuid.U
 	}
 
 	if update.Color != nil && !update.Color.Valid() {
-		return domain.Account{}, fmt.Errorf("%w: unknown account color", domain.ErrInvalid)
+		return domain.Account{}, fmt.Errorf("%w: unknown account color", errs.ErrInvalid)
 	}
 
 	account, err := s.accounts.Update(ctx, user.ID, id, update)
@@ -226,7 +230,7 @@ func (s *AccountService) Update(ctx context.Context, user domain.User, id uuid.U
 	return s.accounts.Find(ctx, user.ID, id)
 }
 
-func (s *AccountService) Remove(ctx context.Context, user domain.User, id uuid.UUID) error {
+func (s *AccountService) Remove(ctx context.Context, user users.User, id uuid.UUID) error {
 	account, err := s.accounts.Find(ctx, user.ID, id)
 	if err != nil {
 		return err
@@ -299,7 +303,7 @@ func mapGoogleAccountError(err error) error {
 	case errors.Is(err, calendar.ErrReauthRequired):
 		return ErrGoogleScopes
 	case errors.Is(err, calendar.ErrUnavailable):
-		return fmt.Errorf("%w: %s", domain.ErrUnavailable, unavailableMessage)
+		return fmt.Errorf("%w: %s", errs.ErrUnavailable, unavailableMessage)
 	default:
 		return err
 	}

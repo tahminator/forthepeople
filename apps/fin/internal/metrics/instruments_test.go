@@ -2,7 +2,6 @@ package metrics
 
 import (
 	"os"
-	"slices"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -25,9 +24,6 @@ func TestMain(m *testing.M) {
 func snapshotSeries() map[string]seriesSnapshot {
 	r := prometheus.NewRegistry()
 	r.MustRegister(
-		httpRequestsTotal,
-		httpRequestDuration,
-		loginsTotal,
 		providerRequestsTotal,
 		providerRequestDuration,
 		syncsTotal,
@@ -37,9 +33,7 @@ func snapshotSeries() map[string]seriesSnapshot {
 		scheduledRunFailedConnections,
 		scheduledRunLastTimestamp,
 		scheduledRunLastSuccessTimestamp,
-		oauthTokenRequestsTotal,
-		oauthClientRegistrationsTotal,
-		oauthConsentsTotal,
+		budgetAlertsTotal,
 		mcpToolCallsTotal,
 		mcpToolDuration,
 	)
@@ -71,16 +65,10 @@ var expectedSeries = []struct {
 	collector prometheus.Collector
 	count     int
 }{
-	{name: "fin_http_requests_total", collector: httpRequestsTotal, count: 180},
-	{name: "fin_http_request_duration_seconds", collector: httpRequestDuration, count: 36},
-	{name: "fin_logins_total", collector: loginsTotal, count: 4},
 	{name: "fin_provider_requests_total", collector: providerRequestsTotal, count: 20},
 	{name: "fin_provider_request_duration_seconds", collector: providerRequestDuration, count: 20},
 	{name: "fin_syncs_total", collector: syncsTotal, count: 24},
 	{name: "fin_sync_duration_seconds", collector: syncDuration, count: 6},
-	{name: "fin_oauth_token_requests_total", collector: oauthTokenRequestsTotal, count: 12},
-	{name: "fin_oauth_client_registrations_total", collector: oauthClientRegistrationsTotal, count: 12},
-	{name: "fin_oauth_consents_total", collector: oauthConsentsTotal, count: 2},
 	{name: "fin_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 72},
 	{name: "fin_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 18},
 	{name: "fin_scheduled_sync_runs_total", collector: scheduledRunsTotal, count: 3},
@@ -88,6 +76,7 @@ var expectedSeries = []struct {
 	{name: "fin_scheduled_sync_last_run_failed_connections", collector: scheduledRunFailedConnections, count: 1},
 	{name: "fin_scheduled_sync_last_run_timestamp_seconds", collector: scheduledRunLastTimestamp, count: 1},
 	{name: "fin_scheduled_sync_last_success_timestamp_seconds", collector: scheduledRunLastSuccessTimestamp, count: 1},
+	{name: "fin_budget_alerts_total", collector: budgetAlertsTotal, count: 1},
 }
 
 func TestEveryLabelCombinationIsPreInitializedToZero(t *testing.T) {
@@ -120,14 +109,5 @@ func TestSeriesCountsMatchLabelCombinations(t *testing.T) {
 				t.Fatalf("got %d series, want %d", got, tt.count)
 			}
 		})
-	}
-}
-
-func TestCombinationsIsCartesianProduct(t *testing.T) {
-	got := combinations([]string{"a", "b"}, []string{"x", "y", "z"})
-	want := [][]string{{"a", "x"}, {"a", "y"}, {"a", "z"}, {"b", "x"}, {"b", "y"}, {"b", "z"}}
-
-	if !slices.EqualFunc(got, want, slices.Equal[[]string]) {
-		t.Fatalf("got %v, want %v", got, want)
 	}
 }

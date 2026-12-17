@@ -12,6 +12,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 var budgetPeriodStart = time.Date(2026, time.March, 1, 0, 0, 0, 0, time.UTC)
@@ -63,7 +65,7 @@ func (f *fakeBudgets) History(_ context.Context, userID, id uuid.UUID, periods i
 func (f *fakeBudgets) Get(_ context.Context, userID, id uuid.UUID) (domain.Budget, error) {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.Budget{}, domain.ErrNotFound
+		return domain.Budget{}, errs.ErrNotFound
 	}
 
 	return f.statuses[index].Budget, nil
@@ -71,7 +73,7 @@ func (f *fakeBudgets) Get(_ context.Context, userID, id uuid.UUID) (domain.Budge
 
 func (f *fakeBudgets) Create(_ context.Context, userID uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
 	if f.duplicates(userID, uuid.UUID{}, input) {
-		return domain.Budget{}, fmt.Errorf("%w: duplicate budget", domain.ErrConflict)
+		return domain.Budget{}, fmt.Errorf("%w: duplicate budget", errs.ErrConflict)
 	}
 
 	status := spendingStatus(userID, input, "0.0000")
@@ -83,11 +85,11 @@ func (f *fakeBudgets) Create(_ context.Context, userID uuid.UUID, input domain.B
 func (f *fakeBudgets) Update(_ context.Context, userID, id uuid.UUID, input domain.BudgetInput) (domain.Budget, error) {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.Budget{}, domain.ErrNotFound
+		return domain.Budget{}, errs.ErrNotFound
 	}
 
 	if f.duplicates(userID, id, input) {
-		return domain.Budget{}, fmt.Errorf("%w: duplicate budget", domain.ErrConflict)
+		return domain.Budget{}, fmt.Errorf("%w: duplicate budget", errs.ErrConflict)
 	}
 
 	status := spendingStatus(userID, input, f.statuses[index].Spent)
@@ -100,7 +102,7 @@ func (f *fakeBudgets) Update(_ context.Context, userID, id uuid.UUID, input doma
 func (f *fakeBudgets) Delete(_ context.Context, userID, id uuid.UUID) error {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.statuses = slices.Delete(f.statuses, index, index+1)
@@ -166,7 +168,7 @@ func (f *fakeBudgetAlerts) DeleteByBudget(context.Context, uuid.UUID, uuid.UUID)
 
 type silentPusher struct{}
 
-func (silentPusher) SendToUser(context.Context, uuid.UUID, domain.PushMessage) error {
+func (silentPusher) SendToUser(context.Context, uuid.UUID, pushsub.Message) error {
 	return nil
 }
 

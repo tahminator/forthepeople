@@ -107,7 +107,7 @@ function commit(state: SwipeState, actions: SwipeActions, direction: SwipeDirect
 function startDrag(event: TouchEvent<HTMLElement>, base: number): Drag | null {
   const touch = event.touches.item(0);
 
-  return event.touches.length === 1
+  return event.touches.length === 1 && touch !== null
     ? { startX: touch.clientX, startY: touch.clientY, base, active: false, offset: base }
     : null;
 }
@@ -128,11 +128,13 @@ function moveDrag(current: Drag, touch: { clientX: number; clientY: number }): D
 }
 
 function onTouchMove(state: SwipeState, actions: SwipeActions, event: TouchEvent<HTMLElement>) {
-  if (state.drag === null) {
+  const touch = event.touches.item(0);
+
+  if (state.drag === null || touch === null) {
     return;
   }
 
-  const next = moveDrag(state.drag, event.touches.item(0));
+  const next = moveDrag(state.drag, touch);
 
   state.drag = next;
 

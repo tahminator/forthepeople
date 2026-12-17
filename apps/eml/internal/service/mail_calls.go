@@ -11,6 +11,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/telemetry"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -20,7 +23,7 @@ const (
 )
 
 type MailOpener interface {
-	Open(ctx context.Context, user domain.User, mailboxID uuid.UUID) (OpenMailbox, error)
+	Open(ctx context.Context, user users.User, mailboxID uuid.UUID) (OpenMailbox, error)
 	For(mailbox domain.Mailbox) (OpenMailbox, error)
 }
 
@@ -32,16 +35,16 @@ func providerKind(kind domain.MailboxKind) metrics.ProviderKind {
 	return metrics.ProviderKindIMAP
 }
 
-func callOutcome(err error) metrics.CallOutcome {
+func callOutcome(err error) telemetry.CallOutcome {
 	if err != nil {
-		return metrics.CallError
+		return telemetry.CallError
 	}
 
-	return metrics.CallSuccess
+	return telemetry.CallSuccess
 }
 
 func isReauth(err error) bool {
-	return errors.Is(err, mail.ErrReauthRequired) || errors.Is(err, mail.ErrAdminPolicy) || errors.Is(err, domain.ErrReauthRequired)
+	return errors.Is(err, mail.ErrReauthRequired) || errors.Is(err, mail.ErrAdminPolicy) || errors.Is(err, errs.ErrReauthRequired)
 }
 
 func recordProviderCall(recorder metrics.Recorder, open OpenMailbox, operation metrics.ProviderOperation, err error) {
@@ -53,7 +56,7 @@ func providerFailure(ctx context.Context, mailboxes repository.MailboxRepository
 	case err == nil:
 		return nil
 	case errors.Is(err, mail.ErrNotFound):
-		return fmt.Errorf("%w: the message no longer exists on the mail server", domain.ErrNotFound)
+		return fmt.Errorf("%w: the message no longer exists on the mail server", errs.ErrNotFound)
 	case isReauth(err):
 		result := domain.SyncResult{Status: domain.MailboxStatusNeedsReauth, LastError: stringPtr(reauthMessage)}
 
@@ -61,9 +64,9 @@ func providerFailure(ctx context.Context, mailboxes repository.MailboxRepository
 			slog.WarnContext(ctx, "mark mailbox needs reauth", "mailbox", open.Mailbox.ID, "err", setErr)
 		}
 
-		return fmt.Errorf("%w: reconnect this mailbox to continue", domain.ErrReauthRequired)
+		return fmt.Errorf("%w: reconnect this mailbox to continue", errs.ErrReauthRequired)
 	case errors.Is(err, mail.ErrUnavailable):
-		return fmt.Errorf("%w: %s", domain.ErrUnavailable, unavailableMessage)
+		return fmt.Errorf("%w: %s", errs.ErrUnavailable, unavailableMessage)
 	}
 
 	return err

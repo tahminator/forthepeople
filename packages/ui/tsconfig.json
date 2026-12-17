@@ -1,0 +1,6 @@
+{
+  "extends": "@forthepeople/config/tsconfig.app.json",
+  "compilerOptions": {
+    "types": []
+  }
+}

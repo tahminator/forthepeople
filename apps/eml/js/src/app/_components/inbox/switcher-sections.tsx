@@ -13,15 +13,21 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Link } from "react-router";
 
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
+import {
+  ListButtonRow,
+  ListLinkRow,
+  ListRow,
+  ListRowLabel,
+  ListSection,
+} from "@forthepeople/ui/components/list-section";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { MailboxDot } from "@/components/mailbox-dot";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { draftsPath, folderLabel, scopeName, threadFolders } from "@/lib/mail-folders";
 import { useMailboxReorder } from "@/lib/queries/mailboxes";
 import type { Mailbox, ThreadFolder, UnreadCounts } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 export const folderIcons: Record<ThreadFolder, ReactNode> = {
   inbox: <InboxIcon />,
@@ -32,10 +38,7 @@ export const folderIcons: Record<ThreadFolder, ReactNode> = {
   trash: <Trash2Icon />,
 };
 
-const rowButtonClass =
-  "flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:bg-fill active:bg-fill";
-
-const rowClass = "p-0 not-first:before:left-12";
+const rowClass = "not-first:before:left-12";
 
 function Leading({ children }: { children: ReactNode }) {
   return (
@@ -65,17 +68,22 @@ function ScopeRow({
   count: number | undefined;
 }) {
   return (
-    <ListRow className={rowClass}>
-      <button type="button" className={rowButtonClass} onClick={onSelect} aria-pressed={selected}>
-        <Leading>{leading}</Leading>
-        <div className="min-w-0 flex-1">{label}</div>
-        <UnreadBadge count={count} />
-        <CheckIcon
-          aria-hidden="true"
-          className={cn("size-4 shrink-0 text-primary", selected ? null : "invisible")}
-        />
-      </button>
-    </ListRow>
+    <ListButtonRow
+      onClick={onSelect}
+      aria-pressed={selected}
+      leading={<Leading>{leading}</Leading>}
+      trailing={
+        <>
+          <UnreadBadge count={count} />
+          <CheckIcon
+            aria-hidden="true"
+            className={cn("size-4 shrink-0 text-primary", selected ? null : "invisible")}
+          />
+        </>
+      }
+    >
+      <div className="min-w-0 flex-1">{label}</div>
+    </ListButtonRow>
   );
 }
 
@@ -115,7 +123,7 @@ function ReorderScopeRow({
     <ListRow
       className={cn(
         rowClass,
-        "cursor-grab px-4 select-none active:cursor-grabbing",
+        "cursor-grab select-none active:cursor-grabbing",
         drag.isDragging ? "opacity-50" : null,
         drag.isOver ? "bg-fill/60" : null,
       )}
@@ -244,14 +252,16 @@ function FolderRow({ folder, scope, counts, onDone }: SectionProps & { folder: T
 
 function DraftsRow({ scope, onDone }: SectionProps) {
   return (
-    <ListRow className={rowClass}>
-      <Link to={draftsPath(scope.mailboxId)} className={rowButtonClass} onClick={onDone}>
+    <ListLinkRow
+      to={draftsPath(scope.mailboxId)}
+      onClick={onDone}
+      leading={
         <Leading>
           <FileTextIcon />
         </Leading>
-        <span className="flex-1 type-body">Drafts</span>
-      </Link>
-    </ListRow>
+      }
+      title="Drafts"
+    />
   );
 }
 
@@ -274,16 +284,13 @@ export function FoldersSection(props: SectionProps) {
 export function ManageSection({ scope, onDone }: Pick<SectionProps, "scope" | "onDone">) {
   return (
     <ListSection>
-      <ListRow className="p-0">
-        <Link
-          to="/settings"
-          state={{ backLabel: scopeName(scope.mailbox) }}
-          className={cn(rowButtonClass, "text-primary")}
-          onClick={onDone}
-        >
-          <span className="flex-1 type-body">Manage mailboxes</span>
-        </Link>
-      </ListRow>
+      <ListLinkRow
+        to="/settings"
+        state={{ backLabel: scopeName(scope.mailbox) }}
+        tone="primary"
+        onClick={onDone}
+        title="Manage mailboxes"
+      />
     </ListSection>
   );
 }

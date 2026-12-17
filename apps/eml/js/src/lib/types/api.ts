@@ -2,14 +2,6 @@ import type { components, operations, paths } from "@/lib/api/schema.gen";
 
 type Schemas = components["schemas"];
 
-export type User = Schemas["User"];
-
-export type AllowedUser = Schemas["AllowedUser"];
-
-export type AllowedUserBody = Schemas["AllowedUserBody"];
-
-export type PushSubscriptionBody = Schemas["PutPushSubscriptionBody"];
-
 export type Mailbox = Schemas["Mailbox"];
 
 export type MailboxList = Schemas["MailboxList"];
@@ -84,9 +76,3 @@ export type CalStatus = Schemas["CalStatus"];
 export type CalEmbed = Schemas["CalEmbed"];
 
 export type CreateCalEmbedBody = Schemas["CreateCalEmbedBody"];
-
-export type ConsentRequest = Schemas["ConsentRequest"];
-
-export type OAuthGrant = Schemas["OAuthGrant"];
-
-export type OAuthScope = ConsentRequest["scopes"][number];

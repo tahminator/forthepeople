@@ -1,7 +1,8 @@
-import { cn } from "cn";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 import type { TooltipValueType } from "recharts";
+
+import { cn } from "@forthepeople/ui/lib/utils";
 
 const THEMES = { light: "", dark: ".dark" } as const;
 

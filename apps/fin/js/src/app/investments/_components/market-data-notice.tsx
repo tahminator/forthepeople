@@ -1,6 +1,7 @@
 import { InfoIcon } from "lucide-react";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@forthepeople/ui/components/ui/alert";
+
 import type { PortfolioPerformance } from "@/lib/types/api";
 
 const notices = {

@@ -1,5 +1,6 @@
+import { useIsDark } from "@forthepeople/ui/lib/hooks/use-is-dark";
+
 import { useFrameFit } from "@/lib/hooks/use-frame-fit";
-import { useIsDark } from "@/lib/hooks/use-is-dark";
 
 const csp =
   "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'";

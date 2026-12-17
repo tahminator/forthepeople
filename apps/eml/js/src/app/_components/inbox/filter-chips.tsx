@@ -1,7 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import { MailOpenIcon, SparklesIcon, StarIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import type { FilterFlag, MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 
 const chips: { flag: FilterFlag; label: string; Icon: LucideIcon }[] = [

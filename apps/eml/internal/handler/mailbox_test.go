@@ -17,6 +17,10 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type mailboxStore struct {
@@ -47,7 +51,7 @@ func (s *mailboxStore) Find(_ context.Context, userID, id uuid.UUID) (domain.Mai
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (s *mailboxStore) FindByEmail(_ context.Context, userID uuid.UUID, email string) (domain.Mailbox, error) {
@@ -57,7 +61,7 @@ func (s *mailboxStore) FindByEmail(_ context.Context, userID uuid.UUID, email st
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (s *mailboxStore) Create(ctx context.Context, userID uuid.UUID, mailbox domain.NewMailbox, _ int) (domain.Mailbox, error) {
@@ -115,7 +119,7 @@ func (s *mailboxStore) Delete(_ context.Context, userID, id uuid.UUID) error {
 		}
 	}
 
-	return domain.ErrNotFound
+	return errs.ErrNotFound
 }
 
 type prefixSealer struct{}
@@ -143,11 +147,11 @@ func (unusedGoogle) AuthCodeURL(state, _, _, _ string) string {
 }
 
 type openRateLimits struct {
-	repository.RateLimitRepository
+	ratelimit.Store
 }
 
-func (openRateLimits) Hit(context.Context, domain.RateLimitScope, string, time.Duration) (domain.RateLimitHit, error) {
-	return domain.RateLimitHit{Hits: 1}, nil
+func (openRateLimits) Hit(context.Context, ratelimit.Scope, string, time.Duration) (ratelimit.Hit, error) {
+	return ratelimit.Hit{Hits: 1}, nil
 }
 
 func (openRateLimits) DeleteExpired(context.Context) error {
@@ -155,28 +159,28 @@ func (openRateLimits) DeleteExpired(context.Context) error {
 }
 
 type staticSessions struct {
-	user domain.User
+	user users.User
 }
 
-func (s staticSessions) ResolveSession(_ context.Context, token string) (domain.User, error) {
+func (s staticSessions) ResolveSession(_ context.Context, token string) (users.User, error) {
 	if token != sessionToken {
-		return domain.User{}, service.ErrUnauthenticated
+		return users.User{}, session.ErrUnauthenticated
 	}
 
 	return s.user, nil
 }
 
-func newMailboxHandler(store *mailboxStore, user domain.User) *handler.MailboxHandler {
+func newMailboxHandler(store *mailboxStore, user users.User) *handler.MailboxHandler {
 	mailboxes := service.NewMailboxService(
 		store,
 		prefixSealer{},
 		unusedGoogle{},
 		service.MailboxProviders{Google: acceptingProvider{}, IMAP: acceptingProvider{}},
 		nil,
-		service.NewRateLimiter(openRateLimits{}),
+		ratelimit.NewLimiter(openRateLimits{}),
 	)
 
-	return handler.NewMailboxHandler(mailboxes, staticSessions{user: user}, handler.CookieConfig{Secure: true})
+	return handler.NewMailboxHandler(mailboxes, staticSessions{user: user}, session.CookieConfig{Secure: true})
 }
 
 const imapBody = `{
@@ -293,7 +297,7 @@ func TestGoogleStartPendingCookieReachesFinish(t *testing.T) {
 
 	h := newMailboxHandler(&mailboxStore{}, user)
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/mailboxes/google/start?email=z@workspace.example", http.NoBody)
-	req.AddCookie(&http.Cookie{Name: handler.SessionCookie, Value: sessionToken, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+	req.AddCookie(&http.Cookie{Name: session.CookieName(domain.App), Value: sessionToken, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 
 	rec := httptest.NewRecorder()
 	h.GoogleStart(rec, req)
@@ -336,7 +340,7 @@ func TestGoogleFinishRedirects(t *testing.T) {
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/mailboxes/google/finish?"+test.query, http.NoBody)
 
 			if test.cookie {
-				req.AddCookie(&http.Cookie{Name: handler.SessionCookie, Value: sessionToken, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
+				req.AddCookie(&http.Cookie{Name: session.CookieName(domain.App), Value: sessionToken, HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode})
 			}
 
 			rec := httptest.NewRecorder()

@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+
 import { formatDateParam, parseDateParam, shiftDate, startOfDay } from "@/lib/calendar-time";
 import type { CalendarView } from "@/lib/calendar-time";
-import { useNow } from "@/lib/hooks/use-now";
 
 const storageKey = "cal:focused-date";
 const listeners = new Set<() => void>();

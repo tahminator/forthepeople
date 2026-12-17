@@ -11,12 +11,15 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const sessionToken = "token"
@@ -25,14 +28,14 @@ type registrar interface {
 	Register(api huma.API)
 }
 
-func newAPI(t *testing.T, user domain.User, handlers ...registrar) humatest.TestAPI {
+func newAPI(t *testing.T, user users.User, handlers ...registrar) humatest.TestAPI {
 	t.Helper()
 
 	_, api := humatest.New(t)
 
 	grp := huma.NewGroup(api, "/api")
 	grp.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
-		next(handler.WithSession(ctx, user, sessionToken))
+		next(session.WithSession(ctx, user, sessionToken))
 	})
 
 	for _, h := range handlers {
@@ -42,8 +45,8 @@ func newAPI(t *testing.T, user domain.User, handlers ...registrar) humatest.Test
 	return api
 }
 
-func newUser() domain.User {
-	return domain.User{ID: uuid.New(), Email: "ada@example.com"}
+func newUser() users.User {
+	return users.User{ID: uuid.New(), Email: "ada@example.com"}
 }
 
 func newCipher(t *testing.T) *encryption.Cipher {
@@ -101,7 +104,7 @@ func ownedConnections(connections ...domain.Connection) func(ctx context.Context
 			}
 		}
 
-		return domain.Connection{}, domain.ErrNotFound
+		return domain.Connection{}, errs.ErrNotFound
 	}
 }
 
@@ -227,23 +230,6 @@ func (f *fakeTransactions) ListLocated(ctx context.Context, userID uuid.UUID, fi
 
 func (f *fakeTransactions) ListByUser(ctx context.Context, userID uuid.UUID, filter repository.TransactionFilter, limit, offset int) ([]domain.Transaction, int, error) {
 	return f.listByUser(ctx, userID, filter, limit, offset)
-}
-
-type fakeSessions struct {
-	repository.SessionRepository
-	delete func(ctx context.Context, tokenHash []byte) error
-}
-
-func (f *fakeSessions) Delete(ctx context.Context, tokenHash []byte) error {
-	return f.delete(ctx, tokenHash)
-}
-
-type fakePinger struct {
-	err error
-}
-
-func (f fakePinger) Ping(context.Context) error {
-	return f.err
 }
 
 type fakeSummary struct {

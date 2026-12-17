@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { useLifecycle } from "@forthepeople/ui/lib/hooks/use-lifecycle";
+
 import { initialFields, saveBody } from "@/app/compose/_hooks/draft-fields";
 import type { DraftFields } from "@/app/compose/_hooks/draft-fields";
-import { useLifecycle } from "@/lib/hooks/use-lifecycle";
 import { isDraftConflict, useSaveDraft } from "@/lib/queries/drafts";
 import type { Draft } from "@/lib/types/api";
 

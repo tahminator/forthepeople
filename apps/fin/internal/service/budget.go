@@ -14,6 +14,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 const (
@@ -28,7 +30,7 @@ const (
 var budgetAmountPattern = regexp.MustCompile(`^\d{1,15}(\.\d{1,4})?$`)
 
 type budgetPusher interface {
-	SendToUser(ctx context.Context, userID uuid.UUID, message domain.PushMessage) error
+	SendToUser(ctx context.Context, userID uuid.UUID, message pushsub.Message) error
 }
 
 type customCategoryGetter interface {
@@ -59,7 +61,7 @@ func (s *BudgetService) resolveCustomCategory(ctx context.Context, userID uuid.U
 	}
 
 	category, err := s.categories.Get(ctx, userID, *input.CustomCategoryID)
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		return input, fmt.Errorf("%w: unknown custom category", domain.ErrInvalidBudget)
 	}
 
@@ -129,7 +131,7 @@ func (s *BudgetService) Create(ctx context.Context, userID uuid.UUID, input doma
 	}
 
 	if count >= maxBudgets {
-		return domain.BudgetStatus{}, fmt.Errorf("%w: you can have at most %d budgets", domain.ErrConflict, maxBudgets)
+		return domain.BudgetStatus{}, fmt.Errorf("%w: you can have at most %d budgets", errs.ErrConflict, maxBudgets)
 	}
 
 	budget, err := s.budgets.Create(ctx, userID, input)
@@ -196,7 +198,7 @@ func (s *BudgetService) checkAndGet(ctx context.Context, userID, id uuid.UUID) (
 		return status.ID == id
 	})
 	if index < 0 {
-		return domain.BudgetStatus{}, domain.ErrNotFound
+		return domain.BudgetStatus{}, errs.ErrNotFound
 	}
 
 	return statuses[index], nil
@@ -263,7 +265,7 @@ func equalPointers[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
-func budgetMessage(status domain.BudgetStatus) domain.PushMessage {
+func budgetMessage(status domain.BudgetStatus) pushsub.Message {
 	body := fmt.Sprintf(
 		"%s: %s of %s %s",
 		budgetName(status.Budget),
@@ -272,7 +274,7 @@ func budgetMessage(status domain.BudgetStatus) domain.PushMessage {
 		periodPhrase(status.Period),
 	)
 
-	return domain.PushMessage{
+	return pushsub.Message{
 		Title: "Over budget",
 		Body:  body,
 		Tag:   fmt.Sprintf("budget-%s-%s-%s", status.ID, status.PeriodStart.Format(time.DateOnly), status.Spent),

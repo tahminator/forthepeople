@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/importer"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type importAccounts struct {
@@ -20,7 +21,7 @@ type importAccounts struct {
 
 func (f importAccounts) Get(_ context.Context, _, id uuid.UUID) (domain.Account, error) {
 	if id != f.account.ID {
-		return domain.Account{}, domain.ErrNotFound
+		return domain.Account{}, errs.ErrNotFound
 	}
 
 	return f.account, nil
@@ -158,9 +159,9 @@ func TestImportRejects(t *testing.T) {
 		want        error
 		detail      string
 	}{
-		{"unsupported bank", "Chase", "9103", &start, domain.ErrUnsupported, "no file import"},
+		{"unsupported bank", "Chase", "9103", &start, errs.ErrUnsupported, "no file import"},
 		{"another account", "TD Bank", "1234", &start, domain.ErrInvalidImport, "ending in 9103, not this one ending in 1234"},
-		{"never synced", "TD Bank", "9103", nil, domain.ErrConflict, "sync this account first"},
+		{"never synced", "TD Bank", "9103", nil, errs.ErrConflict, "sync this account first"},
 	}
 
 	for _, tt := range tests {

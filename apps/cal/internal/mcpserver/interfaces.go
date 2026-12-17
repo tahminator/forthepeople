@@ -6,14 +6,15 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type AccountLister interface {
-	List(ctx context.Context, user domain.User) ([]domain.Account, error)
+	List(ctx context.Context, user users.User) ([]domain.Account, error)
 }
 
 type CalendarLister interface {
-	List(ctx context.Context, user domain.User) ([]domain.Calendar, error)
+	List(ctx context.Context, user users.User) ([]domain.Calendar, error)
 }
 
 type SearchRequest struct {
@@ -29,13 +30,13 @@ type SearchPage struct {
 }
 
 type EventReader interface {
-	Range(ctx context.Context, user domain.User, from, to time.Time, accountID, calendarID *uuid.UUID) ([]domain.Event, error)
-	Search(ctx context.Context, user domain.User, request SearchRequest) (SearchPage, error)
-	Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.Event, error)
+	Range(ctx context.Context, user users.User, from, to time.Time, accountID, calendarID *uuid.UUID) ([]domain.Event, error)
+	Search(ctx context.Context, user users.User, request SearchRequest) (SearchPage, error)
+	Find(ctx context.Context, user users.User, id uuid.UUID) (domain.Event, error)
 }
 
 type EventWriter interface {
-	Respond(ctx context.Context, user domain.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error)
+	Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error)
 }
 
 type DraftStart struct {
@@ -50,9 +51,9 @@ type DraftStart struct {
 }
 
 type DraftWriter interface {
-	Create(ctx context.Context, user domain.User, input DraftStart) (domain.EventDraft, error)
-	Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.EventDraft, error)
-	Update(ctx context.Context, user domain.User, id uuid.UUID, version int, update domain.EventDraftUpdate) (domain.EventDraft, error)
-	Save(ctx context.Context, user domain.User, id uuid.UUID) (domain.Event, error)
-	Delete(ctx context.Context, user domain.User, id uuid.UUID) error
+	Create(ctx context.Context, user users.User, input DraftStart) (domain.EventDraft, error)
+	Find(ctx context.Context, user users.User, id uuid.UUID) (domain.EventDraft, error)
+	Update(ctx context.Context, user users.User, id uuid.UUID, version int, update domain.EventDraftUpdate) (domain.EventDraft, error)
+	Save(ctx context.Context, user users.User, id uuid.UUID) (domain.Event, error)
+	Delete(ctx context.Context, user users.User, id uuid.UUID) error
 }

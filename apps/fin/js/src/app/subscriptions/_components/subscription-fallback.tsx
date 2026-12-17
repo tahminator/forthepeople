@@ -1,7 +1,9 @@
-import { EmptyState } from "@/components/empty-state";
-import { ErrorState } from "@/components/error-state";
-import { ListSkeleton, LoadingRegion, TransactionListSkeleton } from "@/components/skeletons";
-import { problemStatus } from "@/lib/errors";
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+import { ListSkeleton, LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { problemStatus } from "@forthepeople/ui/lib/errors";
+
+import { TransactionListSkeleton } from "@/components/skeletons";
 
 interface SubscriptionFallbackProps {
   error: unknown;

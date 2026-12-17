@@ -2,8 +2,9 @@ import { hashKey } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { $api } from "@/lib/api/client";
-import { bootCacheKey, hydrateEventCache } from "@/lib/event-cache";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
+import { bootCacheKey, eventCache } from "@/lib/event-cache";
 
 const meOptions = $api.queryOptions("get", "/api/me");
 const accountsKey = $api.queryOptions("get", "/api/accounts").queryKey;
@@ -73,5 +74,5 @@ export async function restoreBootCache(
   }
 
   void queryClient.query({ ...meOptions, staleTime: 0 }).catch(() => null);
-  await hydrateEventCache(queryClient, boot.me.id, signal);
+  await eventCache.hydrate(queryClient, boot.me.id, signal);
 }

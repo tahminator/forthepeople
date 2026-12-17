@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { FormRow, inlineInputClass } from "@/app/_components/event-form/form-row";
 import { MonthPicker } from "@/app/_components/month-picker";
 import { formatDateParam } from "@/lib/calendar-time";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
-import { cn } from "@/lib/utils";
 
 interface DateTimeRowProps {
   label: string;

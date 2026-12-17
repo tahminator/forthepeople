@@ -1,6 +1,6 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
 
 export function useFreeBusy(emails: readonly string[], from: string, to: string) {
   return $api.useQuery(

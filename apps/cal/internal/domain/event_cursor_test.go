@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 	"uuid"
+
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func TestEventCursorRoundTrip(t *testing.T) {
@@ -61,12 +63,12 @@ func TestParseEventCursor(t *testing.T) {
 				return
 			}
 
-			if cursor != nil || !errors.Is(err, ErrInvalid) {
+			if cursor != nil || !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("got %+v, %v; want ErrInvalid", cursor, err)
 			}
 
 			draft, err := ParseEventDraftCursor(tt.value)
-			if draft != nil || !errors.Is(err, ErrInvalid) {
+			if draft != nil || !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("draft cursor got %+v, %v; want ErrInvalid", draft, err)
 			}
 		})

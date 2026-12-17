@@ -9,106 +9,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
+const duplicateEmail = "a user with this email already exists"
+
 type UserRepository struct {
+	*users.UserRepository
+
 	pool *pgxpool.Pool
 }
 
 func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
-	return &UserRepository{pool: pool}
-}
-
-const findUserByEmail = `
-SELECT
-    u.id,
-    u.email,
-    u.google_sub,
-    u.name,
-    u.is_admin,
-    u.terms_accepted_at,
-    u.created_at
-FROM users AS u
-WHERE lower(u.email) = lower($1);
-`
-
-func (r *UserRepository) FindByEmail(ctx context.Context, email string) (domain.User, error) {
-	return r.findOne(ctx, findUserByEmail, email)
-}
-
-const findUserByID = `
-SELECT
-    u.id,
-    u.email,
-    u.google_sub,
-    u.name,
-    u.is_admin,
-    u.terms_accepted_at,
-    u.created_at
-FROM users AS u
-WHERE u.id = $1;
-`
-
-func (r *UserRepository) FindByID(ctx context.Context, id uuid.UUID) (domain.User, error) {
-	return r.findOne(ctx, findUserByID, id)
-}
-
-const upsertUser = `
-INSERT INTO users (email)
-VALUES ($1)
-ON CONFLICT ((lower(email))) DO UPDATE
-SET email = EXCLUDED.email
-RETURNING
-    id,
-    email,
-    google_sub,
-    name,
-    is_admin,
-    terms_accepted_at,
-    created_at;
-`
-
-func (r *UserRepository) Upsert(ctx context.Context, email string) (domain.User, error) {
-	return r.findOne(ctx, upsertUser, email)
-}
-
-const setUserGoogleSub = `
-UPDATE users
-SET google_sub = $2,
-    name       = COALESCE($3, name)
-WHERE id = $1;
-`
-
-func (r *UserRepository) SetGoogleSub(ctx context.Context, id uuid.UUID, googleSub string, name *string) error {
-	tag, err := r.pool.Exec(ctx, setUserGoogleSub, id, googleSub, name)
-	if err != nil {
-		return fmt.Errorf("set google sub: %w", err)
-	}
-
-	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
-	}
-
-	return nil
-}
-
-const countUsers = `
-SELECT COUNT(*) AS count
-FROM users;
-`
-
-func (r *UserRepository) Count(ctx context.Context) (int, error) {
-	return count(ctx, r.pool, countUsers)
-}
-
-const countAdmins = `
-SELECT COUNT(*) AS count
-FROM users AS u
-WHERE u.is_admin;
-`
-
-func (r *UserRepository) CountAdmins(ctx context.Context) (int, error) {
-	return count(ctx, r.pool, countAdmins)
+	return &UserRepository{UserRepository: users.NewUserRepository(pool), pool: pool}
 }
 
 const listUserOverviews = `
@@ -150,7 +65,7 @@ func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]domain.
 		return nil, 0, fmt.Errorf("collect users: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countUsers)
+	total, err := r.Count(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -289,59 +204,27 @@ FROM deleted_user;
 `
 
 func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	deleted, err := count(ctx, r.pool, deleteUser, id)
+	deleted, err := pgkit.Count(ctx, r.pool, deleteUser, id)
 	if err != nil {
 		return fmt.Errorf("delete user: %w", err)
 	}
 
 	if deleted == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
 }
 
-const acceptUserTerms = `
-UPDATE users
-SET terms_accepted_at = now()
-WHERE id = $1
-RETURNING
-    id,
-    email,
-    google_sub,
-    name,
-    is_admin,
-    terms_accepted_at,
-    created_at;
-`
-
-func (r *UserRepository) AcceptTerms(ctx context.Context, id uuid.UUID) (domain.User, error) {
-	return r.findOne(ctx, acceptUserTerms, id)
-}
-
-func (r *UserRepository) findOne(ctx context.Context, query string, args ...any) (domain.User, error) {
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return domain.User{}, fmt.Errorf("query user: %w", err)
-	}
-
-	user, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.User])
-	if err != nil {
-		return domain.User{}, notFound(err)
-	}
-
-	return user, nil
-}
-
 func (r *UserRepository) findOverview(ctx context.Context, query string, args ...any) (domain.UserOverview, error) {
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return domain.UserOverview{}, conflict(fmt.Errorf("query user: %w", err), duplicateEmail)
+		return domain.UserOverview{}, pgkit.Conflict(fmt.Errorf("query user: %w", err), duplicateEmail)
 	}
 
 	user, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.UserOverview])
 	if err != nil {
-		return domain.UserOverview{}, conflict(notFound(err), duplicateEmail)
+		return domain.UserOverview{}, pgkit.Conflict(pgkit.NotFound(err), duplicateEmail)
 	}
 
 	return user, nil

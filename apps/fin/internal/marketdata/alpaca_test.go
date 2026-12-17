@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 var testCreds = domain.Credential{Provider: domain.ProviderAlpaca, ClientID: "key-id", Secret: "secret-key"}
@@ -206,7 +207,7 @@ func TestErrorsAreUnavailable(t *testing.T) {
 	})
 
 	_, err := alpaca.LatestTrades(t.Context(), testCreds, []string{"AAPL"})
-	if !errors.Is(err, domain.ErrUnavailable) {
+	if !errors.Is(err, errs.ErrUnavailable) {
 		t.Fatalf("error = %v, want ErrUnavailable", err)
 	}
 }
@@ -220,7 +221,7 @@ func TestVerifyKeys(t *testing.T) {
 		{name: "accepted keys", status: http.StatusOK},
 		{name: "unauthorized keys are invalid", status: http.StatusUnauthorized, wantErr: domain.ErrInvalidKeys},
 		{name: "forbidden keys are invalid", status: http.StatusForbidden, wantErr: domain.ErrInvalidKeys},
-		{name: "server errors are an outage", status: http.StatusInternalServerError, wantErr: domain.ErrUnavailable},
+		{name: "server errors are an outage", status: http.StatusInternalServerError, wantErr: errs.ErrUnavailable},
 	}
 
 	for _, tt := range tests {
@@ -240,7 +241,7 @@ func TestVerifyKeys(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
 			}
 
-			if errors.Is(err, domain.ErrInvalidKeys) && errors.Is(err, domain.ErrUnavailable) {
+			if errors.Is(err, domain.ErrInvalidKeys) && errors.Is(err, errs.ErrUnavailable) {
 				t.Fatalf("err = %v is both invalid and unavailable", err)
 			}
 		})

@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/schedule"
 )
 
 type connectionSyncer interface {
@@ -18,7 +19,7 @@ type connectionSyncer interface {
 }
 
 type SyncScheduler struct {
-	schedule    cron.Schedule
+	when        cron.Schedule
 	connections repository.ConnectionRepository
 	syncer      connectionSyncer
 	recorder    metrics.Recorder
@@ -27,14 +28,14 @@ type SyncScheduler struct {
 }
 
 func NewSyncScheduler(
-	schedule cron.Schedule,
+	when cron.Schedule,
 	connections repository.ConnectionRepository,
 	syncer connectionSyncer,
 	recorder metrics.Recorder,
 	logger *slog.Logger,
 ) *SyncScheduler {
 	return &SyncScheduler{
-		schedule:    schedule,
+		when:        when,
 		connections: connections,
 		syncer:      syncer,
 		recorder:    recorder,
@@ -44,23 +45,7 @@ func NewSyncScheduler(
 }
 
 func (s *SyncScheduler) Run(ctx context.Context) {
-	if s.schedule == nil {
-		return
-	}
-
-	for {
-		wait := s.schedule.Next(s.now()).Sub(s.now())
-		timer := time.NewTimer(wait)
-
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-
-			return
-		case <-timer.C:
-			s.RunOnce(ctx)
-		}
-	}
+	schedule.Run(ctx, s.when, s.now, s.RunOnce)
 }
 
 func (s *SyncScheduler) RunOnce(ctx context.Context) {

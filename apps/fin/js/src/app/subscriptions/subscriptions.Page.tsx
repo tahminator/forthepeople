@@ -1,8 +1,9 @@
 import { Outlet, useSearchParams } from "react-router";
 import { z } from "zod";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+
 import { SubscriptionList } from "@/app/subscriptions/_components/subscription-list";
-import { DetailPanel } from "@/components/detail-panel";
 
 const hideSchema = z.array(z.uuid());
 

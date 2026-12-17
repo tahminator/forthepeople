@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -53,9 +54,9 @@ func mapError(err error) error {
 
 	switch body.ErrorCode {
 	case itemLoginRequired, additionalConsentRequired:
-		return fmt.Errorf("%w: %s", domain.ErrReauthRequired, body.ErrorMessage)
+		return fmt.Errorf("%w: %s", errs.ErrReauthRequired, body.ErrorMessage)
 	case noInvestmentAccounts, productsNotSupported:
-		return fmt.Errorf("%w: %s", domain.ErrUnsupported, body.ErrorMessage)
+		return fmt.Errorf("%w: %s", errs.ErrUnsupported, body.ErrorMessage)
 	}
 
 	return &Error{Type: string(body.ErrorType), Code: body.ErrorCode, Message: body.ErrorMessage, cause: err}
@@ -69,7 +70,7 @@ func keysError(err error) error {
 	var mapped *Error
 
 	if !errors.As(err, &mapped) || isTransient(mapped.Type) {
-		return fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: %w", errs.ErrUnavailable, err)
 	}
 
 	return fmt.Errorf("%w: Plaid rejected these keys: %s", domain.ErrInvalidKeys, mapped.Message)

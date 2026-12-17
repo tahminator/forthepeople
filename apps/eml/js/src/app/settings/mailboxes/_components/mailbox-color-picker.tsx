@@ -1,9 +1,10 @@
-import { ListRow, ListSection } from "@/components/list-section";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { formText } from "@/lib/form-data";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { RadioGroup, RadioGroupItem } from "@forthepeople/ui/components/ui/radio-group";
+import { formText } from "@forthepeople/ui/lib/form-data";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { mailboxColorOptions } from "@/lib/mailbox-colors";
 import type { MailboxColor } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 const swatchClass: Record<MailboxColor, string> = {
   blue: "bg-chart-1 data-checked:bg-chart-1 dark:bg-chart-1 dark:data-checked:bg-chart-1",

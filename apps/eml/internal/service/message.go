@@ -17,6 +17,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 	"github.com/tahminator/forthepeople/apps/eml/internal/sanitize"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const threadPageSize = 50
@@ -75,14 +77,14 @@ func NewMessageService(
 	}
 }
 
-func (s *MessageService) ListThreads(ctx context.Context, user domain.User, request ThreadListRequest) (ThreadPage, error) {
+func (s *MessageService) ListThreads(ctx context.Context, user users.User, request ThreadListRequest) (ThreadPage, error) {
 	role := request.Role
 	if role == "" {
 		role = domain.FolderRoleInbox
 	}
 
 	if !role.Valid() {
-		return ThreadPage{}, fmt.Errorf("%w: unknown folder %q", domain.ErrInvalid, role)
+		return ThreadPage{}, fmt.Errorf("%w: unknown folder %q", errs.ErrInvalid, role)
 	}
 
 	cursor, err := decodeCursor(request.Cursor)
@@ -158,7 +160,7 @@ func decodeCursor(encoded string) (*domain.MessageCursor, error) {
 		return nil, nil
 	}
 
-	invalid := fmt.Errorf("%w: the cursor is not valid", domain.ErrInvalid)
+	invalid := fmt.Errorf("%w: the cursor is not valid", errs.ErrInvalid)
 
 	raw, err := base64.RawURLEncoding.DecodeString(encoded)
 	if err != nil {
@@ -183,24 +185,24 @@ func decodeCursor(encoded string) (*domain.MessageCursor, error) {
 	return &domain.MessageCursor{ReceivedAt: time.UnixMicro(parsedMicros).UTC(), ID: parsedID}, nil
 }
 
-func (s *MessageService) Thread(ctx context.Context, user domain.User, threadID uuid.UUID) (domain.ThreadDetail, error) {
+func (s *MessageService) Thread(ctx context.Context, user users.User, threadID uuid.UUID) (domain.ThreadDetail, error) {
 	return s.threads.Find(ctx, user.ID, threadID)
 }
 
-func (s *MessageService) UnreadCounts(ctx context.Context, user domain.User) ([]domain.UnreadCount, error) {
+func (s *MessageService) UnreadCounts(ctx context.Context, user users.User) ([]domain.UnreadCount, error) {
 	return s.threads.UnreadCounts(ctx, user.ID)
 }
 
-func (s *MessageService) AllowImages(ctx context.Context, user domain.User, email string) error {
+func (s *MessageService) AllowImages(ctx context.Context, user users.User, email string) error {
 	address, err := netmail.ParseAddress(strings.TrimSpace(email))
 	if err != nil {
-		return fmt.Errorf("%w: enter a valid email address", domain.ErrInvalid)
+		return fmt.Errorf("%w: enter a valid email address", errs.ErrInvalid)
 	}
 
 	return s.senders.Allow(ctx, user.ID, strings.ToLower(address.Address))
 }
 
-func (s *MessageService) Body(ctx context.Context, user domain.User, messageID uuid.UUID, loadImages bool) (domain.MessageBody, error) {
+func (s *MessageService) Body(ctx context.Context, user users.User, messageID uuid.UUID, loadImages bool) (domain.MessageBody, error) {
 	message, err := s.messages.Find(ctx, user.ID, messageID)
 	if err != nil {
 		return domain.MessageBody{}, err
@@ -323,7 +325,7 @@ func normalizeContentID(contentID string) string {
 	return strings.ToLower(strings.Trim(strings.TrimSpace(contentID), "<>"))
 }
 
-func (s *MessageService) Attachment(ctx context.Context, user domain.User, messageID, attachmentID uuid.UUID) (AttachmentContent, error) {
+func (s *MessageService) Attachment(ctx context.Context, user users.User, messageID, attachmentID uuid.UUID) (AttachmentContent, error) {
 	message, err := s.messages.Find(ctx, user.ID, messageID)
 	if err != nil {
 		return AttachmentContent{}, err
@@ -350,7 +352,7 @@ func (s *MessageService) Attachment(ctx context.Context, user domain.User, messa
 	return AttachmentContent{Attachment: attachment, Data: data}, nil
 }
 
-func (s *MessageService) ProxyImage(ctx context.Context, user domain.User, messageID uuid.UUID, rawURL string) (ProxiedImage, error) {
+func (s *MessageService) ProxyImage(ctx context.Context, user users.User, messageID uuid.UUID, rawURL string) (ProxiedImage, error) {
 	if _, err := s.messages.Find(ctx, user.ID, messageID); err != nil {
 		return ProxiedImage{}, err
 	}
@@ -358,13 +360,13 @@ func (s *MessageService) ProxyImage(ctx context.Context, user domain.User, messa
 	return s.images.Fetch(ctx, rawURL)
 }
 
-func (s *MessageService) UpdateThread(ctx context.Context, user domain.User, threadID uuid.UUID, change domain.ThreadChange) error {
+func (s *MessageService) UpdateThread(ctx context.Context, user users.User, threadID uuid.UUID, change domain.ThreadChange) error {
 	if change.Read == nil && change.Starred == nil && change.MoveTo == nil {
-		return fmt.Errorf("%w: nothing to change", domain.ErrInvalid)
+		return fmt.Errorf("%w: nothing to change", errs.ErrInvalid)
 	}
 
 	if change.MoveTo != nil && !movable(*change.MoveTo) {
-		return fmt.Errorf("%w: a thread can only be moved to the inbox, archive, trash or spam", domain.ErrInvalid)
+		return fmt.Errorf("%w: a thread can only be moved to the inbox, archive, trash or spam", errs.ErrInvalid)
 	}
 
 	messages, err := s.threads.Messages(ctx, user.ID, threadID)
@@ -373,7 +375,7 @@ func (s *MessageService) UpdateThread(ctx context.Context, user domain.User, thr
 	}
 
 	if len(messages) == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	mailboxID := messages[0].MailboxID

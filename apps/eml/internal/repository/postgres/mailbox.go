@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 const duplicateMailbox = "this mailbox is already connected"
@@ -181,7 +183,7 @@ func (r *MailboxRepository) Create(ctx context.Context, userID uuid.UUID, mailbo
 	}
 
 	if err != nil {
-		return domain.Mailbox{}, conflict(fmt.Errorf("create mailbox: %w", err), duplicateMailbox)
+		return domain.Mailbox{}, pgkit.Conflict(fmt.Errorf("create mailbox: %w", err), duplicateMailbox)
 	}
 
 	if _, err := r.pool.Exec(ctx, setDefaultMailboxIfUnset, userID, id); err != nil {
@@ -219,7 +221,7 @@ func (r *MailboxRepository) Update(ctx context.Context, userID, id uuid.UUID, up
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.Mailbox{}, domain.ErrNotFound
+		return domain.Mailbox{}, errs.ErrNotFound
 	}
 
 	return r.Find(ctx, userID, id)
@@ -283,7 +285,7 @@ func (r *MailboxRepository) Reconnect(ctx context.Context, userID, id uuid.UUID,
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.Mailbox{}, domain.ErrNotFound
+		return domain.Mailbox{}, errs.ErrNotFound
 	}
 
 	return r.Find(ctx, userID, id)
@@ -311,7 +313,7 @@ func (r *MailboxRepository) SetDefault(ctx context.Context, userID uuid.UUID, id
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -330,7 +332,7 @@ func (r *MailboxRepository) Delete(ctx context.Context, userID, id uuid.UUID) er
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -344,7 +346,7 @@ func (r *MailboxRepository) findOne(ctx context.Context, query string, args ...a
 
 	mailbox, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Mailbox])
 	if err != nil {
-		return domain.Mailbox{}, notFound(err)
+		return domain.Mailbox{}, pgkit.NotFound(err)
 	}
 
 	return mailbox, nil
@@ -366,7 +368,7 @@ func (r *MailboxRepository) SetSyncResult(ctx context.Context, userID, id uuid.U
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

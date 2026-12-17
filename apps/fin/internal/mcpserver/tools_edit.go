@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"uuid"
+
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 var transactionCategories = append(slices.Clone(budgetCategories),
@@ -24,11 +26,11 @@ type SetTransactionCategoryOutput struct {
 func (t *toolset) setTransactionCategory(ctx context.Context, input SetTransactionCategoryInput) (SetTransactionCategoryOutput, error) {
 	id, err := uuid.Parse(input.TransactionID)
 	if err != nil {
-		return SetTransactionCategoryOutput{}, invalidParams("transaction_id must be an ID returned by search_transactions")
+		return SetTransactionCategoryOutput{}, mcpkit.InvalidParams("transaction_id must be an ID returned by search_transactions")
 	}
 
 	if input.Category != nil && !slices.Contains(transactionCategories, *input.Category) {
-		return SetTransactionCategoryOutput{}, invalidParams("category must be one of %s, or null for the bank's category", strings.Join(transactionCategories, ", "))
+		return SetTransactionCategoryOutput{}, mcpkit.InvalidParams("category must be one of %s, or null for the bank's category", strings.Join(transactionCategories, ", "))
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -60,7 +62,7 @@ type SetSubscriptionOutput struct {
 func (t *toolset) setSubscription(ctx context.Context, input SetSubscriptionInput) (SetSubscriptionOutput, error) {
 	id, err := uuid.Parse(input.TransactionID)
 	if err != nil {
-		return SetSubscriptionOutput{}, invalidParams("transaction_id must be an ID returned by search_transactions")
+		return SetSubscriptionOutput{}, mcpkit.InvalidParams("transaction_id must be an ID returned by search_transactions")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)

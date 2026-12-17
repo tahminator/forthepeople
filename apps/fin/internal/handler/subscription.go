@@ -8,6 +8,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type SubscriptionHandler struct {
@@ -28,7 +30,7 @@ func (h *SubscriptionHandler) Register(api huma.API) {
 		Path:        "/subscriptions",
 		Summary:     "Per-currency subscriptions with their monthly total",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -37,7 +39,7 @@ func (h *SubscriptionHandler) Register(api huma.API) {
 		Path:        "/subscriptions/{subscriptionId}",
 		Summary:     "Get a subscription",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -46,7 +48,7 @@ func (h *SubscriptionHandler) Register(api huma.API) {
 		Path:          "/subscriptions/{subscriptionId}",
 		Summary:       "Mark a subscription as not a subscription",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 }
@@ -57,7 +59,7 @@ func (h *SubscriptionHandler) list(ctx context.Context, input *ListSubscriptions
 		return nil, err
 	}
 
-	userID := UserFrom(ctx).ID
+	userID := users.Current(ctx).ID
 	filter := repository.SubscriptionFilter{ExcludeAccountIDs: excludeAccountIDs, ExcludeAccountTypes: input.ExcludeAccountType}
 
 	streams, err := h.streams.ListSubscriptions(ctx, userID, filter)
@@ -74,12 +76,12 @@ func (h *SubscriptionHandler) list(ctx context.Context, input *ListSubscriptions
 }
 
 func (h *SubscriptionHandler) get(ctx context.Context, input *SubscriptionPathInput) (*SubscriptionOutput, error) {
-	id, err := parseID(input.SubscriptionID)
+	id, err := httpkit.ParseID(input.SubscriptionID)
 	if err != nil {
 		return nil, err
 	}
 
-	stream, err := h.streams.GetSubscription(ctx, UserFrom(ctx).ID, id)
+	stream, err := h.streams.GetSubscription(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -88,12 +90,12 @@ func (h *SubscriptionHandler) get(ctx context.Context, input *SubscriptionPathIn
 }
 
 func (h *SubscriptionHandler) remove(ctx context.Context, input *SubscriptionPathInput) (*struct{}, error) {
-	id, err := parseID(input.SubscriptionID)
+	id, err := httpkit.ParseID(input.SubscriptionID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.subscriptions.Remove(ctx, UserFrom(ctx).ID, id); err != nil {
+	if err := h.subscriptions.Remove(ctx, users.Current(ctx).ID, id); err != nil {
 		return nil, problem(ctx, err)
 	}
 

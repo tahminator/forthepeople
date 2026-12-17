@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { ListRow, ListRowLabel } from "@/components/list-section";
+import { ListRow, ListRowLabel } from "@forthepeople/ui/components/list-section";
 import {
   Select,
   SelectContent,
@@ -8,8 +8,9 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { errorMessage } from "@/lib/errors";
+} from "@forthepeople/ui/components/ui/select";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import {
   useCustomCategories,
   useSetTransactionCustomCategory,

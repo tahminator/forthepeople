@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/sanitize"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type prefill struct {
@@ -164,7 +165,7 @@ func quoteHTML(header, body string) string {
 	return sanitize.Composed("<p><br></p><p>" + html.EscapeString(header) + "</p><blockquote>" + body + "</blockquote>")
 }
 
-func (s *DraftService) quote(ctx context.Context, user domain.User, message domain.MessageWithLocations) (string, string) {
+func (s *DraftService) quote(ctx context.Context, user users.User, message domain.MessageWithLocations) (string, string) {
 	open, err := s.access.Open(ctx, user, message.MailboxID)
 	if err != nil {
 		slog.WarnContext(ctx, "open mailbox to quote", "message_id", message.ID, "err", err)

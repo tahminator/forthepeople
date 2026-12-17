@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { HOUR_MS } from "@/lib/calendar-time";
 import {
   formStateToBody,
@@ -9,7 +11,6 @@ import {
   withTimedRange,
 } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
-import { errorMessage } from "@/lib/errors";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
 import { newEventStart } from "@/lib/new-event-start";
 import { useCreateDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";

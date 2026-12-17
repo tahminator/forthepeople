@@ -4,6 +4,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 type Budget struct {
@@ -57,7 +58,7 @@ func (b BudgetBody) input() domain.BudgetInput {
 }
 
 type ListBudgetsInput struct {
-	PageParams
+	httpkit.PageParams
 }
 
 type BudgetPathInput struct {
@@ -66,7 +67,7 @@ type BudgetPathInput struct {
 
 type ListBudgetTransactionsInput struct {
 	BudgetPathInput
-	PageParams
+	httpkit.PageParams
 	Period string `query:"period" format:"date" doc:"Any day of the period to list; defaults to the current period"`
 }
 

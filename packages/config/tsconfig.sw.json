@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "${configDir}/node_modules/.tmp/tsconfig.sw.tsbuildinfo",
+    "lib": ["ES2023", "WebWorker"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "exactOptionalPropertyTypes": false,
+
+    "paths": {
+      "@/*": ["${configDir}/src/*"],
+      "@forthepeople/platform/*": ["../platform/src/*"]
+    }
+  },
+  "include": ["${configDir}/src/sw.ts"]
+}

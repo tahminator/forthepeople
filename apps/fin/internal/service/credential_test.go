@@ -10,6 +10,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type keyStore struct {
@@ -20,7 +21,7 @@ type keyStore struct {
 
 func (s *keyStore) Find(_ context.Context, _ uuid.UUID, _ domain.Provider) (domain.Credential, error) {
 	if s.current == nil {
-		return domain.Credential{}, domain.ErrNotFound
+		return domain.Credential{}, errs.ErrNotFound
 	}
 
 	return *s.current, nil
@@ -97,14 +98,14 @@ func TestSavePlaidKeys(t *testing.T) {
 			current:     sandboxPlaidKeys(userID, "client-1"),
 			linkedBanks: 1,
 			keys:        PlaidKeys{Environment: domain.ProviderEnvironmentSandbox, ClientID: "client-2", Secret: "secret"},
-			wantErr:     domain.ErrConflict,
+			wantErr:     errs.ErrConflict,
 		},
 		{
 			name:        "switching environment while banks are linked is a conflict",
 			current:     sandboxPlaidKeys(userID, "client-1"),
 			linkedBanks: 1,
 			keys:        PlaidKeys{Environment: domain.ProviderEnvironmentProduction, ClientID: "client-1", Secret: "secret"},
-			wantErr:     domain.ErrConflict,
+			wantErr:     errs.ErrConflict,
 		},
 		{
 			name:         "switching client without linked banks is allowed",
@@ -180,7 +181,7 @@ func TestSaveAlpacaKeys(t *testing.T) {
 	}{
 		{name: "verified keys are stored as production alpaca keys"},
 		{name: "rejected keys are not stored", verifyErr: fmt.Errorf("%w: Alpaca rejected these keys", domain.ErrInvalidKeys), wantErr: domain.ErrInvalidKeys},
-		{name: "outage is not stored", verifyErr: fmt.Errorf("%w: status 500", domain.ErrUnavailable), wantErr: domain.ErrUnavailable},
+		{name: "outage is not stored", verifyErr: fmt.Errorf("%w: status 500", errs.ErrUnavailable), wantErr: errs.ErrUnavailable},
 	}
 
 	for _, tt := range tests {

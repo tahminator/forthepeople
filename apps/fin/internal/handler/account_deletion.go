@@ -7,34 +7,21 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type AccountDeletionHandler struct {
 	users   *service.UserService
-	cookies CookieConfig
+	cookies session.CookieConfig
 }
 
-func NewAccountDeletionHandler(users *service.UserService, cookies CookieConfig) *AccountDeletionHandler {
+func NewAccountDeletionHandler(users *service.UserService, cookies session.CookieConfig) *AccountDeletionHandler {
 	return &AccountDeletionHandler{users: users, cookies: cookies}
 }
 
 func (h *AccountDeletionHandler) Register(api huma.API) {
-	huma.Register(api, huma.Operation{
-		OperationID: "delete-me",
-		Method:      http.MethodDelete,
-		Path:        "/me",
-		Summary:     "Permanently delete the current user and all of their data",
-		Tags:        []string{"auth"},
-		Security:    cookieAuth,
-	}, h.remove)
-}
-
-type DeleteAccountBody struct {
-	Confirmation string `json:"confirmation" maxLength:"100" doc:"Must be the exact phrase \"I want to delete my account\""`
-}
-
-type DeleteAccountInput struct {
-	Body DeleteAccountBody
+	huma.Register(api, users.DeleteMeOperation(), h.remove)
 }
 
 type DeletedAccount struct {
@@ -46,14 +33,14 @@ type DeleteAccountOutput struct {
 	Body      DeletedAccount
 }
 
-func (h *AccountDeletionHandler) remove(ctx context.Context, input *DeleteAccountInput) (*DeleteAccountOutput, error) {
-	unrevoked, err := h.users.DeleteAccount(ctx, UserFrom(ctx), input.Body.Confirmation)
+func (h *AccountDeletionHandler) remove(ctx context.Context, input *users.DeleteAccountInput) (*DeleteAccountOutput, error) {
+	unrevoked, err := h.users.DeleteAccount(ctx, users.Current(ctx), input.Body.Confirmation)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
 	return &DeleteAccountOutput{
-		SetCookie: *sessionCookie(h.cookies, "", -1),
+		SetCookie: *h.cookies.Cleared(),
 		Body:      DeletedAccount{UnrevokedInstitutions: unrevoked},
 	}, nil
 }

@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type DraftRepository struct {
@@ -129,7 +131,7 @@ func (r *DraftRepository) one(ctx context.Context, query string, args ...any) (d
 
 	draft, err := pgx.CollectExactlyOneRow(rows, scanDraft)
 	if err != nil {
-		return domain.Draft{}, notFound(err)
+		return domain.Draft{}, pgkit.NotFound(err)
 	}
 
 	return draft, nil
@@ -292,7 +294,7 @@ func (r *DraftRepository) Update(ctx context.Context, userID, draftID uuid.UUID,
 		content.BodyHTML,
 		content.BodyText,
 	)
-	if !errors.Is(err, domain.ErrNotFound) {
+	if !errors.Is(err, errs.ErrNotFound) {
 		return draft, err
 	}
 
@@ -303,10 +305,10 @@ func (r *DraftRepository) Update(ctx context.Context, userID, draftID uuid.UUID,
 	}
 
 	if found {
-		return domain.Draft{}, fmt.Errorf("%w: this draft was changed on another device", domain.ErrConflict)
+		return domain.Draft{}, fmt.Errorf("%w: this draft was changed on another device", errs.ErrConflict)
 	}
 
-	return domain.Draft{}, domain.ErrNotFound
+	return domain.Draft{}, errs.ErrNotFound
 }
 
 const setDraftProviderState = `
@@ -324,7 +326,7 @@ func (r *DraftRepository) SetProviderState(ctx context.Context, userID, draftID 
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -343,7 +345,7 @@ func (r *DraftRepository) Delete(ctx context.Context, userID, draftID uuid.UUID)
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -396,7 +398,7 @@ func (r *DraftRepository) AttachmentContent(ctx context.Context, userID, draftID
 
 	err := r.pool.QueryRow(ctx, draftAttachmentContent, userID, draftID, attachmentID).Scan(&content)
 	if err != nil {
-		return nil, notFound(err)
+		return nil, pgkit.NotFound(err)
 	}
 
 	return content, nil
@@ -449,7 +451,7 @@ func (r *DraftRepository) AddAttachment(ctx context.Context, userID, draftID uui
 
 	added, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.DraftAttachment])
 	if err != nil {
-		return domain.DraftAttachment{}, notFound(err)
+		return domain.DraftAttachment{}, pgkit.NotFound(err)
 	}
 
 	return added, nil
@@ -471,7 +473,7 @@ func (r *DraftRepository) DeleteAttachment(ctx context.Context, userID, draftID,
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

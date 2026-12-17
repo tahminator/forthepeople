@@ -1,12 +1,13 @@
 import { Outlet, useParams, useSearchParams } from "react-router";
 import { z } from "zod";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { useDetailTitle } from "@forthepeople/ui/lib/hooks/use-detail-title";
+
 import { CategoryTotals } from "@/app/spending/_components/category-totals";
 import { CategoryTransactions } from "@/app/spending/_components/category-transactions";
-import { DetailPanel } from "@/components/detail-panel";
-import { EmptyState } from "@/components/empty-state";
 import { formatSpendingCategory } from "@/lib/format";
-import { useDetailTitle } from "@/lib/hooks/use-detail-title";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { hideSearchParams } from "@/lib/search-params";
 

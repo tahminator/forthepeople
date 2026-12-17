@@ -1,3 +1,8 @@
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Badge } from "@forthepeople/ui/components/ui/badge";
+import { formatAge, formatDateTime } from "@forthepeople/ui/lib/format";
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+
 import { ConnectionAccounts } from "@/app/connections/_components/connection-accounts";
 import {
   EditAccountsButton,
@@ -6,10 +11,6 @@ import {
 } from "@/app/connections/_components/connection-actions";
 import { RemoveConnectionButton } from "@/app/connections/_components/remove-connection-button";
 import { InstitutionLogo } from "@/components/institution-logo";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Badge } from "@/components/ui/badge";
-import { formatAge, formatDateTime } from "@/lib/format";
-import { useNow } from "@/lib/hooks/use-now";
 import type { Connection } from "@/lib/types/api";
 
 function statusLine(connection: Connection, now: number): string {

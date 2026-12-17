@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useAddDraftAttachment, useRemoveDraftAttachment } from "@/lib/queries/drafts";
 
 export interface Upload {

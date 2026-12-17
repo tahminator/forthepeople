@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { tabTitle } from "@/lib/back-label";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+import { useShell } from "@forthepeople/ui/lib/hooks/use-shell";
+
 import { useAccountScope } from "@/lib/hooks/use-account-scope";
 import { useAccounts } from "@/lib/queries/accounts";
 import { useCalendars } from "@/lib/queries/calendars";
@@ -38,7 +39,7 @@ export function useCalendarState() {
     return map;
   }, [calendarList]);
 
-  const backLabel = tabTitle(location.pathname);
+  const backLabel = useShell().titleFor(location.pathname);
 
   const openEvent = async (event: Event) => {
     if (isPendingEvent(event)) {

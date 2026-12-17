@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import type { CalendarList } from "@/lib/types/api";
 
 const calendarsKey = $api.queryOptions("get", "/api/calendars").queryKey;

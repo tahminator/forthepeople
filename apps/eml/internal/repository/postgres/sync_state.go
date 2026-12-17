@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type SyncStateRepository struct {
@@ -39,7 +41,7 @@ func (r *SyncStateRepository) Find(ctx context.Context, userID, mailboxID uuid.U
 
 	state, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.MailboxSyncState])
 	if err != nil {
-		return domain.MailboxSyncState{}, notFound(err)
+		return domain.MailboxSyncState{}, pgkit.NotFound(err)
 	}
 
 	return state, nil
@@ -73,7 +75,7 @@ func (r *SyncStateRepository) Save(ctx context.Context, userID uuid.UUID, state 
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

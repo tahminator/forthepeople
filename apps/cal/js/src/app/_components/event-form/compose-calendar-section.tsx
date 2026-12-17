@@ -1,12 +1,13 @@
 import { CalendarIcon } from "lucide-react";
 import { useId } from "react";
 
+import { ListSection } from "@forthepeople/ui/components/list-section";
+import { SelectItem } from "@forthepeople/ui/components/ui/select";
+
 import type { SectionProps } from "@/app/_components/event-form/compose-text-sections";
 import { FormRow } from "@/app/_components/event-form/form-row";
 import { InlineSelect } from "@/app/_components/event-form/inline-select";
 import { CalendarDot } from "@/components/calendar-dot";
-import { ListSection } from "@/components/list-section";
-import { SelectItem } from "@/components/ui/select";
 import type { Calendar } from "@/lib/types/api";
 
 export function ComposeCalendarSection({

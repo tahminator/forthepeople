@@ -10,7 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type encryptedCredential struct {
@@ -52,7 +53,7 @@ func (r *CredentialRepository) Find(ctx context.Context, userID uuid.UUID, provi
 
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[encryptedCredential])
 	if err != nil {
-		return domain.Credential{}, notFound(err)
+		return domain.Credential{}, pgkit.NotFound(err)
 	}
 
 	return r.open(row)

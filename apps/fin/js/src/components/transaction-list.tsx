@@ -1,14 +1,15 @@
 import { ChevronUpIcon } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
+
+import { ListLinkRow } from "@forthepeople/ui/components/list-section";
+import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section";
+import { formatDate } from "@forthepeople/ui/lib/format";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import { AccountLogo } from "@/components/account-logo";
 import { InstitutionLogo } from "@/components/institution-logo";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { formatDate, formatMoney, isNegative } from "@/lib/format";
+import { formatMoney, isNegative } from "@/lib/format";
 import type { Account, Transaction } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface DayGroup {
   date: string;
@@ -51,24 +52,22 @@ function TransactionRow({ transaction, accountsById, basePath }: TransactionRowP
   const account = accountsById.get(transaction.accountId);
 
   return (
-    <ListRow className="p-0 not-first:before:left-17">
-      <Link
-        to={`${basePath}/${transaction.id}`}
-        state={{ title: transaction.merchantName ?? transaction.name }}
-        preventScrollReset
-        className="flex min-h-13 w-full items-center gap-3 px-4 py-2 active:bg-fill"
-      >
-        <span className="flex w-10 shrink-0 items-center justify-center">
+    <ListLinkRow
+      to={`${basePath}/${transaction.id}`}
+      state={{ title: transaction.merchantName ?? transaction.name }}
+      preventScrollReset
+      leading={
+        <span className="flex w-10 items-center justify-center">
           {account === undefined ? (
             <InstitutionLogo url={null} />
           ) : (
             <AccountLogo account={account} />
           )}
         </span>
-        <ListRowLabel
-          title={transaction.merchantName ?? transaction.name}
-          subtitle={transactionSubtitle(transaction)}
-        />
+      }
+      title={transaction.merchantName ?? transaction.name}
+      subtitle={transactionSubtitle(transaction)}
+      trailing={
         <p
           className={cn(
             "shrink-0 type-body tabular-nums",
@@ -78,8 +77,8 @@ function TransactionRow({ transaction, accountsById, basePath }: TransactionRowP
         >
           {formatMoney(transaction.amount, transaction.currency)}
         </p>
-      </Link>
-    </ListRow>
+      }
+    />
   );
 }
 
@@ -184,13 +183,7 @@ export function TransactionList({
           basePath={basePath}
         />
       ))}
-      {hasMore ? (
-        <ListSection>
-          <ListRow className="p-0">
-            <LoadMoreButton loading={loadingMore} onLoadMore={onLoadMore} />
-          </ListRow>
-        </ListSection>
-      ) : null}
+      {hasMore ? <LoadMoreSection loading={loadingMore} onLoadMore={onLoadMore} /> : null}
     </div>
   );
 }

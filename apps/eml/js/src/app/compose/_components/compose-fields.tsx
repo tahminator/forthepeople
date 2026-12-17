@@ -1,18 +1,19 @@
 import { useId } from "react";
 
-import type { DraftFields } from "@/app/compose/_hooks/draft-fields";
-import { MailboxDot } from "@/components/mailbox-dot";
-import { RecipientField } from "@/components/recipient-field";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Label } from "@forthepeople/ui/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@forthepeople/ui/components/ui/select";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
+import type { DraftFields } from "@/app/compose/_hooks/draft-fields";
+import { MailboxDot } from "@/components/mailbox-dot";
+import { RecipientField } from "@/components/recipient-field";
 import { useMailboxes } from "@/lib/queries/mailboxes";
 
 interface ComposeFieldsProps {

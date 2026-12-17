@@ -9,9 +9,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/users"
 )
-
-const AccountDeletionPhrase = "I want to delete my account"
 
 type connectionRevoker interface {
 	RevokeAll(ctx context.Context, userID uuid.UUID) ([]string, error)
@@ -30,28 +29,24 @@ func (s *UserService) Create(ctx context.Context, email string, isAdmin bool) (d
 	return s.users.Create(ctx, strings.TrimSpace(email), isAdmin)
 }
 
-func (s *UserService) Update(ctx context.Context, actor domain.User, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
+func (s *UserService) Update(ctx context.Context, actor users.User, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
 	input.Email = strings.TrimSpace(input.Email)
-
-	if actor.ID == id && !input.IsAdmin {
-		return domain.UserOverview{}, fmt.Errorf("%w: you cannot remove your own admin access", domain.ErrConflict)
-	}
 
 	current, err := s.users.FindByID(ctx, id)
 	if err != nil {
 		return domain.UserOverview{}, err
 	}
 
-	if current.GoogleSub != nil && !strings.EqualFold(current.Email, input.Email) {
-		return domain.UserOverview{}, fmt.Errorf("%w: %s has already signed in, so their email cannot change; remove them and add the new email instead", domain.ErrConflict, current.Email)
+	if err := users.CheckUpdate(actor, current, input.Email, input.IsAdmin); err != nil {
+		return domain.UserOverview{}, err
 	}
 
 	return s.users.Update(ctx, id, input)
 }
 
-func (s *UserService) Delete(ctx context.Context, actor domain.User, id uuid.UUID) error {
-	if actor.ID == id {
-		return fmt.Errorf("%w: you cannot remove yourself", domain.ErrConflict)
+func (s *UserService) Delete(ctx context.Context, actor users.User, id uuid.UUID) error {
+	if err := users.CheckDelete(actor, id); err != nil {
+		return err
 	}
 
 	if _, err := s.users.FindByID(ctx, id); err != nil {
@@ -70,20 +65,9 @@ func (s *UserService) Delete(ctx context.Context, actor domain.User, id uuid.UUI
 	return nil
 }
 
-func (s *UserService) DeleteAccount(ctx context.Context, user domain.User, confirmation string) ([]string, error) {
-	if strings.TrimSpace(confirmation) != AccountDeletionPhrase {
-		return nil, fmt.Errorf("%w: type %q to delete your account", domain.ErrNotConfirmed, AccountDeletionPhrase)
-	}
-
-	if user.IsAdmin {
-		admins, err := s.users.CountAdmins(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("count admins: %w", err)
-		}
-
-		if admins <= 1 {
-			return nil, fmt.Errorf("%w: you are the only admin, so make someone else an admin before deleting your account", domain.ErrConflict)
-		}
+func (s *UserService) DeleteAccount(ctx context.Context, user users.User, confirmation string) ([]string, error) {
+	if err := users.CheckAccountDeletion(ctx, s.users, user, confirmation); err != nil {
+		return nil, err
 	}
 
 	return s.purge(ctx, user.ID)
@@ -102,6 +86,6 @@ func (s *UserService) purge(ctx context.Context, id uuid.UUID) ([]string, error)
 	return unrevoked, nil
 }
 
-func (s *UserService) AcceptTerms(ctx context.Context, actor domain.User) (domain.User, error) {
+func (s *UserService) AcceptTerms(ctx context.Context, actor users.User) (users.User, error) {
 	return s.users.AcceptTerms(ctx, actor.ID)
 }

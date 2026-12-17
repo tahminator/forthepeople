@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
 
 interface ComposeSaveButtonProps {
   label: string;

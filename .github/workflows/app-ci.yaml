@@ -1,0 +1,157 @@
+name: App CI
+
+permissions:
+  contents: read
+
+on:
+  workflow_call:
+    inputs:
+      APP:
+        description: "App in apps/<app>, for example eml"
+        required: true
+        type: string
+
+jobs:
+  backendTest:
+    name: Backend tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+          INSTALL_GO: true
+          GO_VERSION_FILE: go.mod
+          # the shared setup-go cache is usually saved by frontendTest, which has no -race builds
+          GO_CACHE_KEY: ${{ runner.os }}-${{ runner.arch }}-go-race-${{ inputs.APP }}-${{ hashFiles('go.mod', 'go.sum') }}
+          GO_CACHE_RESTORE_KEYS: |
+            ${{ runner.os }}-${{ runner.arch }}-go-race-${{ inputs.APP }}-
+            ${{ runner.os }}-${{ runner.arch }}-go-race-
+          INSTALL_JUST: true
+          INSTALL_GOLANGCI_LINT: true
+          GOLANGCI_LINT_CACHE_KEY: ${{ runner.os }}-${{ runner.arch }}-golangci-lint-${{ inputs.APP }}-${{ github.sha }}
+          GOLANGCI_LINT_CACHE_RESTORE_KEYS: |
+            ${{ runner.os }}-${{ runner.arch }}-golangci-lint-${{ inputs.APP }}-
+            ${{ runner.os }}-${{ runner.arch }}-golangci-lint-
+
+      - name: Run pre-test checks
+        uses: ./.github/composite/pretest
+        with:
+          APP: ${{ inputs.APP }}
+
+      - name: Run tests
+        uses: ./.github/composite/test
+        with:
+          APP: ${{ inputs.APP }}
+
+  frontendTest:
+    name: Frontend tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+          INSTALL_GO: true
+          GO_VERSION_FILE: go.mod
+          INSTALL_JUST: true
+          INSTALL_NPM: true
+          NODE_VERSION: "26.13.1"
+          INSTALL_PNPM: true
+          PNPM_VERSION: "12.21.0"
+
+      - name: Run frontend pre-test checks
+        uses: ./.github/composite/frontend-pretest
+        with:
+          APP: ${{ inputs.APP }}
+
+  testMigrations:
+    name: Test database migrations
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+          INSTALL_JUST: true
+          INSTALL_MIGRATE: "true"
+
+      - name: Check database migration rules
+        env:
+          APP: ${{ inputs.APP }}
+        run: bun run .github/scripts/src/check/migrations --app "$APP" --base HEAD^1
+
+      - name: Test database migrations
+        env:
+          APP: ${{ inputs.APP }}
+        run: bun run .github/scripts/src/test/migrations --app "$APP"
+
+  buildImage:
+    name: Build ${{ inputs.APP }} ${{ github.event_name == 'pull_request' && 'staging' || 'production' }} image
+    runs-on: ubuntu-26.04
+    needs: [backendTest, frontendTest, testMigrations]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+
+      - name: Build image
+        uses: ./.github/composite/build-image
+        with:
+          APP: ${{ inputs.APP }}
+          ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'staging' || 'production' }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_ID: ${{ github.event.pull_request.number }}
+
+  createTag:
+    name: Create new ${{ inputs.APP }} tag
+    runs-on: ubuntu-26.04
+
+    if: github.event_name == 'push' && github.ref_name == 'main'
+
+    # serializes version numbering per app; a newer pending run supersedes an older one, and tags a descendant commit
+    concurrency:
+      group: create-tag-${{ inputs.APP }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+
+      - name: Create new tag
+        uses: ./.github/composite/create-tag
+        with:
+          APP: ${{ inputs.APP }}
+          SHA: ${{ github.sha }}

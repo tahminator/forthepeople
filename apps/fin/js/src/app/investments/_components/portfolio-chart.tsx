@@ -1,9 +1,11 @@
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts";
 
+import { formatDate, formatDateTime } from "@forthepeople/ui/lib/format";
+
 import { isIntraday } from "@/app/investments/_components/investments-search";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import type { ChangeTone } from "@/lib/format";
 import type { PortfolioPoint, PortfolioRange } from "@/lib/types/api";
 

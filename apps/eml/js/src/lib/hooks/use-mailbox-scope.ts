@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router";
 
+import { useMe } from "@forthepeople/platform/lib/queries/me";
+
 import { isThreadFolder } from "@/lib/mail-folders";
 import { useMailboxes } from "@/lib/queries/mailboxes";
-import { useMe } from "@/lib/queries/me";
 import type { ThreadFilters } from "@/lib/queries/threads";
 import type { Mailbox, ThreadFolder } from "@/lib/types/api";
 

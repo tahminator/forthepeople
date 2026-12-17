@@ -2,11 +2,12 @@ import { Pencil, RefreshCwIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+import { useOnceWhen } from "@forthepeople/ui/lib/hooks/use-once-when";
+
 import { usePlaidLauncher } from "@/app/connections/_hooks/use-plaid-launcher";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
-import { useOnceWhen } from "@/lib/hooks/use-once-when";
 import { useCreateAccountSelectionLinkToken, useSyncConnection } from "@/lib/queries/connections";
 import { useReauthLinkToken } from "@/lib/queries/notifications";
 

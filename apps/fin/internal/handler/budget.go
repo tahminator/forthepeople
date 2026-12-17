@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type BudgetHandler struct {
@@ -27,7 +29,7 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:        "/budgets",
 		Summary:     "Budgets with spending in the current period, overall first",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -36,7 +38,7 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:        "/budgets/{budgetId}/transactions",
 		Summary:     "Transactions counted toward a budget in its current period, newest first",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.transactions)
 
 	huma.Register(api, huma.Operation{
@@ -45,7 +47,7 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:        "/budgets/{budgetId}/history",
 		Summary:     "Spending per period, up to 52 weeks or 36 months back, measured against the budget's current amount",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.history)
 
 	huma.Register(api, huma.Operation{
@@ -54,7 +56,7 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:          "/budgets",
 		Summary:       "Create a monthly or weekly budget",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusCreated,
 	}, h.create)
 
@@ -64,7 +66,7 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:        "/budgets/{budgetId}",
 		Summary:     "Change a budget",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
@@ -73,22 +75,22 @@ func (h *BudgetHandler) Register(api huma.API) {
 		Path:          "/budgets/{budgetId}",
 		Summary:       "Delete a budget",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 }
 
-func (h *BudgetHandler) list(ctx context.Context, input *ListBudgetsInput) (*PageOutput[Budget], error) {
-	budgets, total, err := h.budgets.List(ctx, UserFrom(ctx).ID, input.Limit(), input.Offset())
+func (h *BudgetHandler) list(ctx context.Context, input *ListBudgetsInput) (*httpkit.PageOutput[Budget], error) {
+	budgets, total, err := h.budgets.List(ctx, users.Current(ctx).ID, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[Budget]{Body: NewPage(mapItems(budgets, newBudget), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[Budget]{Body: httpkit.NewPage(httpkit.MapItems(budgets, newBudget), input.PageParams, total)}, nil
 }
 
-func (h *BudgetHandler) transactions(ctx context.Context, input *ListBudgetTransactionsInput) (*PageOutput[Transaction], error) {
-	id, err := parseID(input.BudgetID)
+func (h *BudgetHandler) transactions(ctx context.Context, input *ListBudgetTransactionsInput) (*httpkit.PageOutput[Transaction], error) {
+	id, err := httpkit.ParseID(input.BudgetID)
 	if err != nil {
 		return nil, err
 	}
@@ -104,30 +106,30 @@ func (h *BudgetHandler) transactions(ctx context.Context, input *ListBudgetTrans
 		day = &parsed
 	}
 
-	transactions, total, err := h.budgets.Transactions(ctx, UserFrom(ctx).ID, id, day, input.Limit(), input.Offset())
+	transactions, total, err := h.budgets.Transactions(ctx, users.Current(ctx).ID, id, day, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[Transaction]{Body: NewPage(mapItems(transactions, newTransaction), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[Transaction]{Body: httpkit.NewPage(httpkit.MapItems(transactions, newTransaction), input.PageParams, total)}, nil
 }
 
 func (h *BudgetHandler) history(ctx context.Context, input *BudgetPathInput) (*BudgetHistoryOutput, error) {
-	id, err := parseID(input.BudgetID)
+	id, err := httpkit.ParseID(input.BudgetID)
 	if err != nil {
 		return nil, err
 	}
 
-	history, err := h.budgets.History(ctx, UserFrom(ctx).ID, id)
+	history, err := h.budgets.History(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &BudgetHistoryOutput{Body: BudgetHistory{Periods: mapItems(history, newBudgetPeriodSpending)}}, nil
+	return &BudgetHistoryOutput{Body: BudgetHistory{Periods: httpkit.MapItems(history, newBudgetPeriodSpending)}}, nil
 }
 
 func (h *BudgetHandler) create(ctx context.Context, input *CreateBudgetInput) (*BudgetOutput, error) {
-	budget, err := h.budgets.Create(ctx, UserFrom(ctx).ID, input.Body.input())
+	budget, err := h.budgets.Create(ctx, users.Current(ctx).ID, input.Body.input())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -136,12 +138,12 @@ func (h *BudgetHandler) create(ctx context.Context, input *CreateBudgetInput) (*
 }
 
 func (h *BudgetHandler) update(ctx context.Context, input *UpdateBudgetInput) (*BudgetOutput, error) {
-	id, err := parseID(input.BudgetID)
+	id, err := httpkit.ParseID(input.BudgetID)
 	if err != nil {
 		return nil, err
 	}
 
-	budget, err := h.budgets.Update(ctx, UserFrom(ctx).ID, id, input.Body.input())
+	budget, err := h.budgets.Update(ctx, users.Current(ctx).ID, id, input.Body.input())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -150,12 +152,12 @@ func (h *BudgetHandler) update(ctx context.Context, input *UpdateBudgetInput) (*
 }
 
 func (h *BudgetHandler) remove(ctx context.Context, input *BudgetPathInput) (*struct{}, error) {
-	id, err := parseID(input.BudgetID)
+	id, err := httpkit.ParseID(input.BudgetID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.budgets.Delete(ctx, UserFrom(ctx).ID, id); err != nil {
+	if err := h.budgets.Delete(ctx, users.Current(ctx).ID, id); err != nil {
 		return nil, problem(ctx, err)
 	}
 

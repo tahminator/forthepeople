@@ -8,6 +8,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type EventDraftHandler struct {
@@ -27,7 +29,7 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:        "/drafts",
 		Summary:     "Event drafts, newest first",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -36,7 +38,7 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:          "/drafts",
 		Summary:       "Start a new event draft or an edit draft of an existing event",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusCreated,
 	}, h.create)
 
@@ -46,7 +48,7 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:        "/drafts/{draftId}",
 		Summary:     "One event draft",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -55,7 +57,7 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:        "/drafts/{draftId}",
 		Summary:     "Autosave an event draft with optimistic version locking",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
@@ -64,7 +66,7 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:          "/drafts/{draftId}",
 		Summary:       "Discard an event draft",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 
@@ -74,24 +76,24 @@ func (h *EventDraftHandler) Register(api huma.API) {
 		Path:        "/drafts/{draftId}/save",
 		Summary:     "Save an event draft to Google Calendar and delete the draft",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.save)
 }
 
 func (h *EventDraftHandler) list(ctx context.Context, input *ListDraftsInput) (*EventDraftPageOutput, error) {
-	page, err := h.drafts.List(ctx, UserFrom(ctx), input.Cursor)
+	page, err := h.drafts.List(ctx, users.Current(ctx), input.Cursor)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
 	return &EventDraftPageOutput{Body: EventDraftPage{
-		Items:      mapItems(page.Items, newEventDraft),
+		Items:      httpkit.MapItems(page.Items, newEventDraft),
 		NextCursor: page.NextCursor,
 	}}, nil
 }
 
 func (h *EventDraftHandler) create(ctx context.Context, input *CreateDraftInput) (*EventDraftOutput, error) {
-	draft, err := h.drafts.Create(ctx, UserFrom(ctx), service.EventDraftStart{
+	draft, err := h.drafts.Create(ctx, users.Current(ctx), service.EventDraftStart{
 		Mode:       domain.EventDraftMode(input.Body.Mode),
 		CalendarID: input.Body.CalendarID,
 		EventID:    input.Body.EventID,
@@ -109,12 +111,12 @@ func (h *EventDraftHandler) create(ctx context.Context, input *CreateDraftInput)
 }
 
 func (h *EventDraftHandler) get(ctx context.Context, input *DraftPathInput) (*EventDraftOutput, error) {
-	id, err := parseID(input.DraftID)
+	id, err := httpkit.ParseID(input.DraftID)
 	if err != nil {
 		return nil, err
 	}
 
-	draft, err := h.drafts.Find(ctx, UserFrom(ctx), id)
+	draft, err := h.drafts.Find(ctx, users.Current(ctx), id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -123,7 +125,7 @@ func (h *EventDraftHandler) get(ctx context.Context, input *DraftPathInput) (*Ev
 }
 
 func (h *EventDraftHandler) update(ctx context.Context, input *UpdateDraftInput) (*EventDraftOutput, error) {
-	id, err := parseID(input.DraftID)
+	id, err := httpkit.ParseID(input.DraftID)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +139,7 @@ func (h *EventDraftHandler) update(ctx context.Context, input *UpdateDraftInput)
 		})
 	}
 
-	draft, err := h.drafts.Update(ctx, UserFrom(ctx), id, input.Body.Version, domain.EventDraftUpdate{
+	draft, err := h.drafts.Update(ctx, users.Current(ctx), id, input.Body.Version, domain.EventDraftUpdate{
 		CalendarID:  input.Body.CalendarID,
 		Scope:       domain.EditScope(input.Body.Scope),
 		SendUpdates: input.Body.SendUpdates,
@@ -163,12 +165,12 @@ func (h *EventDraftHandler) update(ctx context.Context, input *UpdateDraftInput)
 }
 
 func (h *EventDraftHandler) remove(ctx context.Context, input *DraftPathInput) (*struct{}, error) {
-	id, err := parseID(input.DraftID)
+	id, err := httpkit.ParseID(input.DraftID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.drafts.Delete(ctx, UserFrom(ctx), id); err != nil {
+	if err := h.drafts.Delete(ctx, users.Current(ctx), id); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -176,12 +178,12 @@ func (h *EventDraftHandler) remove(ctx context.Context, input *DraftPathInput) (
 }
 
 func (h *EventDraftHandler) save(ctx context.Context, input *DraftPathInput) (*EventOutput, error) {
-	id, err := parseID(input.DraftID)
+	id, err := httpkit.ParseID(input.DraftID)
 	if err != nil {
 		return nil, err
 	}
 
-	event, err := h.drafts.Save(ctx, UserFrom(ctx), id)
+	event, err := h.drafts.Save(ctx, users.Current(ctx), id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

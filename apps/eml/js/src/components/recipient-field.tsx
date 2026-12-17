@@ -2,13 +2,14 @@ import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Label } from "@forthepeople/ui/components/ui/label";
+import { Popover, PopoverAnchor, PopoverContent } from "@forthepeople/ui/components/ui/popover";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { useRecipientInput } from "@/lib/hooks/use-recipient-input";
 import { recipientLabel } from "@/lib/recipients";
 import type { Recipient } from "@/lib/recipients";
 import type { Contact } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface RecipientChipProps {
   recipient: Recipient;

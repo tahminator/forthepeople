@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
-	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 var (

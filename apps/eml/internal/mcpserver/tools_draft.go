@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -33,11 +34,11 @@ func (t *toolset) draftOutput(detail domain.DraftDetail) DraftOutput {
 
 func validateDraftText(subject, body *string) error {
 	if subject != nil && utf8.RuneCountInString(*subject) > domain.MaxDraftSubjectRunes {
-		return invalidParams("subject may be at most %d characters", domain.MaxDraftSubjectRunes)
+		return mcpkit.InvalidParams("subject may be at most %d characters", domain.MaxDraftSubjectRunes)
 	}
 
 	if body != nil && utf8.RuneCountInString(*body) > maxDraftBodyRunes {
-		return invalidParams("body may be at most %d characters", maxDraftBodyRunes)
+		return mcpkit.InvalidParams("body may be at most %d characters", maxDraftBodyRunes)
 	}
 
 	return nil
@@ -157,7 +158,7 @@ func applyDraftChanges(content *domain.DraftContent, input UpdateDraftInput) err
 	if input.MailboxID != nil {
 		mailboxID, err := uuid.Parse(*input.MailboxID)
 		if err != nil {
-			return invalidParams("mailbox_id must be an ID returned by list_mailboxes")
+			return mcpkit.InvalidParams("mailbox_id must be an ID returned by list_mailboxes")
 		}
 
 		content.MailboxID = mailboxID

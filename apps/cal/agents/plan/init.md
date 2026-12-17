@@ -4,6 +4,13 @@ cal is a self-hosted, installable mobile-first PWA calendar client for a small a
 
 cal is a prettier calendar skin on eml's engine. It was started from a copy of eml at `e33ab2b` ("Point Helium users to its push settings instead of saying it cannot receive push (#25)"). This file records what came over from eml, what was repurposed on the way, what was removed, and what is new. The feature plans that follow it are written for cal; where they reuse an eml mechanism they say so and name the eml file.
 
+> **Monorepo.** cal now lives in `apps/cal` of the forthepeople monorepo with eml and fin, and much of what this file says was copied from eml is now shared code instead of a copy. Read the repository structure below with these moves:
+>
+> - Go module `github.com/tahminator/forthepeople`. Sign-in, sessions, users and admin, the OAuth server and MCP plumbing (`mcpkit`), push, rate limits, encryption, secrets, identity, paging, SPA serving and metrics plumbing live in the root `internal/`; `cmd/seed`, `tools/` (nocomments, secretguard, bccguard) and `.golangci.yml` live at the repository root. cal's embed OAuth resource is declared in `apps/cal/internal/server/oauth.go`. Layout and the shared/app split: [AGENTS.md](../../../../AGENTS.md).
+> - The app frame, shared components and skeletons, and the theme (`packages/ui/src/theme.css`, imported by cal's `index.css`) come from `packages/ui`; the API client, settings, account, admin, MCP apps, consent, terms and install pages, the offline query cache and the service worker factory from `packages/platform`; the `ftp` oxlint plugin, tsconfig, oxfmt and Vite config from `packages/config`. Conventions: [STYLEGUIDE.md](../../../../STYLEGUIDE.md).
+> - Commands run from the repository root: `just cal <recipe>`, `just lint cal`, `just test cal`. CI/CD is the shared pipeline in the root `.github/` ([ci-cd.md](ci-cd.md)); the `/try` state marker is still `cal-try-state`, and `/try` and `/revert` take `app=cal`.
+> - The toolbar pill uses the 44px `icon-lg` buttons with 20px icons that eml and fin use, and the reconnect banner is the shared linked card.
+
 ## 1. Kept from eml
 
 Kept means the code or config was copied and works the same way, with `eml` renamed to `cal` where it names the app.
@@ -50,7 +57,7 @@ Before CD can run, the prerequisites in [ci-cd.md](ci-cd.md) §12.8 must exist f
 | `internal/metrics`                    | `Recorder`, HTTP, route, DB, login, push, sync, OAuth and MCP series with the `cal_` prefix. Mail provider and send series became calendar provider and event write series |
 | `internal/server`                     | API setup, routes, request observation, ops endpoints, SPA serving. Adds the embed page route with its own `frame-ancestors` ([embed.md](embed.md))                  |
 | `internal/oauth`, OAuth service and handlers, `internal/mcpserver` core | Kept; the scopes and tools are calendar ones ([mcp.md](mcp.md)) and the authorization server also issues tokens for eml ([embed.md](embed.md)) |
-| `cmd/seed`                            | `just seed` and `just seed-admin`                                                                                                                                    |
+| `cmd/seed`                            | `just cal seed` and `just cal seed-admin`                                                                                                                                    |
 
 ### 1.4 Frontend and design language
 

@@ -1,13 +1,17 @@
 import { CheckIcon, FileEditIcon, LayersIcon, SettingsIcon, UserPlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+
+import { ListButtonRow, ListLinkRow, ListSection } from "@forthepeople/ui/components/list-section";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@forthepeople/ui/components/ui/dialog";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import { CalendarsSheetAccount } from "@/app/_components/calendar/calendars-sheet-account";
-import { sheetRowClass } from "@/app/_components/calendar/sheet-row";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { useCalendarState } from "@/lib/hooks/use-calendar-state";
-import { cn } from "@/lib/utils";
 
 interface CalendarsSheetProps {
   open: boolean;
@@ -27,14 +31,15 @@ function LinkRow({
   onNavigate: () => void;
 }) {
   return (
-    <ListRow className="p-0 not-first:before:left-12">
-      <Link to={to} state={{ backLabel: "Back" }} onClick={onNavigate} className={sheetRowClass}>
-        <span className="flex w-7 shrink-0 justify-center text-muted-foreground [&_svg]:size-5">
-          {icon}
-        </span>
-        <span className="min-w-0 flex-1 type-body">{label}</span>
-      </Link>
-    </ListRow>
+    <ListLinkRow
+      to={to}
+      state={{ backLabel: "Back" }}
+      onClick={onNavigate}
+      leading={
+        <span className="flex w-7 justify-center text-muted-foreground [&_svg]:size-5">{icon}</span>
+      }
+      title={label}
+    />
   );
 }
 
@@ -57,26 +62,25 @@ export function CalendarsSheet({ open, onOpenChange, cal }: CalendarsSheetProps)
 
         {cal.accounts.length > 1 ? (
           <ListSection>
-            <ListRow className="p-0">
-              <button
-                type="button"
-                aria-pressed={allSelected}
-                onClick={() => {
-                  cal.scope.setAccountScope();
-                  close();
-                }}
-                className={sheetRowClass}
-              >
-                <span className="flex w-7 shrink-0 justify-center text-muted-foreground [&_svg]:size-5">
+            <ListButtonRow
+              aria-pressed={allSelected}
+              onClick={() => {
+                cal.scope.setAccountScope();
+                close();
+              }}
+              leading={
+                <span className="flex w-7 justify-center text-muted-foreground [&_svg]:size-5">
                   <LayersIcon />
                 </span>
-                <span className="min-w-0 flex-1 type-body font-medium">All calendars</span>
+              }
+              title={<span className="font-medium">All calendars</span>}
+              trailing={
                 <CheckIcon
                   aria-hidden="true"
                   className={cn("size-4 shrink-0 text-primary", allSelected ? null : "invisible")}
                 />
-              </button>
-            </ListRow>
+              }
+            />
           </ListSection>
         ) : null}
 

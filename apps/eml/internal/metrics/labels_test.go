@@ -1,6 +1,10 @@
 package metrics
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/tahminator/forthepeople/internal/telemetry"
+)
 
 func TestEnumLabels(t *testing.T) {
 	tests := []struct {
@@ -10,112 +14,46 @@ func TestEnumLabels(t *testing.T) {
 		outOfRange []string
 	}{
 		{
-			name:       "LoginOutcome",
-			labels:     labelValues(allLoginOutcomes()),
-			declared:   int(LoginError) + 1,
-			outOfRange: []string{LoginOutcome(-1).String(), (LoginError + 1).String()},
-		},
-		{
-			name:       "CallOutcome",
-			labels:     labelValues(allCallOutcomes()),
-			declared:   int(CallError) + 1,
-			outOfRange: []string{CallOutcome(-1).String(), (CallError + 1).String()},
-		},
-		{
-			name:       "RouteGroup",
-			labels:     labelValues(allRouteGroups()),
-			declared:   int(RouteGroupOAuth) + 1,
-			outOfRange: []string{RouteGroup(-1).String(), (RouteGroupOAuth + 1).String()},
-		},
-		{
-			name:       "OAuthGrantType",
-			labels:     labelValues(allOAuthGrantTypes()),
-			declared:   int(OAuthGrantRefreshToken) + 1,
-			outOfRange: []string{OAuthGrantType(-1).String(), (OAuthGrantRefreshToken + 1).String()},
-		},
-		{
-			name:       "OAuthOutcome",
-			labels:     labelValues(allOAuthOutcomes()),
-			declared:   int(OAuthOutcomeError) + 1,
-			outOfRange: []string{OAuthOutcome(-1).String(), (OAuthOutcomeError + 1).String()},
-		},
-		{
-			name:       "ClientSource",
-			labels:     labelValues(allClientSources()),
-			declared:   int(ClientSourceRegistered) + 1,
-			outOfRange: []string{ClientSource(-1).String(), (ClientSourceRegistered + 1).String()},
-		},
-		{
-			name:       "ConsentDecision",
-			labels:     labelValues(allConsentDecisions()),
-			declared:   int(ConsentDenied) + 1,
-			outOfRange: []string{ConsentDecision(-1).String(), (ConsentDenied + 1).String()},
-		},
-		{
 			name:       "MCPTool",
-			labels:     labelValues(AllMCPTools()),
+			labels:     telemetry.LabelValues(AllMCPTools()),
 			declared:   int(ToolSendDraft) + 1,
 			outOfRange: []string{MCPTool(-1).String(), (ToolSendDraft + 1).String()},
 		},
 		{
-			name:       "ToolOutcome",
-			labels:     labelValues(allToolOutcomes()),
-			declared:   int(ToolOutcomeError) + 1,
-			outOfRange: []string{ToolOutcome(-1).String(), (ToolOutcomeError + 1).String()},
-		},
-		{
-			name:       "PushOutcome",
-			labels:     labelValues(allPushOutcomes()),
-			declared:   int(PushOutcomeError) + 1,
-			outOfRange: []string{PushOutcome(-1).String(), (PushOutcomeError + 1).String()},
-		},
-		{
 			name:       "SendKind",
-			labels:     labelValues(allSendKinds()),
+			labels:     telemetry.LabelValues(allSendKinds()),
 			declared:   int(SendKindForward) + 1,
 			outOfRange: []string{SendKind(-1).String(), (SendKindForward + 1).String()},
 		},
 		{
 			name:       "SendOutcome",
-			labels:     labelValues(allSendOutcomes()),
+			labels:     telemetry.LabelValues(allSendOutcomes()),
 			declared:   int(SendOutcomeError) + 1,
 			outOfRange: []string{SendOutcome(-1).String(), (SendOutcomeError + 1).String()},
 		},
 		{
-			name:       "Method",
-			labels:     labelValues(allMethods()),
-			declared:   int(MethodOther) + 1,
-			outOfRange: []string{Method(-1).String(), (MethodOther + 1).String()},
-		},
-		{
 			name:       "SyncTrigger",
-			labels:     labelValues(allSyncTriggers()),
+			labels:     telemetry.LabelValues(allSyncTriggers()),
 			declared:   int(SyncTriggerScheduled) + 1,
 			outOfRange: []string{SyncTrigger(-1).String(), (SyncTriggerScheduled + 1).String()},
 		},
 		{
 			name:       "SyncOutcome",
-			labels:     labelValues(allSyncOutcomes()),
+			labels:     telemetry.LabelValues(allSyncOutcomes()),
 			declared:   int(SyncSkipped) + 1,
 			outOfRange: []string{SyncOutcome(-1).String(), (SyncSkipped + 1).String()},
 		},
 		{
 			name:       "ProviderKind",
-			labels:     labelValues(allProviderKinds()),
+			labels:     telemetry.LabelValues(allProviderKinds()),
 			declared:   int(ProviderKindIMAP) + 1,
 			outOfRange: []string{ProviderKind(-1).String(), (ProviderKindIMAP + 1).String()},
 		},
 		{
 			name:       "ProviderOperation",
-			labels:     labelValues(allProviderOperations()),
+			labels:     telemetry.LabelValues(allProviderOperations()),
 			declared:   int(ProviderOperationModify) + 1,
 			outOfRange: []string{ProviderOperation(-1).String(), (ProviderOperationModify + 1).String()},
-		},
-		{
-			name:       "StatusClass",
-			labels:     labelValues(allStatusClasses()),
-			declared:   int(StatusClass5xx) + 1,
-			outOfRange: []string{StatusClass(-1).String(), (StatusClass5xx + 1).String()},
 		},
 	}
 

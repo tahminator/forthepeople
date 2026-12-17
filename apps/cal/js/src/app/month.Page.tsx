@@ -1,6 +1,7 @@
+import { SwipePager } from "@forthepeople/ui/components/swipe-pager";
+
 import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
 import { MonthGrid } from "@/app/_components/calendar/month-grid";
-import { SwipePager } from "@/app/_components/calendar/swipe-pager";
 import { shiftDate, weekStartDay } from "@/lib/calendar-time";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";

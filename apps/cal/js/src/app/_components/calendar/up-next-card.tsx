@@ -1,13 +1,14 @@
 import { MapPinIcon, VideoIcon } from "lucide-react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { safeHttpUrl } from "@/components/event-card/event-format";
-import { Button } from "@/components/ui/button";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { formatTimeRange } from "@/lib/calendar-format";
-import { useNow } from "@/lib/hooks/use-now";
 import type { Event } from "@/lib/types/calendar";
 import { upNext } from "@/lib/up-next";
-import { cn } from "@/lib/utils";
 
 interface UpNextCardProps {
   events: readonly Event[];

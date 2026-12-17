@@ -1,3 +1,9 @@
+import { ErrorState } from "@forthepeople/ui/components/error-state";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import {
   AddMailboxRow,
   MailboxRow,
@@ -5,13 +11,8 @@ import {
   mailboxRowClassName,
   ReorderMailboxRow,
 } from "@/app/settings/_components/mailbox-rows";
-import { ErrorState } from "@/components/error-state";
-import { ListRow, ListSection } from "@/components/list-section";
-import { LoadingRegion } from "@/components/skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMailboxes, useMailboxReorder } from "@/lib/queries/mailboxes";
 import type { MailboxList } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 const header = "Mailboxes";
 

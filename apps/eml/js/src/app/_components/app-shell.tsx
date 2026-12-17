@@ -1,16 +1,14 @@
-import { UNSAFE_LocationContext } from "react-router";
+import { usePushResync } from "@forthepeople/platform/lib/hooks/use-push-resync";
+import { useQueryCache } from "@forthepeople/platform/lib/hooks/use-query-cache";
+import { useMe } from "@forthepeople/platform/lib/queries/me";
+import { AppShell as SharedAppShell } from "@forthepeople/ui/components/app-shell";
+import { useAppBadge } from "@forthepeople/ui/lib/hooks/use-app-badge";
 
-import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
-import { useAppBadge } from "@/lib/hooks/use-app-badge";
-import { useBackgroundOutlet } from "@/lib/hooks/use-background-outlet";
-import { useMailCache } from "@/lib/hooks/use-mail-cache";
-import { usePushResync } from "@/lib/hooks/use-push-resync";
-import { useMe } from "@/lib/queries/me";
+import { tabTitles } from "@/lib/back-label";
+import { useMailRefresh } from "@/lib/hooks/use-mail-refresh";
+import { mailCache } from "@/lib/mail-cache";
 import { useUnreadCounts } from "@/lib/queries/threads";
-import { TAB_BAR_CLEARANCE } from "@/lib/tab-bar";
-
-const LocationProvider = UNSAFE_LocationContext.Provider;
 
 function isOverlay(pathname: string): boolean {
   return (
@@ -24,27 +22,21 @@ function isOverlay(pathname: string): boolean {
 export function AppShell() {
   const me = useMe();
 
-  useMailCache(me.data?.id);
+  useQueryCache(mailCache, me.data?.id);
   usePushResync();
 
   const unread = useUnreadCounts();
 
   useAppBadge(unread.data?.total);
 
-  const { background, overlay } = useBackgroundOutlet(isOverlay);
+  const refresh = useMailRefresh();
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <Toolbar />
-      <main
-        className={`mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-1 ${TAB_BAR_CLEARANCE}`}
-      >
-        {background === null ? null : (
-          <LocationProvider value={background.context}>{background.outlet}</LocationProvider>
-        )}
-      </main>
-      <TabBar />
-      {overlay}
-    </div>
+    <SharedAppShell
+      isOverlay={isOverlay}
+      tabTitles={tabTitles}
+      toolbar={<Toolbar />}
+      onRefresh={refresh}
+    />
   );
 }

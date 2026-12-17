@@ -8,11 +8,12 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Input } from "@forthepeople/ui/components/ui/input";
+import { Popover, PopoverAnchor, PopoverContent } from "@forthepeople/ui/components/ui/popover";
+import { useKeyboardInset } from "@forthepeople/ui/lib/hooks/use-keyboard-inset";
+
 import type { EditorCommand, useEditorCommands } from "@/lib/hooks/use-editor-commands";
-import { useKeyboardInset } from "@/lib/hooks/use-keyboard-inset";
 
 interface ToolButtonProps {
   label: string;

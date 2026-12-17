@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -217,7 +218,7 @@ func (a *Alpaca) get(ctx context.Context, creds domain.Credential, path string, 
 
 	response, err := a.httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("%w: alpaca request: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: alpaca request: %w", errs.ErrUnavailable, err)
 	}
 
 	defer func() { _ = response.Body.Close() }()
@@ -229,14 +230,14 @@ func (a *Alpaca) get(ctx context.Context, creds domain.Credential, path string, 
 
 		_ = json.NewDecoder(body).Decode(&apiErr)
 
-		return fmt.Errorf("%w: %w", domain.ErrUnavailable, &statusError{code: response.StatusCode, message: apiErr.Message})
+		return fmt.Errorf("%w: %w", errs.ErrUnavailable, &statusError{code: response.StatusCode, message: apiErr.Message})
 	}
 
 	decoder := json.NewDecoder(body)
 	decoder.UseNumber()
 
 	if err := decoder.Decode(target); err != nil {
-		return fmt.Errorf("%w: decode alpaca response: %w", domain.ErrUnavailable, err)
+		return fmt.Errorf("%w: decode alpaca response: %w", errs.ErrUnavailable, err)
 	}
 
 	return nil

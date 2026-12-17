@@ -6,6 +6,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+
+	"github.com/tahminator/forthepeople/internal/telemetry"
 )
 
 type counterDelta struct {
@@ -29,54 +31,6 @@ func assertDeltas(t *testing.T, deltas ...*counterDelta) {
 	}
 }
 
-func TestHTTPRequestServedIncrementsGroupMethodAndStatusClass(t *testing.T) {
-	target := watch(`http{group="api",method="post",status_class="4xx"}`, httpRequestsTotal.WithLabelValues("api", "post", "4xx"), 1)
-	otherClass := watch(`http{group="api",method="post",status_class="2xx"}`, httpRequestsTotal.WithLabelValues("api", "post", "2xx"), 0)
-	otherMethod := watch(`http{group="api",method="get",status_class="4xx"}`, httpRequestsTotal.WithLabelValues("api", "get", "4xx"), 0)
-
-	Prometheus{}.HTTPRequestServed(RouteGroupAPI, MethodPost, 404, time.Millisecond)
-
-	assertDeltas(t, target, otherClass, otherMethod)
-}
-
-func TestLoginAttemptedIncrementsOutcome(t *testing.T) {
-	target := watch(`logins{outcome="not_allowed"}`, loginsTotal.WithLabelValues("not_allowed"), 1)
-	other := watch(`logins{outcome="success"}`, loginsTotal.WithLabelValues("success"), 0)
-
-	Prometheus{}.LoginAttempted(LoginNotAllowed)
-
-	assertDeltas(t, target, other)
-}
-
-func TestPushSentIncrementsOutcome(t *testing.T) {
-	target := watch(`push{outcome="gone"}`, pushDeliveriesTotal.WithLabelValues("gone"), 1)
-	other := watch(`push{outcome="success"}`, pushDeliveriesTotal.WithLabelValues("success"), 0)
-
-	Prometheus{}.PushSent(PushOutcomeGone)
-
-	assertDeltas(t, target, other)
-}
-
-func TestRouteServedIncrementsRouteAndStatusClass(t *testing.T) {
-	route := "GET /api/me"
-	target := watch(`route{route="GET /api/me",status_class="2xx"}`, httpRouteRequestsTotal.WithLabelValues(route, "2xx"), 1)
-	otherClass := watch(`route{route="GET /api/me",status_class="5xx"}`, httpRouteRequestsTotal.WithLabelValues(route, "5xx"), 0)
-
-	Prometheus{}.RouteServed(Route(route), 200, time.Millisecond)
-
-	assertDeltas(t, target, otherClass)
-}
-
-func TestQueryExecutedIncrementsMethodAndOutcome(t *testing.T) {
-	method := "SessionRepository.FindByTokenHash"
-	target := watch(`db{method="SessionRepository.FindByTokenHash",outcome="error"}`, dbQueriesTotal.WithLabelValues(method, "error"), 1)
-	other := watch(`db{method="SessionRepository.FindByTokenHash",outcome="success"}`, dbQueriesTotal.WithLabelValues(method, "success"), 0)
-
-	Prometheus{}.QueryExecuted(RepositoryMethod(method), CallError, time.Millisecond)
-
-	assertDeltas(t, target, other)
-}
-
 func TestSyncFinishedIncrementsTriggerAndOutcome(t *testing.T) {
 	target := watch(`syncs{trigger="scheduled",outcome="needs_reauth"}`, syncsTotal.WithLabelValues("scheduled", "needs_reauth"), 1)
 	other := watch(`syncs{trigger="manual",outcome="needs_reauth"}`, syncsTotal.WithLabelValues("manual", "needs_reauth"), 0)
@@ -90,7 +44,7 @@ func TestMailProviderRequestedIncrementsKindOperationAndOutcome(t *testing.T) {
 	target := watch(`provider{kind="imap",operation="modify",outcome="error"}`, mailProviderRequestsTotal.WithLabelValues("imap", "modify", "error"), 1)
 	other := watch(`provider{kind="google",operation="modify",outcome="error"}`, mailProviderRequestsTotal.WithLabelValues("google", "modify", "error"), 0)
 
-	Prometheus{}.MailProviderRequested(ProviderKindIMAP, ProviderOperationModify, CallError)
+	Prometheus{}.MailProviderRequested(ProviderKindIMAP, ProviderOperationModify, telemetry.CallError)
 
 	assertDeltas(t, target, other)
 }

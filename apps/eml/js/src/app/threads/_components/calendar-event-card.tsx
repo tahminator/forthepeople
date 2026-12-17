@@ -2,6 +2,10 @@ import { AlignLeftIcon, MapPinIcon, RepeatIcon, VideoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId } from "react";
 
+import { Badge } from "@forthepeople/ui/components/ui/badge";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import {
   dateTile,
   descriptionPreview,
@@ -12,10 +16,7 @@ import {
 } from "@/app/threads/_components/calendar-event-format";
 import type { EventKind } from "@/app/threads/_components/calendar-event-format";
 import { CalendarEventGuests } from "@/app/threads/_components/calendar-event-guests";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { CalendarEvent } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 const googleFill = "bg-[#1a73e8] text-white dark:bg-[#8ab4f8] dark:text-[#202124]";
 const googleTint = "bg-[#1a73e8]/10 text-[#1a73e8] dark:bg-[#8ab4f8]/15 dark:text-[#8ab4f8]";

@@ -1,7 +1,9 @@
-import { ErrorState } from "@/components/error-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { useCardArtSearch } from "@/lib/queries/card-art";
-import { cn } from "@/lib/utils";
+import type { CatalogCard } from "@/lib/types/api";
 
 interface CardArtResultsProps {
   query: string;
@@ -18,35 +20,46 @@ export function CardArtResults({ query, selectedCardId, onChoose }: CardArtResul
     );
   }
 
-  if (search.isPending) {
-    return (
-      <div className="grid grid-cols-2 gap-2" aria-label="Loading card results">
-        {["one", "two", "three", "four"].map((key) => (
-          <div key={key} className="flex flex-col gap-1.5 rounded-2xl bg-card p-2">
-            <Skeleton className="aspect-[1.586] w-full rounded-lg" />
-            <Skeleton className="h-3 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  return (
+    <QueryContent
+      query={search}
+      skeleton={<CardArtSkeleton />}
+      isEmpty={(cards) => cards.length === 0}
+      empty={
+        <p className="px-1 type-subheadline text-muted-foreground">
+          No cards with artwork match “{query}”.
+        </p>
+      }
+    >
+      {(cards) => <CardArtGrid cards={cards} selectedCardId={selectedCardId} onChoose={onChoose} />}
+    </QueryContent>
+  );
+}
 
-  if (search.isError) {
-    return <ErrorState error={search.error} onRetry={search.refetch} />;
-  }
+function CardArtSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-2" aria-label="Loading card results">
+      {["one", "two", "three", "four"].map((key) => (
+        <div key={key} className="flex flex-col gap-1.5 rounded-2xl bg-card p-2">
+          <Skeleton className="aspect-[1.586] w-full rounded-lg" />
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
-  if (search.data.length === 0) {
-    return (
-      <p className="px-1 type-subheadline text-muted-foreground">
-        No cards with artwork match “{query}”.
-      </p>
-    );
-  }
+interface CardArtGridProps {
+  cards: CatalogCard[];
+  selectedCardId: string | null;
+  onChoose: (cardId: string) => void;
+}
 
+function CardArtGrid({ cards, selectedCardId, onChoose }: CardArtGridProps) {
   return (
     <ul className="grid grid-cols-2 gap-2" aria-label="Matching cards">
-      {search.data.map((card) => (
+      {cards.map((card) => (
         <li key={card.id}>
           <button
             type="button"

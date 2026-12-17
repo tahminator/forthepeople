@@ -12,6 +12,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type assignment struct {
@@ -46,7 +47,7 @@ func (f *fakeCustomCategories) List(_ context.Context, userID uuid.UUID) ([]doma
 func (f *fakeCustomCategories) Get(_ context.Context, userID, id uuid.UUID) (domain.CustomCategory, error) {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.CustomCategory{}, domain.ErrNotFound
+		return domain.CustomCategory{}, errs.ErrNotFound
 	}
 
 	return f.categories[index], nil
@@ -68,7 +69,7 @@ func (f *fakeCustomCategories) Create(_ context.Context, userID uuid.UUID, input
 func (f *fakeCustomCategories) Update(_ context.Context, userID, id uuid.UUID, input domain.CustomCategoryInput) (domain.CustomCategory, error) {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.CustomCategory{}, domain.ErrNotFound
+		return domain.CustomCategory{}, errs.ErrNotFound
 	}
 
 	f.categories[index].Name = input.Name
@@ -81,7 +82,7 @@ func (f *fakeCustomCategories) Update(_ context.Context, userID, id uuid.UUID, i
 func (f *fakeCustomCategories) Delete(_ context.Context, userID, id uuid.UUID) error {
 	index := f.find(userID, id)
 	if index < 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.categories = slices.Delete(f.categories, index, index+1)
@@ -91,7 +92,7 @@ func (f *fakeCustomCategories) Delete(_ context.Context, userID, id uuid.UUID) e
 
 func (f *fakeCustomCategories) SetTransaction(_ context.Context, userID, transactionID uuid.UUID, id *uuid.UUID, manual bool) error {
 	if id != nil && f.find(userID, *id) < 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.assigned = append(f.assigned, assignment{transactionID: transactionID, categoryID: id, manual: manual})

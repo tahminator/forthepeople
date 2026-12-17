@@ -8,7 +8,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type MailProviders struct {
@@ -32,7 +34,7 @@ func NewMailAccess(mailboxes repository.MailboxRepository, sealer Sealer, provid
 	return &MailAccess{mailboxes: mailboxes, sealer: sealer, providers: providers}
 }
 
-func (a *MailAccess) Open(ctx context.Context, user domain.User, mailboxID uuid.UUID) (OpenMailbox, error) {
+func (a *MailAccess) Open(ctx context.Context, user users.User, mailboxID uuid.UUID) (OpenMailbox, error) {
 	mailbox, err := a.mailboxes.Find(ctx, user.ID, mailboxID)
 	if err != nil {
 		return OpenMailbox{}, err
@@ -47,7 +49,7 @@ func (a *MailAccess) For(mailbox domain.Mailbox) (OpenMailbox, error) {
 	switch mailbox.Kind {
 	case domain.MailboxKindGoogle:
 		if mailbox.RefreshTokenCiphertext == nil {
-			return OpenMailbox{}, fmt.Errorf("%w: mailbox has no refresh token", domain.ErrReauthRequired)
+			return OpenMailbox{}, fmt.Errorf("%w: mailbox has no refresh token", errs.ErrReauthRequired)
 		}
 
 		token, err := a.sealer.DecryptBound(*mailbox.RefreshTokenCiphertext, secretContext(mailbox.UserID, mailbox.ID, columnRefreshToken))
@@ -60,7 +62,7 @@ func (a *MailAccess) For(mailbox domain.Mailbox) (OpenMailbox, error) {
 		return OpenMailbox{Mailbox: mailbox, Account: account, Provider: a.providers.Google}, nil
 	case domain.MailboxKindIMAP:
 		if mailbox.PasswordCiphertext == nil {
-			return OpenMailbox{}, fmt.Errorf("%w: mailbox has no password", domain.ErrReauthRequired)
+			return OpenMailbox{}, fmt.Errorf("%w: mailbox has no password", errs.ErrReauthRequired)
 		}
 
 		password, err := a.sealer.DecryptBound(*mailbox.PasswordCiphertext, secretContext(mailbox.UserID, mailbox.ID, columnPassword))
@@ -76,7 +78,7 @@ func (a *MailAccess) For(mailbox domain.Mailbox) (OpenMailbox, error) {
 		return OpenMailbox{Mailbox: mailbox, Account: account, Provider: a.providers.IMAP}, nil
 	}
 
-	return OpenMailbox{}, fmt.Errorf("%w: mailbox kind %q", domain.ErrUnsupported, mailbox.Kind)
+	return OpenMailbox{}, fmt.Errorf("%w: mailbox kind %q", errs.ErrUnsupported, mailbox.Kind)
 }
 
 func RemoteFolders(folders []domain.Folder) []mail.RemoteFolder {

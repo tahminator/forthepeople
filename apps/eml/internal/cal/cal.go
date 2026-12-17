@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 const (

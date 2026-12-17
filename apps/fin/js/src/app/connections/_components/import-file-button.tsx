@@ -2,10 +2,11 @@ import { UploadIcon } from "lucide-react";
 import type { ChangeEvent } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+import { formatDate } from "@forthepeople/ui/lib/format";
+
 import { useImportAccountTransactions } from "@/lib/queries/accounts";
 import type { ImportResult } from "@/lib/types/api";
 

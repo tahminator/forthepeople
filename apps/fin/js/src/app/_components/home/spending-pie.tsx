@@ -4,11 +4,12 @@ import { Link } from "react-router";
 import type { To } from "react-router";
 import { Pie, PieChart } from "recharts";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { formatMoney, formatSpendingCategory } from "@/lib/format";
 import type { CurrencyCategorySpending } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 const sliceColors = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 

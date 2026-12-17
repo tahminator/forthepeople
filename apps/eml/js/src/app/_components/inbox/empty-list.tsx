@@ -1,8 +1,9 @@
 import { ListFilterIcon, MailCheckIcon, SearchXIcon } from "lucide-react";
 
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { folderIcons } from "@/app/_components/inbox/switcher-sections";
-import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
 import type { FilterFlag, MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel } from "@/lib/mail-folders";
 

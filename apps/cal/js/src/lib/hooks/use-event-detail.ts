@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useAccounts } from "@/lib/queries/accounts";
 import { useCalendars } from "@/lib/queries/calendars";
 import { useCreateDraft } from "@/lib/queries/drafts";

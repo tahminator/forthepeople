@@ -1,4 +1,4 @@
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
 
 export function AddressRow({ email, provider }: { email: string; provider: string }) {
   return (

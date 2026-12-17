@@ -1,3 +1,5 @@
+name: eml
+
 services:
   postgres:
     image: postgres:19

@@ -1,12 +1,14 @@
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { formatDate } from "@forthepeople/ui/lib/format";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { TransactionCategorySelect } from "@/components/transaction-category-select";
 import { TransactionCustomCategoryRow } from "@/components/transaction-custom-category-row";
 import { TransactionNoteRow } from "@/components/transaction-note-row";
 import { TransactionPaidBackSwitch } from "@/components/transaction-paid-back-switch";
 import { TransactionSubscriptionSwitch } from "@/components/transaction-subscription-switch";
-import { formatDate, formatMoney, isNegative } from "@/lib/format";
+import { formatMoney, isNegative } from "@/lib/format";
 import type { TransactionDetail } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 function valueOrDash(value: string | null | undefined): string {
   return value === null || value === undefined || value === "" ? "—" : value;

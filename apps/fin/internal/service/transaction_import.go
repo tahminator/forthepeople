@@ -13,6 +13,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/importer"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type TransactionImportService struct {
@@ -77,7 +78,7 @@ func (s *TransactionImportService) Import(ctx context.Context, userID, accountID
 	}
 
 	if parser == nil {
-		return domain.ImportResult{}, fmt.Errorf("%w: this bank has no file import", domain.ErrUnsupported)
+		return domain.ImportResult{}, fmt.Errorf("%w: this bank has no file import", errs.ErrUnsupported)
 	}
 
 	rows, err := parser.Parse(file)
@@ -95,7 +96,7 @@ func (s *TransactionImportService) Import(ctx context.Context, userID, accountID
 	}
 
 	if start == nil {
-		return domain.ImportResult{}, fmt.Errorf("%w: sync this account first so fin knows where the bank's history starts", domain.ErrConflict)
+		return domain.ImportResult{}, fmt.Errorf("%w: sync this account first so fin knows where the bank's history starts", errs.ErrConflict)
 	}
 
 	known, err := s.imports.ProviderNameCategories(ctx, userID, accountID)

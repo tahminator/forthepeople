@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type CalendarRepository struct {
@@ -74,7 +76,7 @@ func (r *CalendarRepository) Find(ctx context.Context, userID, id uuid.UUID) (do
 
 	calendar, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.Calendar])
 	if err != nil {
-		return domain.Calendar{}, notFound(err)
+		return domain.Calendar{}, pgkit.NotFound(err)
 	}
 
 	return calendar, nil
@@ -200,7 +202,7 @@ func (r *CalendarRepository) Update(ctx context.Context, userID, id uuid.UUID, u
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.Calendar{}, domain.ErrNotFound
+		return domain.Calendar{}, errs.ErrNotFound
 	}
 
 	return r.Find(ctx, userID, id)
@@ -223,7 +225,7 @@ func (r *CalendarRepository) SaveSyncState(ctx context.Context, userID, id uuid.
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -243,7 +245,7 @@ func (r *CalendarRepository) ClearSyncToken(ctx context.Context, userID, id uuid
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

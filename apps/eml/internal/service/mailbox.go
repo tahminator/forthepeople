@@ -15,7 +15,12 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/token"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -25,12 +30,12 @@ const (
 )
 
 var (
-	mailboxTestLimit = domain.RateLimit{Scope: domain.RateLimitScopeMailboxTest, Max: 5, Window: 10 * time.Minute}
+	mailboxTestLimit = ratelimit.Limit{Scope: domain.RateLimitScopeMailboxTest, Max: 5, Window: 10 * time.Minute}
 
-	ErrGoogleScopes     = fmt.Errorf("%w: allow eml to read, send and draft mail to add this mailbox", domain.ErrNotAllowed)
-	ErrGoogleUnverified = fmt.Errorf("%w: google has not verified this email address", domain.ErrNotAllowed)
-	ErrAdminPolicy      = fmt.Errorf("%w: workspace admin blocks access", domain.ErrNotAllowed)
-	ErrKindMismatch     = fmt.Errorf("%w: this address is already connected another way; remove it first", domain.ErrConflict)
+	ErrGoogleScopes     = fmt.Errorf("%w: allow eml to read, send and draft mail to add this mailbox", errs.ErrNotAllowed)
+	ErrGoogleUnverified = fmt.Errorf("%w: google has not verified this email address", errs.ErrNotAllowed)
+	ErrAdminPolicy      = fmt.Errorf("%w: workspace admin blocks access", errs.ErrNotAllowed)
+	ErrKindMismatch     = fmt.Errorf("%w: this address is already connected another way; remove it first", errs.ErrConflict)
 )
 
 type Sealer interface {
@@ -48,14 +53,14 @@ type MailboxProviders struct {
 }
 
 type GoogleMailboxStart struct {
-	Pending PendingLogin
+	Pending session.PendingLogin
 	URL     string
 }
 
 type GoogleMailboxCallback struct {
 	Code    string
 	State   string
-	Pending PendingLogin
+	Pending session.PendingLogin
 }
 
 type MailboxPatch struct {
@@ -72,7 +77,7 @@ type MailboxService struct {
 	google     mail.GoogleAuthorizer
 	providers  MailboxProviders
 	discoverer MailboxDiscoverer
-	limiter    *RateLimiter
+	limiter    *ratelimit.Limiter
 	newID      func() uuid.UUID
 }
 
@@ -82,7 +87,7 @@ func NewMailboxService(
 	google mail.GoogleAuthorizer,
 	providers MailboxProviders,
 	discoverer MailboxDiscoverer,
-	limiter *RateLimiter,
+	limiter *ratelimit.Limiter,
 ) *MailboxService {
 	return &MailboxService{
 		mailboxes:  mailboxes,
@@ -95,24 +100,24 @@ func NewMailboxService(
 	}
 }
 
-func (s *MailboxService) List(ctx context.Context, user domain.User) ([]domain.Mailbox, error) {
+func (s *MailboxService) List(ctx context.Context, user users.User) ([]domain.Mailbox, error) {
 	return s.mailboxes.List(ctx, user.ID)
 }
 
-func (s *MailboxService) Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.Mailbox, error) {
+func (s *MailboxService) Find(ctx context.Context, user users.User, id uuid.UUID) (domain.Mailbox, error) {
 	return s.mailboxes.Find(ctx, user.ID, id)
 }
 
 func (s *MailboxService) Discover(ctx context.Context, email string) (domain.MailboxDiscovery, error) {
 	result, err := s.discoverer.Discover(ctx, email)
 	if errors.Is(err, domain.ErrInvalidEmail) {
-		return domain.MailboxDiscovery{}, fmt.Errorf("%w: enter an email address like you@example.com", domain.ErrInvalid)
+		return domain.MailboxDiscovery{}, fmt.Errorf("%w: enter an email address like you@example.com", errs.ErrInvalid)
 	}
 
 	return result, err
 }
 
-func (s *MailboxService) StartGoogle(ctx context.Context, user domain.User, reconnect *uuid.UUID, loginHint string) (GoogleMailboxStart, error) {
+func (s *MailboxService) StartGoogle(ctx context.Context, user users.User, reconnect *uuid.UUID, loginHint string) (GoogleMailboxStart, error) {
 	if reconnect != nil {
 		mailbox, err := s.mailboxes.Find(ctx, user.ID, *reconnect)
 		if err != nil {
@@ -131,7 +136,7 @@ func (s *MailboxService) StartGoogle(ctx context.Context, user domain.User, reco
 		}
 	}
 
-	pending := PendingLogin{State: randomToken(), Nonce: randomToken(), Verifier: oauth2.GenerateVerifier()}
+	pending := session.PendingLogin{State: token.Random(), Nonce: token.Random(), Verifier: oauth2.GenerateVerifier()}
 
 	return GoogleMailboxStart{
 		Pending: pending,
@@ -139,9 +144,9 @@ func (s *MailboxService) StartGoogle(ctx context.Context, user domain.User, reco
 	}, nil
 }
 
-func (s *MailboxService) FinishGoogle(ctx context.Context, user domain.User, callback GoogleMailboxCallback) (domain.Mailbox, error) {
+func (s *MailboxService) FinishGoogle(ctx context.Context, user users.User, callback GoogleMailboxCallback) (domain.Mailbox, error) {
 	if callback.Pending.State == "" || callback.State != callback.Pending.State {
-		return domain.Mailbox{}, ErrInvalidState
+		return domain.Mailbox{}, session.ErrInvalidState
 	}
 
 	grant, err := s.google.Exchange(ctx, callback.Code, callback.Pending.Verifier, callback.Pending.Nonce)
@@ -168,7 +173,7 @@ func (s *MailboxService) FinishGoogle(ctx context.Context, user domain.User, cal
 		case errors.Is(err, mail.ErrAdminPolicy):
 			return domain.Mailbox{}, fmt.Errorf("%w: %w", ErrAdminPolicy, err)
 		case errors.Is(err, mail.ErrUnavailable):
-			return domain.Mailbox{}, fmt.Errorf("%w: %w", domain.ErrUnavailable, err)
+			return domain.Mailbox{}, fmt.Errorf("%w: %w", errs.ErrUnavailable, err)
 		default:
 			return domain.Mailbox{}, fmt.Errorf("verify gmail access: %w", err)
 		}
@@ -194,14 +199,14 @@ func (s *MailboxService) FinishGoogle(ctx context.Context, user domain.User, cal
 	return mailbox, nil
 }
 
-func (s *MailboxService) AddIMAP(ctx context.Context, user domain.User, settings domain.IMAPSettings) (domain.Mailbox, error) {
+func (s *MailboxService) AddIMAP(ctx context.Context, user users.User, settings domain.IMAPSettings) (domain.Mailbox, error) {
 	settings, err := normalizeIMAP(settings)
 	if err != nil {
 		return domain.Mailbox{}, err
 	}
 
 	existing, err := s.mailboxes.FindByEmail(ctx, user.ID, settings.Email)
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
 		return domain.Mailbox{}, err
 	}
 
@@ -209,7 +214,7 @@ func (s *MailboxService) AddIMAP(ctx context.Context, user domain.User, settings
 		return domain.Mailbox{}, ErrKindMismatch
 	}
 
-	if errors.Is(err, domain.ErrNotFound) {
+	if errors.Is(err, errs.ErrNotFound) {
 		if err := s.checkLimit(ctx, user); err != nil {
 			return domain.Mailbox{}, err
 		}
@@ -235,14 +240,14 @@ func (s *MailboxService) AddIMAP(ctx context.Context, user domain.User, settings
 	return s.save(ctx, user, domain.MailboxKindIMAP, settings.Email, credentials)
 }
 
-func (s *MailboxService) UpdatePassword(ctx context.Context, user domain.User, id uuid.UUID, password secret.String) (domain.Mailbox, error) {
+func (s *MailboxService) UpdatePassword(ctx context.Context, user users.User, id uuid.UUID, password secret.String) (domain.Mailbox, error) {
 	mailbox, err := s.mailboxes.Find(ctx, user.ID, id)
 	if err != nil {
 		return domain.Mailbox{}, err
 	}
 
 	if mailbox.Kind != domain.MailboxKindIMAP {
-		return domain.Mailbox{}, fmt.Errorf("%w: reconnect google mailboxes with google", domain.ErrInvalid)
+		return domain.Mailbox{}, fmt.Errorf("%w: reconnect google mailboxes with google", errs.ErrInvalid)
 	}
 
 	settings, err := normalizeIMAP(domain.IMAPSettings{
@@ -265,9 +270,9 @@ func (s *MailboxService) UpdatePassword(ctx context.Context, user domain.User, i
 	})
 }
 
-func (s *MailboxService) Update(ctx context.Context, user domain.User, id uuid.UUID, patch MailboxPatch) (domain.Mailbox, error) {
+func (s *MailboxService) Update(ctx context.Context, user users.User, id uuid.UUID, patch MailboxPatch) (domain.Mailbox, error) {
 	if patch.Color != nil && !patch.Color.Valid() {
-		return domain.Mailbox{}, fmt.Errorf("%w: unknown color %q", domain.ErrInvalid, *patch.Color)
+		return domain.Mailbox{}, fmt.Errorf("%w: unknown color %q", errs.ErrInvalid, *patch.Color)
 	}
 
 	update := domain.MailboxUpdate{
@@ -290,16 +295,16 @@ func (s *MailboxService) Update(ctx context.Context, user domain.User, id uuid.U
 	return s.mailboxes.Find(ctx, user.ID, id)
 }
 
-func (s *MailboxService) Reorder(ctx context.Context, user domain.User, ids []uuid.UUID) ([]domain.Mailbox, error) {
+func (s *MailboxService) Reorder(ctx context.Context, user users.User, ids []uuid.UUID) ([]domain.Mailbox, error) {
 	if len(ids) == 0 {
-		return nil, fmt.Errorf("%w: provide at least one mailbox", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: provide at least one mailbox", errs.ErrInvalid)
 	}
 
 	seen := make(map[uuid.UUID]struct{}, len(ids))
 
 	for _, id := range ids {
 		if _, ok := seen[id]; ok {
-			return nil, fmt.Errorf("%w: duplicate mailbox id", domain.ErrInvalid)
+			return nil, fmt.Errorf("%w: duplicate mailbox id", errs.ErrInvalid)
 		}
 
 		seen[id] = struct{}{}
@@ -311,7 +316,7 @@ func (s *MailboxService) Reorder(ctx context.Context, user domain.User, ids []uu
 	}
 
 	if len(ids) != len(existing) {
-		return nil, fmt.Errorf("%w: mailbox list must include every mailbox", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: mailbox list must include every mailbox", errs.ErrInvalid)
 	}
 
 	owned := make(map[uuid.UUID]struct{}, len(existing))
@@ -322,7 +327,7 @@ func (s *MailboxService) Reorder(ctx context.Context, user domain.User, ids []uu
 
 	for _, id := range ids {
 		if _, ok := owned[id]; !ok {
-			return nil, fmt.Errorf("%w: unknown mailbox id", domain.ErrInvalid)
+			return nil, fmt.Errorf("%w: unknown mailbox id", errs.ErrInvalid)
 		}
 	}
 
@@ -333,7 +338,7 @@ func (s *MailboxService) Reorder(ctx context.Context, user domain.User, ids []uu
 	return s.mailboxes.List(ctx, user.ID)
 }
 
-func (s *MailboxService) Remove(ctx context.Context, user domain.User, id uuid.UUID) error {
+func (s *MailboxService) Remove(ctx context.Context, user users.User, id uuid.UUID) error {
 	mailbox, err := s.mailboxes.Find(ctx, user.ID, id)
 	if err != nil {
 		return err
@@ -393,7 +398,7 @@ func (s *MailboxService) revoke(ctx context.Context, mailbox domain.Mailbox) {
 
 func (s *MailboxService) save(
 	ctx context.Context,
-	user domain.User,
+	user users.User,
 	kind domain.MailboxKind,
 	email string,
 	credentials func(id uuid.UUID) domain.MailboxCredentials,
@@ -426,7 +431,7 @@ func (s *MailboxService) save(
 	}, domain.MailboxLimit)
 }
 
-func (s *MailboxService) checkLimit(ctx context.Context, user domain.User) error {
+func (s *MailboxService) checkLimit(ctx context.Context, user users.User) error {
 	mailboxes, err := s.mailboxes.List(ctx, user.ID)
 	if err != nil {
 		return err
@@ -439,14 +444,14 @@ func (s *MailboxService) checkLimit(ctx context.Context, user domain.User) error
 	return nil
 }
 
-func (s *MailboxService) verifyIMAP(ctx context.Context, user domain.User, settings domain.IMAPSettings) error {
+func (s *MailboxService) verifyIMAP(ctx context.Context, user users.User, settings domain.IMAPSettings) error {
 	decision, err := s.limiter.Allow(ctx, mailboxTestLimit, user.ID.String())
 	if err != nil {
 		return err
 	}
 
 	if !decision.Allowed {
-		return &domain.ThrottledError{RetryAfter: decision.RetryAfter}
+		return &errs.ThrottledError{RetryAfter: decision.RetryAfter}
 	}
 
 	_, err = s.providers.IMAP.Verify(ctx, mail.Account{
@@ -461,9 +466,9 @@ func (s *MailboxService) verifyIMAP(ctx context.Context, user domain.User, setti
 	case err == nil:
 		return nil
 	case errors.Is(err, mail.ErrReauthRequired):
-		return fmt.Errorf("%w: %s", domain.ErrInvalid, strings.TrimPrefix(err.Error(), mail.ErrReauthRequired.Error()+": "))
+		return fmt.Errorf("%w: %s", errs.ErrInvalid, strings.TrimPrefix(err.Error(), mail.ErrReauthRequired.Error()+": "))
 	case errors.Is(err, mail.ErrUnavailable):
-		return fmt.Errorf("%w: %s", domain.ErrInvalid, strings.TrimPrefix(err.Error(), mail.ErrUnavailable.Error()+": "))
+		return fmt.Errorf("%w: %s", errs.ErrInvalid, strings.TrimPrefix(err.Error(), mail.ErrUnavailable.Error()+": "))
 	}
 
 	return err
@@ -483,9 +488,9 @@ func normalizeIMAP(settings domain.IMAPSettings) (domain.IMAPSettings, error) {
 
 	switch {
 	case !ok || local == "" || !strings.Contains(domainName, "."):
-		return domain.IMAPSettings{}, fmt.Errorf("%w: enter an email address like you@example.com", domain.ErrInvalid)
+		return domain.IMAPSettings{}, fmt.Errorf("%w: enter an email address like you@example.com", errs.ErrInvalid)
 	case settings.Password.IsEmpty():
-		return domain.IMAPSettings{}, fmt.Errorf("%w: enter the password or app password", domain.ErrInvalid)
+		return domain.IMAPSettings{}, fmt.Errorf("%w: enter the password or app password", errs.ErrInvalid)
 	}
 
 	for _, server := range []struct {
@@ -493,15 +498,15 @@ func normalizeIMAP(settings domain.IMAPSettings) (domain.IMAPSettings, error) {
 		settings domain.ServerSettings
 	}{{"IMAP", settings.IMAP}, {"SMTP", settings.SMTP}} {
 		if server.settings.Host == "" || strings.ContainsAny(server.settings.Host, "/:@ ") {
-			return domain.IMAPSettings{}, fmt.Errorf("%w: enter the %s server's host name", domain.ErrInvalid, server.name)
+			return domain.IMAPSettings{}, fmt.Errorf("%w: enter the %s server's host name", errs.ErrInvalid, server.name)
 		}
 
 		if server.settings.Port < 1 || server.settings.Port > maxPort {
-			return domain.IMAPSettings{}, fmt.Errorf("%w: the %s port must be between 1 and %d", domain.ErrInvalid, server.name, maxPort)
+			return domain.IMAPSettings{}, fmt.Errorf("%w: the %s port must be between 1 and %d", errs.ErrInvalid, server.name, maxPort)
 		}
 
 		if !server.settings.Security.Valid() {
-			return domain.IMAPSettings{}, fmt.Errorf("%w: the %s server must use TLS or STARTTLS", domain.ErrInvalid, server.name)
+			return domain.IMAPSettings{}, fmt.Errorf("%w: the %s server must use TLS or STARTTLS", errs.ErrInvalid, server.name)
 		}
 	}
 

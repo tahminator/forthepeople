@@ -12,6 +12,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -47,7 +49,7 @@ func normalizeEmails(emails []string) ([]string, error) {
 	for _, raw := range emails {
 		parsed, err := mail.ParseAddress(strings.TrimSpace(raw))
 		if err != nil {
-			return nil, fmt.Errorf("%w: invalid guest email address", domain.ErrInvalid)
+			return nil, fmt.Errorf("%w: invalid guest email address", errs.ErrInvalid)
 		}
 
 		email := strings.ToLower(parsed.Address)
@@ -60,15 +62,15 @@ func normalizeEmails(emails []string) ([]string, error) {
 	}
 
 	if len(normalized) > maxFreeBusyEmails {
-		return nil, fmt.Errorf("%w: at most %d guests can be checked", domain.ErrInvalid, maxFreeBusyEmails)
+		return nil, fmt.Errorf("%w: at most %d guests can be checked", errs.ErrInvalid, maxFreeBusyEmails)
 	}
 
 	return normalized, nil
 }
 
-func (s *FreeBusyService) Lookup(ctx context.Context, user domain.User, emails []string, from, to time.Time) ([]GuestBusy, error) {
+func (s *FreeBusyService) Lookup(ctx context.Context, user users.User, emails []string, from, to time.Time) ([]GuestBusy, error) {
 	if !to.After(from) || to.Sub(from) > maxFreeBusyWindow {
-		return nil, fmt.Errorf("%w: the range must be positive and at most 62 days", domain.ErrInvalid)
+		return nil, fmt.Errorf("%w: the range must be positive and at most 62 days", errs.ErrInvalid)
 	}
 
 	normalized, err := normalizeEmails(emails)

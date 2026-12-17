@@ -13,6 +13,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -56,7 +59,7 @@ type SyncService struct {
 	accounts  repository.AccountRepository
 	calendars repository.CalendarRepository
 	events    repository.EventRepository
-	limiter   *RateLimiter
+	limiter   *ratelimit.Limiter
 	recorder  metrics.Recorder
 	settings  SyncSettings
 	now       func() time.Time
@@ -70,7 +73,7 @@ func NewSyncService(
 	accounts repository.AccountRepository,
 	calendars repository.CalendarRepository,
 	events repository.EventRepository,
-	limiter *RateLimiter,
+	limiter *ratelimit.Limiter,
 	recorder metrics.Recorder,
 	settings SyncSettings,
 	now func() time.Time,
@@ -98,7 +101,7 @@ func NewSyncService(
 	}
 }
 
-func (s *SyncService) SyncNow(ctx context.Context, user domain.User, accountID *uuid.UUID) ([]AccountSyncOutcome, error) {
+func (s *SyncService) SyncNow(ctx context.Context, user users.User, accountID *uuid.UUID) ([]AccountSyncOutcome, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -133,7 +136,7 @@ func (s *SyncService) SyncNow(ctx context.Context, user domain.User, accountID *
 	return results, nil
 }
 
-func (s *SyncService) SyncAccount(ctx context.Context, user domain.User, accountID uuid.UUID) error {
+func (s *SyncService) SyncAccount(ctx context.Context, user users.User, accountID uuid.UUID) error {
 	account, err := s.accounts.Find(ctx, user.ID, accountID)
 	if err != nil {
 		return err
@@ -141,7 +144,7 @@ func (s *SyncService) SyncAccount(ctx context.Context, user domain.User, account
 
 	result := s.syncOne(ctx, account, metrics.SyncTriggerManual, false)
 	if result.Outcome == SyncOutcomeFailed {
-		return domain.ErrUnavailable
+		return errs.ErrUnavailable
 	}
 
 	return nil
@@ -171,7 +174,7 @@ func (s *SyncService) syncOne(ctx context.Context, account domain.Account, trigg
 	}
 
 	if respectCooldown && s.settings.Cooldown > 0 && s.limiter != nil {
-		decision, err := s.limiter.Allow(ctx, domain.RateLimit{Scope: domain.RateLimitScopeSync, Max: 1, Window: s.settings.Cooldown}, account.ID.String())
+		decision, err := s.limiter.Allow(ctx, ratelimit.Limit{Scope: domain.RateLimitScopeSync, Max: 1, Window: s.settings.Cooldown}, account.ID.String())
 		if err != nil {
 			slog.WarnContext(ctx, "check sync cooldown", "account", account.ID, "err", err)
 		} else if !decision.Allowed {

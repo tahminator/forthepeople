@@ -1,7 +1,8 @@
 import { usePlaidLink } from "react-plaid-link";
 import { toast } from "sonner";
 
-import { errorMessage } from "@/lib/errors";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { clearLinkSession, saveLinkSession } from "@/lib/plaid/link-token-store";
 import type { LinkFlow } from "@/lib/plaid/link-token-store";
 import { useCompleteAccountSelection, useLinkConnection } from "@/lib/queries/connections";

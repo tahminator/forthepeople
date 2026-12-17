@@ -11,6 +11,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/handler"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 type fakeNotifications struct {
@@ -33,7 +35,7 @@ func (f *fakeNotifications) SetShowPreviews(_ context.Context, _ uuid.UUID, show
 
 func (f *fakeNotifications) SetMailboxNotify(_ context.Context, _, mailboxID uuid.UUID, notify bool) error {
 	if mailboxID != f.owned {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	f.notify[mailboxID] = notify
@@ -47,7 +49,7 @@ func (idleDispatcher) Enabled() bool {
 	return false
 }
 
-func (idleDispatcher) SendToUser(context.Context, uuid.UUID, domain.PushMessage) error {
+func (idleDispatcher) SendToUser(context.Context, uuid.UUID, pushsub.Message) error {
 	return nil
 }
 

@@ -1,7 +1,8 @@
+import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+
 import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { formatDateParam } from "@/lib/calendar-time";
 import type { DayGroup } from "@/lib/calendar-time";
 import type { Event } from "@/lib/types/calendar";
@@ -51,7 +52,7 @@ export function ScheduleList({
       ))}
 
       {hasMore && onLoadMore !== undefined ? (
-        <LoadMoreButton loading={loadingMore} onLoadMore={onLoadMore} />
+        <LoadMoreSection loading={loadingMore} onLoadMore={onLoadMore} />
       ) : null}
     </div>
   );

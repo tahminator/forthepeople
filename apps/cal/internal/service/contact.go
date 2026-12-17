@@ -9,6 +9,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -33,7 +34,7 @@ func NewContactService(
 	return &ContactService{access: access, accounts: accounts, events: events, finder: finder}
 }
 
-func (s *ContactService) Suggest(ctx context.Context, user domain.User, query string) ([]domain.Contact, error) {
+func (s *ContactService) Suggest(ctx context.Context, user users.User, query string) ([]domain.Contact, error) {
 	query = strings.TrimSpace(query)
 	if len(query) > maxContactQuery {
 		query = query[:maxContactQuery]

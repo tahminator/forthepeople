@@ -8,11 +8,12 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
-	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 func TestAccountServiceFinishGoogleValidationAndColors(t *testing.T) {
-	user := domain.User{ID: uuid.New(), Email: "ada@example.com"}
+	user := users.User{ID: uuid.New(), Email: "ada@example.com"}
 	revoked := 0
 	var created domain.NewAccount
 

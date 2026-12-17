@@ -1,6 +1,7 @@
+import { SwipePager } from "@forthepeople/ui/components/swipe-pager";
+
 import { CalendarViewShell } from "@/app/_components/calendar/calendar-view-shell";
 import { GridOverlays } from "@/app/_components/calendar/grid-overlays";
-import { SwipePager } from "@/app/_components/calendar/swipe-pager";
 import { TimeGrid } from "@/app/_components/calendar/time-grid";
 import { useQuickCreate } from "@/app/_components/quick-create-provider";
 import { viewDays } from "@/lib/calendar-views";

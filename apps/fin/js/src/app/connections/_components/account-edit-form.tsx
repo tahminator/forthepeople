@@ -1,11 +1,12 @@
 import { toast } from "sonner";
 
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Input } from "@forthepeople/ui/components/ui/input";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { AccountEditLogoSection } from "@/app/connections/_components/account-edit-logo-section";
-import { ListRow, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { supportsCardArt } from "@/lib/card-art";
-import { errorMessage } from "@/lib/errors";
 import { useSetAccountNickname } from "@/lib/queries/accounts";
 import type { Account } from "@/lib/types/api";
 

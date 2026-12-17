@@ -1,3 +1,5 @@
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
 import { CalendarDot } from "@/components/calendar-dot";
 import { EventChip } from "@/components/event-chip";
@@ -10,7 +12,6 @@ import {
   monthGrid,
 } from "@/lib/calendar-time";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 interface MonthGridProps {
   monthDate: Date;

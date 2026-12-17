@@ -1,3 +1,5 @@
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+
 import {
   portfolioRanges,
   rangeDescription,
@@ -5,7 +7,6 @@ import {
 import { PortfolioChart } from "@/app/investments/_components/portfolio-chart";
 import { ChangeLabel } from "@/components/change-label";
 import { RangePicker } from "@/components/range-picker";
-import { Card, CardContent } from "@/components/ui/card";
 import { changeTone, formatMoney } from "@/lib/format";
 import type { PortfolioPerformance, PortfolioPoint, PortfolioRange } from "@/lib/types/api";
 

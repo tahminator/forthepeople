@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const unnamedInstitution = "Unnamed bank"
@@ -23,7 +24,7 @@ func (s *ConnectionService) RevokeAll(ctx context.Context, userID uuid.UUID) ([]
 	}
 
 	credential, credentialErr := s.credentials.Find(ctx, userID, domain.ProviderPlaid)
-	if credentialErr != nil && !errors.Is(credentialErr, domain.ErrNotFound) {
+	if credentialErr != nil && !errors.Is(credentialErr, errs.ErrNotFound) {
 		return nil, fmt.Errorf("find credential: %w", credentialErr)
 	}
 

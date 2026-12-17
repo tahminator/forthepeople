@@ -12,6 +12,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type fakeInvestments struct {
@@ -34,7 +35,7 @@ type unusedMarket struct {
 func newInvestmentHandler(investments *fakeInvestments) *handler.InvestmentHandler {
 	credentials := &fakeCredentials{
 		find: func(context.Context, uuid.UUID, domain.Provider) (domain.Credential, error) {
-			return domain.Credential{}, domain.ErrNotFound
+			return domain.Credential{}, errs.ErrNotFound
 		},
 	}
 

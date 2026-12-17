@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 type MapLibreModule = typeof MapLibreGL;
 

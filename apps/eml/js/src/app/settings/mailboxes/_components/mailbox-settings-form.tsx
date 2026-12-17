@@ -1,11 +1,12 @@
 import { toast } from "sonner";
 
+import { FormError } from "@forthepeople/ui/components/form-error";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { formText } from "@forthepeople/ui/lib/form-data";
+
 import { readMailboxColor } from "@/app/settings/mailboxes/_components/mailbox-color-picker";
 import { MailboxSettingsFields } from "@/app/settings/mailboxes/_components/mailbox-settings-fields";
-import { FormError } from "@/components/form-error";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { formText } from "@/lib/form-data";
 import { useSignatures } from "@/lib/hooks/use-signatures";
 import { useUpdateMailbox } from "@/lib/queries/mailboxes";
 import type { Mailbox, UpdateMailboxBody } from "@/lib/types/api";

@@ -9,13 +9,15 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/oauth"
 )
 
 var writeTools = []string{"create_budget", "set_subscription", "set_transaction_category", "update_budget"}
 
 func TestWriteToolsNeedTheWriteScope(t *testing.T) {
-	readOnly, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
-	withWrite, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeWrite}, &fakeData{}, refusingLimiter{})
+	readOnly, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeSync}, &fakeData{}, refusingLimiter{})
+	withWrite, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeWrite}, &fakeData{}, refusingLimiter{})
 
 	readNames, writeNames := toolNames(t, readOnly), toolNames(t, withWrite)
 
@@ -43,7 +45,7 @@ func TestSetTransactionCategory(t *testing.T) {
 	id := uuid.New()
 	food := "FOOD_AND_DRINK"
 	data := &fakeData{detail: &repository.TransactionDetail{ID: id, Amount: "-12.50", Category: &food, PostedOn: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}}
-	server, grant := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
+	server, grant := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
 
 	output := callTool(t, server, "set_transaction_category", map[string]any{"transaction_id": id.String(), "category": food})["structuredContent"].(map[string]any)
 	if output["category_edited"] != true || output["transaction"].(map[string]any)["category"] != food {
@@ -81,7 +83,7 @@ func TestSetTransactionCategory(t *testing.T) {
 
 func TestCreateBudget(t *testing.T) {
 	data := &fakeData{}
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
 
 	output := callTool(t, server, "create_budget", map[string]any{"category": "TRAVEL", "period": "monthly", "amount": "400", "currency": "usd"})["structuredContent"].(map[string]any)
 	if output["category"] != "TRAVEL" || output["period"] != "monthly" || output["amount"] != "400" || output["currency"] != "USD" {
@@ -107,7 +109,7 @@ func TestCreateBudget(t *testing.T) {
 		t.Errorf("budget inputs = %v, want two", data.budgetInputs)
 	}
 
-	data.writeErr = fmt.Errorf("%w: you can have at most 50 budgets", domain.ErrConflict)
+	data.writeErr = fmt.Errorf("%w: you can have at most 50 budgets", errs.ErrConflict)
 
 	result := callTool(t, server, "create_budget", map[string]any{"period": "weekly", "amount": "150", "currency": "USD"})
 	if text := result["content"].([]any)[0].(map[string]any)["text"]; text != "you can have at most 50 budgets" {
@@ -119,7 +121,7 @@ func TestUpdateBudgetKeepsFieldsLeftOut(t *testing.T) {
 	id := uuid.New()
 	travel := domain.SpendingCategoryTravel
 	data := &fakeData{budgets: []domain.BudgetStatus{{Budget: domain.Budget{ID: id, Category: &travel, Period: domain.BudgetPeriodMonthly, Amount: "400", Currency: "USD"}}}}
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
 
 	output := callTool(t, server, "update_budget", map[string]any{"budget_id": id.String(), "amount": "500"})["structuredContent"].(map[string]any)
 	if output["amount"] != "500" || output["period"] != "monthly" || output["currency"] != "USD" || output["category"] != "TRAVEL" {
@@ -133,7 +135,7 @@ func TestUpdateBudgetKeepsFieldsLeftOut(t *testing.T) {
 
 func TestSetSubscription(t *testing.T) {
 	data := &fakeData{}
-	server, _ := newServer(t, []domain.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeWrite}, data, refusingLimiter{})
 	id := uuid.New().String()
 
 	on := callTool(t, server, "set_subscription", map[string]any{"transaction_id": id, "subscribed": true})["structuredContent"].(map[string]any)
@@ -143,7 +145,7 @@ func TestSetSubscription(t *testing.T) {
 		t.Errorf("on = %v, off = %v, calls = %v", on, off, data.subscribed)
 	}
 
-	data.writeErr = fmt.Errorf("%w: only money going out can be a subscription", domain.ErrNotAllowed)
+	data.writeErr = fmt.Errorf("%w: only money going out can be a subscription", errs.ErrNotAllowed)
 
 	result := callTool(t, server, "set_subscription", map[string]any{"transaction_id": id, "subscribed": true})
 	if text := result["content"].([]any)[0].(map[string]any)["text"]; result["isError"] != true || text != "only money going out can be a subscription" {

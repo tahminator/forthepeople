@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import { invalidateFinanceData } from "@/lib/queries/invalidate";
 
 export function useCustomCategories() {

@@ -2,9 +2,10 @@ import { keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-q
 import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
-import { $api, fetchClient } from "@/lib/api/client";
-import { ProblemError, problemStatus } from "@/lib/errors";
-import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
+import { ProblemError, problemStatus } from "@forthepeople/ui/lib/errors";
+import { useDebouncedValue } from "@forthepeople/ui/lib/hooks/use-debounced-value";
+
 import { startPendingSend } from "@/lib/pending-send";
 import type { Draft, DraftAttachment } from "@/lib/types/api";
 

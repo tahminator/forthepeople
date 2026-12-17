@@ -12,6 +12,10 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/telemetry"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type callLog struct {
@@ -143,7 +147,7 @@ type memStates struct {
 
 func (s *memStates) Find(_ context.Context, _, _ uuid.UUID) (domain.MailboxSyncState, error) {
 	if s.store.state == nil {
-		return domain.MailboxSyncState{}, domain.ErrNotFound
+		return domain.MailboxSyncState{}, errs.ErrNotFound
 	}
 
 	return *s.store.state, nil
@@ -329,7 +333,7 @@ func (m *memMessages) FindAttachment(_ context.Context, _, _, id uuid.UUID) (dom
 		}
 	}
 
-	return domain.Attachment{}, domain.ErrNotFound
+	return domain.Attachment{}, errs.ErrNotFound
 }
 
 func (m *memMessages) SetThreadFlags(_ context.Context, _, _ uuid.UUID, change domain.ThreadChange) error {
@@ -365,7 +369,7 @@ func (m *memMailboxes) Find(_ context.Context, _, id uuid.UUID) (domain.Mailbox,
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 func (m *memMailboxes) SetSyncResult(_ context.Context, _, _ uuid.UUID, result domain.SyncResult) error {
@@ -377,7 +381,7 @@ func (m *memMailboxes) SetSyncResult(_ context.Context, _, _ uuid.UUID, result d
 
 func (m *memMailboxes) ListSyncable(_ context.Context, since time.Time) ([]domain.Mailbox, error) {
 	if !since.Equal(domain.TermsUpdatedAt) {
-		return nil, domain.ErrInvalid
+		return nil, errs.ErrInvalid
 	}
 
 	return m.syncable, nil
@@ -418,7 +422,7 @@ type mailOpenerFake struct {
 	openErr  error
 }
 
-func (o *mailOpenerFake) Open(_ context.Context, _ domain.User, _ uuid.UUID) (OpenMailbox, error) {
+func (o *mailOpenerFake) Open(_ context.Context, _ users.User, _ uuid.UUID) (OpenMailbox, error) {
 	return OpenMailbox{Provider: o.provider, Mailbox: domain.Mailbox{Kind: domain.MailboxKindIMAP}}, o.openErr
 }
 
@@ -427,18 +431,18 @@ func (o *mailOpenerFake) For(mailbox domain.Mailbox) (OpenMailbox, error) {
 }
 
 type cooldownLimits struct {
-	repository.RateLimitRepository
+	ratelimit.Store
 	hits map[string]int
 }
 
-func (c *cooldownLimits) Hit(_ context.Context, scope domain.RateLimitScope, key string, window time.Duration) (domain.RateLimitHit, error) {
+func (c *cooldownLimits) Hit(_ context.Context, scope ratelimit.Scope, key string, window time.Duration) (ratelimit.Hit, error) {
 	if c.hits == nil {
 		c.hits = map[string]int{}
 	}
 
 	c.hits[string(scope)+key]++
 
-	return domain.RateLimitHit{Hits: c.hits[string(scope)+key], RetryAfter: window}, nil
+	return ratelimit.Hit{Hits: c.hits[string(scope)+key], RetryAfter: window}, nil
 }
 
 func (c *cooldownLimits) DeleteExpired(context.Context) error {
@@ -460,7 +464,7 @@ type syncRecord struct {
 type providerRecord struct {
 	kind      metrics.ProviderKind
 	operation metrics.ProviderOperation
-	outcome   metrics.CallOutcome
+	outcome   telemetry.CallOutcome
 }
 
 func (r *syncRecorder) SyncFinished(trigger metrics.SyncTrigger, outcome metrics.SyncOutcome) {
@@ -471,12 +475,12 @@ func (r *syncRecorder) ScheduledSyncFinished(mailboxes, failures int, _ time.Dur
 	r.scheduled = append(r.scheduled, SyncRunSummary{Mailboxes: mailboxes, Failures: failures})
 }
 
-func (r *syncRecorder) MailProviderRequested(kind metrics.ProviderKind, operation metrics.ProviderOperation, outcome metrics.CallOutcome) {
+func (r *syncRecorder) MailProviderRequested(kind metrics.ProviderKind, operation metrics.ProviderOperation, outcome telemetry.CallOutcome) {
 	r.provider = append(r.provider, providerRecord{kind: kind, operation: operation, outcome: outcome})
 }
 
-func newTestUser() domain.User {
-	return domain.User{ID: uuid.New(), Email: "ada@example.com"}
+func newTestUser() users.User {
+	return users.User{ID: uuid.New(), Email: "ada@example.com"}
 }
 
 func newTestMailbox(userID uuid.UUID) domain.Mailbox {

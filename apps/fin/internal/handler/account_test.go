@@ -10,6 +10,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 func TestListAccountsRejectsInvalidPaging(t *testing.T) {
@@ -85,7 +87,7 @@ func TestListAccountsPaging(t *testing.T) {
 				t.Errorf("repository got (%s, %d, %d), want (%s, %d, %d)", gotUser, gotLimit, gotOffset, user.ID, tc.limit, tc.offset)
 			}
 
-			page := decode[handler.Page[handler.Account]](t, rec)
+			page := decode[httpkit.Page[handler.Account]](t, rec)
 
 			if page.HasNext != tc.hasNext || page.Total != tc.total || page.PageSize != tc.limit || len(page.Items) != tc.returned {
 				t.Errorf("page = {hasNext %v total %d pageSize %d items %d}, want {hasNext %v total %d pageSize %d items %d}",
@@ -261,7 +263,7 @@ func TestGetAccount(t *testing.T) {
 		status int
 	}{
 		{name: "returns the user's account", path: accountID.String(), err: nil, status: http.StatusOK},
-		{name: "unknown account is not found", path: accountID.String(), err: domain.ErrNotFound, status: http.StatusNotFound},
+		{name: "unknown account is not found", path: accountID.String(), err: errs.ErrNotFound, status: http.StatusNotFound},
 		{name: "malformed id is rejected", path: "not-a-uuid", err: nil, status: http.StatusUnprocessableEntity},
 	}
 
@@ -370,7 +372,7 @@ func TestSetAccountNicknameRejects(t *testing.T) {
 		status int
 	}{
 		{name: "nickname longer than forty characters", path: uuid.New().String(), body: `{"nickname":"` + strings.Repeat("a", 41) + `"}`, err: nil, status: http.StatusUnprocessableEntity},
-		{name: "unknown account", path: uuid.New().String(), body: `{"nickname":"Main card"}`, err: domain.ErrNotFound, status: http.StatusNotFound},
+		{name: "unknown account", path: uuid.New().String(), body: `{"nickname":"Main card"}`, err: errs.ErrNotFound, status: http.StatusNotFound},
 		{name: "malformed id", path: "not-a-uuid", body: `{"nickname":"Main card"}`, err: nil, status: http.StatusUnprocessableEntity},
 	}
 

@@ -1,12 +1,13 @@
 import { createPortal } from "react-dom";
 
+import { useKeyboardInset } from "@forthepeople/ui/lib/hooks/use-keyboard-inset";
+
 import { QuickCreateMoreFields } from "@/app/_components/calendar/quick-create-more-fields";
 import {
   QuickCreateHeader,
   QuickCreatePeekFields,
 } from "@/app/_components/calendar/quick-create-peek-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
-import { useKeyboardInset } from "@/lib/hooks/use-keyboard-inset";
 import type { QuickDraft } from "@/lib/hooks/use-quick-create";
 import { useSheetDrag } from "@/lib/hooks/use-sheet-drag";
 import type { Calendar } from "@/lib/types/api";

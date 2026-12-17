@@ -7,6 +7,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 type ListInvestmentHoldingsInput struct {
@@ -144,7 +145,7 @@ func (t *toolset) searchInvestmentTransactions(ctx context.Context, input Search
 	}
 
 	if pageSize < 1 || pageSize > maxPageSize {
-		return SearchInvestmentTransactionsOutput{}, invalidParams("page_size must be between 1 and %d", maxPageSize)
+		return SearchInvestmentTransactionsOutput{}, mcpkit.InvalidParams("page_size must be between 1 and %d", maxPageSize)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -261,7 +262,7 @@ func (t *toolset) getInvestmentPerformance(ctx context.Context, input GetInvestm
 	}
 
 	if !portfolioRange.Valid() {
-		return GetInvestmentPerformanceOutput{}, invalidParams("range must be 1h, 1d, 3d, 7d, 1mo, 1y or all")
+		return GetInvestmentPerformanceOutput{}, mcpkit.InvalidParams("range must be 1h, 1d, 3d, 7d, 1mo, 1y or all")
 	}
 
 	filter, err := newInvestmentFilter(input.AccountID, input.SecurityID, nil)
@@ -369,7 +370,7 @@ func parseOptionalID(field, raw string) (*uuid.UUID, error) {
 
 	id, err := uuid.Parse(raw)
 	if err != nil {
-		return nil, invalidParams("%s must be an ID returned by fin", field)
+		return nil, mcpkit.InvalidParams("%s must be an ID returned by fin", field)
 	}
 
 	return &id, nil

@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
-import { flattenPages, nextPage, pageSize } from "@/lib/queries/pagination";
+import { $api } from "@forthepeople/platform/lib/api/client";
+import { flattenPages, nextPage, pageSize } from "@forthepeople/platform/lib/queries/pagination";
 
 const budgetsPageSize = 100;
 

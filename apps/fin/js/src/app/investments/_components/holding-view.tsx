@@ -1,33 +1,42 @@
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { ListSkeleton, LoadingRegion } from "@forthepeople/ui/components/skeletons";
+
 import { InvestmentActivity } from "@/app/investments/_components/investment-activity";
 import { MarketDataNotice } from "@/app/investments/_components/market-data-notice";
 import { PortfolioSummary } from "@/app/investments/_components/portfolio-summary";
 import { PositionDetails } from "@/app/investments/_components/position-details";
-import { EmptyState } from "@/components/empty-state";
-import { ErrorState } from "@/components/error-state";
-import { ListSkeleton, LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
+import { SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { InvestmentScope } from "@/lib/queries/investments";
-import type { PortfolioRange } from "@/lib/types/api";
+import type { PortfolioPerformance, PortfolioRange } from "@/lib/types/api";
 
 export function HoldingView({ range, scope }: { range: PortfolioRange; scope: InvestmentScope }) {
   const performance = usePortfolioPerformance(range, scope);
 
-  if (performance.isPending) {
-    return (
-      <LoadingRegion label="Loading holding">
-        <SummaryCardSkeleton chart="area" change rangePicker />
-        <ListSkeleton header rows={4} leading="none" subtitle={false} />
-      </LoadingRegion>
-    );
-  }
+  return (
+    <QueryContent
+      query={performance}
+      skeleton={
+        <LoadingRegion label="Loading holding">
+          <SummaryCardSkeleton chart="area" change rangePicker />
+          <ListSkeleton header rows={4} leading="none" subtitle={false} />
+        </LoadingRegion>
+      }
+    >
+      {(data) => <HoldingContent data={data} range={range} scope={scope} />}
+    </QueryContent>
+  );
+}
 
-  if (performance.isError) {
-    return <ErrorState error={performance.error} onRetry={performance.refetch} />;
-  }
+interface HoldingContentProps {
+  data: PortfolioPerformance;
+  range: PortfolioRange;
+  scope: InvestmentScope;
+}
 
-  const { data } = performance;
+function HoldingContent({ data, range, scope }: HoldingContentProps) {
   const [position] = data.positions;
-
   if (position === undefined) {
     return <EmptyState title="Nothing held here" description="Try a longer time range." />;
   }

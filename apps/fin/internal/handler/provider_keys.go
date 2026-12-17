@@ -9,6 +9,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type PlaidKeyStatus struct {
@@ -68,7 +70,7 @@ func (h *ProviderKeysHandler) Register(api huma.API) {
 		Path:        "/provider-keys",
 		Summary:     "Which Plaid and Alpaca keys are configured",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -77,7 +79,7 @@ func (h *ProviderKeysHandler) Register(api huma.API) {
 		Path:        "/provider-keys/plaid",
 		Summary:     "Verify and store the user's Plaid keys",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.savePlaid)
 
 	huma.Register(api, huma.Operation{
@@ -86,7 +88,7 @@ func (h *ProviderKeysHandler) Register(api huma.API) {
 		Path:        "/provider-keys/alpaca",
 		Summary:     "Verify and store the user's Alpaca market data keys",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.saveAlpaca)
 }
 
@@ -95,7 +97,7 @@ func (h *ProviderKeysHandler) get(ctx context.Context, _ *struct{}) (*ProviderKe
 }
 
 func (h *ProviderKeysHandler) savePlaid(ctx context.Context, input *SavePlaidKeysInput) (*ProviderKeysOutput, error) {
-	err := h.service.SavePlaid(ctx, UserFrom(ctx).ID, service.PlaidKeys{
+	err := h.service.SavePlaid(ctx, users.Current(ctx).ID, service.PlaidKeys{
 		Environment: input.Body.Environment,
 		ClientID:    input.Body.ClientID,
 		Secret:      input.Body.Secret,
@@ -108,7 +110,7 @@ func (h *ProviderKeysHandler) savePlaid(ctx context.Context, input *SavePlaidKey
 }
 
 func (h *ProviderKeysHandler) saveAlpaca(ctx context.Context, input *SaveAlpacaKeysInput) (*ProviderKeysOutput, error) {
-	err := h.service.SaveAlpaca(ctx, UserFrom(ctx).ID, service.AlpacaKeys{
+	err := h.service.SaveAlpaca(ctx, users.Current(ctx).ID, service.AlpacaKeys{
 		KeyID:     input.Body.KeyID,
 		SecretKey: input.Body.SecretKey,
 	})
@@ -120,7 +122,7 @@ func (h *ProviderKeysHandler) saveAlpaca(ctx context.Context, input *SaveAlpacaK
 }
 
 func (h *ProviderKeysHandler) status(ctx context.Context) (*ProviderKeysOutput, error) {
-	credentials, err := h.credentials.ListByUser(ctx, UserFrom(ctx).ID)
+	credentials, err := h.credentials.ListByUser(ctx, users.Current(ctx).ID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

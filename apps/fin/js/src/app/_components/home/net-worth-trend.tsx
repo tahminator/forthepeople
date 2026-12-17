@@ -1,6 +1,7 @@
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { NetWorthChart } from "@/app/_components/home/net-worth-chart";
 import { ChangeLabel } from "@/components/change-label";
-import { Skeleton } from "@/components/ui/skeleton";
 import { changeTone } from "@/lib/format";
 import { summaryRangeDescription } from "@/lib/summary-range";
 import type { SummaryRange } from "@/lib/summary-range";

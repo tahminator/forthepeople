@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@forthepeople/ui/components/ui/card";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+
 import { usePlaidLauncher } from "@/app/connections/_hooks/use-plaid-launcher";
-import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
 import { loadLinkSession } from "@/lib/plaid/link-token-store";
 import type { LinkSession } from "@/lib/plaid/link-token-store";
 

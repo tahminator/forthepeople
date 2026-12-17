@@ -2,10 +2,11 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
+import { errorMessage, problemStatus } from "@forthepeople/ui/lib/errors";
+
 import { latestVersion } from "@/lib/draft-editor-state";
 import type { EditorState } from "@/lib/draft-editor-state";
 import { formStateToBody } from "@/lib/draft-fields";
-import { errorMessage, problemStatus } from "@/lib/errors";
 import { useSaveDraft } from "@/lib/queries/drafts";
 import type { useUpdateDraft } from "@/lib/queries/drafts";
 import { useOptimisticEvents } from "@/lib/queries/optimistic-events";

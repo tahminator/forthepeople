@@ -1,10 +1,11 @@
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { usePlaidLauncher } from "@/app/connections/_hooks/use-plaid-launcher";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
 import { useLinkToken } from "@/lib/queries/connections";
 
 export function ConnectBankButton({ labeled = false }: { labeled?: boolean }) {

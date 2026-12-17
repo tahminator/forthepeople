@@ -1,7 +1,8 @@
 import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "lucide-react";
 import { Link } from "react-router";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { replyPath } from "@/lib/mail-folders";
 import type { ReplyMode } from "@/lib/mail-folders";
 

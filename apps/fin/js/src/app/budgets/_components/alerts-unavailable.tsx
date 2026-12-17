@@ -1,5 +1,5 @@
-import { useIsStandalone } from "@/lib/hooks/use-is-standalone";
-import { detectPlatform } from "@/lib/pwa/platform";
+import { detectPlatform } from "@forthepeople/platform/lib/pwa/platform";
+import { useIsStandalone } from "@forthepeople/ui/lib/hooks/use-is-standalone";
 
 export function AlertsUnsupported() {
   const standalone = useIsStandalone();

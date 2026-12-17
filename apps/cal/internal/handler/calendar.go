@@ -8,6 +8,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type CalendarHandler struct {
@@ -27,7 +29,7 @@ func (h *CalendarHandler) Register(api huma.API) {
 		Path:        "/calendars",
 		Summary:     "Every calendar across the signed-in user's accounts",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -36,26 +38,26 @@ func (h *CalendarHandler) Register(api huma.API) {
 		Path:        "/calendars/{calendarId}",
 		Summary:     "Show or hide a calendar in cal",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 }
 
 func (h *CalendarHandler) list(ctx context.Context, _ *struct{}) (*CalendarListOutput, error) {
-	calendars, err := h.calendars.List(ctx, UserFrom(ctx))
+	calendars, err := h.calendars.List(ctx, users.Current(ctx))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &CalendarListOutput{Body: CalendarList{Items: mapItems(calendars, newCalendar)}}, nil
+	return &CalendarListOutput{Body: CalendarList{Items: httpkit.MapItems(calendars, newCalendar)}}, nil
 }
 
 func (h *CalendarHandler) update(ctx context.Context, input *UpdateCalendarInput) (*CalendarOutput, error) {
-	id, err := parseID(input.CalendarID)
+	id, err := httpkit.ParseID(input.CalendarID)
 	if err != nil {
 		return nil, err
 	}
 
-	cal, err := h.calendars.Update(ctx, UserFrom(ctx), id, domain.CalendarUpdate{Visible: &input.Body.Visible})
+	cal, err := h.calendars.Update(ctx, users.Current(ctx), id, domain.CalendarUpdate{Visible: &input.Body.Visible})
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

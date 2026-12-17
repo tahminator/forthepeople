@@ -8,6 +8,8 @@ export interface TransactionSearch {
 
 export const transactionSearchKeys = ["search", "from", "to", "minAmount", "maxAmount"] as const;
 
+export type TransactionSearchKey = (typeof transactionSearchKeys)[number];
+
 const datePattern = /^\d{4}-\d{2}-\d{2}$/u;
 const amountPattern = /^\d+(?:\.\d{1,2})?$/u;
 
@@ -15,7 +17,7 @@ export function cleanAmount(value: string): string {
   return value.replaceAll(/[$,\s]/gu, "");
 }
 
-function valid(key: (typeof transactionSearchKeys)[number], value: string): boolean {
+function valid(key: TransactionSearchKey, value: string): boolean {
   if (key === "search") {
     return value.trim() !== "";
   }

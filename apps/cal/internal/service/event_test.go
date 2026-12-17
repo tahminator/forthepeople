@@ -10,6 +10,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 func TestEventServiceRangeLiveFallbackAndRespond(t *testing.T) {
@@ -17,7 +19,7 @@ func TestEventServiceRangeLiveFallbackAndRespond(t *testing.T) {
 	accountID := uuid.New()
 	calID := uuid.New()
 	eventID := uuid.New()
-	user := domain.User{ID: userID}
+	user := users.User{ID: userID}
 	cipher := fakeSealer{}.EncryptBound("rt", refreshTokenContext(userID, accountID))
 	account := domain.Account{ID: accountID, UserID: userID, Email: "ada@example.com", Status: domain.AccountStatusActive, RefreshTokenCiphertext: &cipher}
 
@@ -94,7 +96,7 @@ func TestEventServiceRangeLiveFallbackAndRespond(t *testing.T) {
 		t.Fatalf("wide = %d err=%v liveCalls=%d", len(wide), err, liveCalls)
 	}
 
-	if _, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusNeedsAction); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusNeedsAction); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("invalid rsvp err = %v", err)
 	}
 

@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/marketdata"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 var portfolioNow = time.Date(2026, time.November, 20, 20, 0, 0, 0, time.UTC)
@@ -224,7 +225,7 @@ func TestPerformanceForSecurityIncludesPerShareMarketPriceHistory(t *testing.T) 
 
 func TestPerformanceWithoutAlpacaKeyUsesPlaidPrices(t *testing.T) {
 	f := newPortfolioFixture()
-	f.credErr = domain.ErrNotFound
+	f.credErr = errs.ErrNotFound
 
 	performance, err := f.service.Performance(t.Context(), f.userID, domain.PortfolioRangeDay, domain.PortfolioFilter{})
 	if err != nil {
@@ -254,7 +255,7 @@ func TestPerformanceWithoutAlpacaKeyUsesPlaidPrices(t *testing.T) {
 
 func TestPerformanceMarketFailureFallsBackToPlaidPrices(t *testing.T) {
 	f := newPortfolioFixture()
-	f.barsErr = domain.ErrUnavailable
+	f.barsErr = errs.ErrUnavailable
 
 	performance, err := f.service.Performance(t.Context(), f.userID, domain.PortfolioRangeDay, domain.PortfolioFilter{})
 	if err != nil {

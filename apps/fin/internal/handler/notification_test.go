@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 func TestNotificationsCarryExactlyTheirKindsObject(t *testing.T) {
@@ -42,7 +43,7 @@ func TestNotificationsCarryExactlyTheirKindsObject(t *testing.T) {
 		t.Fatalf("status = %d; body %s", rec.Code, rec.Body.String())
 	}
 
-	page := decode[handler.Page[map[string]any]](t, rec)
+	page := decode[httpkit.Page[map[string]any]](t, rec)
 	if page.Total != 2 || len(page.Items) != 2 {
 		t.Fatalf("page = %+v, want two notifications", page)
 	}

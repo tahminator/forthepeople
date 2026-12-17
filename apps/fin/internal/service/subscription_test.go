@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type memoryStream struct {
@@ -98,7 +99,7 @@ type singleTransaction struct {
 
 func (s singleTransaction) Get(_ context.Context, _, id uuid.UUID) (domain.Transaction, error) {
 	if id != s.transaction.ID {
-		return domain.Transaction{}, domain.ErrNotFound
+		return domain.Transaction{}, errs.ErrNotFound
 	}
 
 	return s.transaction, nil
@@ -234,7 +235,7 @@ func TestSetTransactionSubscriptionRejectsMoneyComingIn(t *testing.T) {
 	service := NewSubscriptionService(streams, singleTransaction{transaction: refund})
 
 	_, _, err := service.SetTransactionSubscription(t.Context(), uuid.New(), refund.ID, true)
-	if !errors.Is(err, domain.ErrNotAllowed) {
+	if !errors.Is(err, errs.ErrNotAllowed) {
 		t.Fatalf("err = %v, want ErrNotAllowed", err)
 	}
 

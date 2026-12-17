@@ -11,6 +11,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/oauth"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 func TestEmbedServiceMintVerifyAndLiveEvent(t *testing.T) {
@@ -19,7 +22,7 @@ func TestEmbedServiceMintVerifyAndLiveEvent(t *testing.T) {
 	calendarID := uuid.New()
 	eventID := uuid.New()
 	accepted := domain.TermsUpdatedAt.Add(time.Hour)
-	user := domain.User{ID: userID, Email: "ada@example.com", TermsAcceptedAt: &accepted}
+	user := users.User{ID: userID, Email: "ada@example.com", TermsAcceptedAt: &accepted}
 	cipher := fakeSealer{}.EncryptBound("rt", refreshTokenContext(userID, accountID))
 	account := domain.Account{ID: accountID, UserID: userID, Email: "ada@example.com", RefreshTokenCiphertext: &cipher}
 	cal := domain.Calendar{ID: calendarID, UserID: userID, AccountID: accountID, ExternalID: "primary", Name: "Ada", Color: "#0066cc"}
@@ -43,7 +46,7 @@ func TestEmbedServiceMintVerifyAndLiveEvent(t *testing.T) {
 		PublicURL:      "https://cal.example.test",
 		AllowedOrigins: []string{"https://eml.example.test"},
 		TokenTTL:       time.Hour,
-		Users: &fakeUsers{findByID: func(context.Context, uuid.UUID) (domain.User, error) {
+		Users: &fakeUsers{findByID: func(context.Context, uuid.UUID) (users.User, error) {
 			return user, nil
 		}},
 		Accounts: &fakeAccounts{find: func(context.Context, uuid.UUID, uuid.UUID) (domain.Account, error) {
@@ -70,7 +73,7 @@ func TestEmbedServiceMintVerifyAndLiveEvent(t *testing.T) {
 		Now:      fixedClock,
 	})
 
-	if _, err := svc.Mint(t.Context(), user, "uid-1", "", nil, "https://evil.example.test"); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := svc.Mint(t.Context(), user, "uid-1", "", nil, "https://evil.example.test"); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("bad origin err = %v, want ErrInvalid", err)
 	}
 
@@ -95,7 +98,7 @@ func TestEmbedServiceMintVerifyAndLiveEvent(t *testing.T) {
 		t.Errorf("view = %+v, upserted = %v", view, upserted)
 	}
 
-	if _, err := svc.Verify(token + "tamper"); !errors.Is(err, domain.ErrInvalidToken) {
+	if _, err := svc.Verify(token + "tamper"); !errors.Is(err, oauth.ErrInvalidAccessToken) {
 		t.Errorf("tampered err = %v, want ErrInvalidToken", err)
 	}
 

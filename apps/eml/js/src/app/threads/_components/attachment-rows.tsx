@@ -1,14 +1,15 @@
 import { DownloadIcon } from "lucide-react";
 
+import { ListButtonRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Dialog, DialogTrigger } from "@forthepeople/ui/components/ui/dialog";
+
 import {
   attachmentKind,
   attachmentKindIcons,
   attachmentSummary,
 } from "@/app/threads/_components/attachment-kind";
 import { AttachmentPreview } from "@/app/threads/_components/attachment-preview";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { attachmentHref, attachmentPreviewHref } from "@/lib/mail-folders";
 import type { MessageAttachment } from "@/lib/types/api";
 
@@ -44,30 +45,28 @@ function AttachmentThumbnail({ messageId, attachment }: AttachmentRowProps) {
 
 function AttachmentRow({ messageId, attachment }: AttachmentRowProps) {
   return (
-    <ListRow className="gap-0 p-0 not-first:before:left-16">
-      <Dialog>
-        <DialogTrigger asChild>
-          <button
-            type="button"
-            aria-label={`Preview ${attachment.filename}`}
-            className="flex min-h-13 min-w-0 flex-1 items-center gap-3 py-2 pr-2 pl-4 text-left outline-none focus-visible:bg-fill active:bg-fill"
-          >
-            <AttachmentThumbnail messageId={messageId} attachment={attachment} />
-            <ListRowLabel title={attachment.filename} subtitle={attachmentSummary(attachment)} />
-          </button>
-        </DialogTrigger>
-        <AttachmentPreview messageId={messageId} attachment={attachment} />
-      </Dialog>
-      <Button asChild variant="ghost" size="icon" className="mr-2 text-muted-foreground">
-        <a
-          href={attachmentHref(messageId, attachment.id)}
-          download={attachment.filename}
-          aria-label={`Download ${attachment.filename}`}
-        >
-          <DownloadIcon />
-        </a>
-      </Button>
-    </ListRow>
+    <Dialog>
+      <DialogTrigger asChild>
+        <ListButtonRow
+          aria-label={`Preview ${attachment.filename}`}
+          leading={<AttachmentThumbnail messageId={messageId} attachment={attachment} />}
+          title={attachment.filename}
+          subtitle={attachmentSummary(attachment)}
+          accessory={
+            <Button asChild variant="ghost" size="icon" className="mr-1 text-muted-foreground">
+              <a
+                href={attachmentHref(messageId, attachment.id)}
+                download={attachment.filename}
+                aria-label={`Download ${attachment.filename}`}
+              >
+                <DownloadIcon />
+              </a>
+            </Button>
+          }
+        />
+      </DialogTrigger>
+      <AttachmentPreview messageId={messageId} attachment={attachment} />
+    </Dialog>
   );
 }
 

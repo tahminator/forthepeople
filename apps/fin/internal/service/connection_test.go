@@ -11,10 +11,11 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -120,7 +121,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("credentials.find")
 
 			if userID != f.userID || providerName != domain.ProviderPlaid {
-				return domain.Credential{}, domain.ErrNotFound
+				return domain.Credential{}, errs.ErrNotFound
 			}
 
 			return f.credential, nil
@@ -132,7 +133,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("connections.get")
 
 			if !f.owns(userID, id) {
-				return domain.Connection{}, domain.ErrNotFound
+				return domain.Connection{}, errs.ErrNotFound
 			}
 
 			return f.connection, nil
@@ -141,7 +142,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("connections.updateSyncState")
 
 			if !f.owns(userID, id) {
-				return domain.ErrNotFound
+				return errs.ErrNotFound
 			}
 
 			f.savedCursor = cursor
@@ -153,7 +154,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("connections.updateLastError")
 
 			if !f.owns(userID, id) {
-				return domain.ErrNotFound
+				return errs.ErrNotFound
 			}
 
 			f.lastErrors = append(f.lastErrors, lastError)
@@ -164,7 +165,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("connections.updateStatus")
 
 			if !f.owns(userID, id) {
-				return domain.ErrNotFound
+				return errs.ErrNotFound
 			}
 
 			f.statuses = append(f.statuses, statusUpdate{status: status, lastError: lastError})
@@ -176,7 +177,7 @@ func newConnectionFixture(t *testing.T) *connectionFixture {
 			f.record("connections.delete")
 
 			if !f.owns(userID, id) {
-				return domain.ErrNotFound
+				return errs.ErrNotFound
 			}
 
 			return nil
@@ -444,12 +445,12 @@ func TestConnectionServiceMissingCredentialsIsNotAllowed(t *testing.T) {
 			f := newConnectionFixture(t)
 
 			f.credentials.find = func(context.Context, uuid.UUID, domain.Provider) (domain.Credential, error) {
-				return domain.Credential{}, domain.ErrNotFound
+				return domain.Credential{}, errs.ErrNotFound
 			}
 
 			err := tt.run(f, t.Context())
-			if !errors.Is(err, domain.ErrNotAllowed) {
-				t.Fatalf("error = %v, want %v", err, domain.ErrNotAllowed)
+			if !errors.Is(err, errs.ErrNotAllowed) {
+				t.Fatalf("error = %v, want %v", err, errs.ErrNotAllowed)
 			}
 
 			if calls := f.providerCalls(); len(calls) != 0 {
@@ -836,7 +837,7 @@ func TestSyncReauthRequiredMarksNeedsReauthAndKeepsCursor(t *testing.T) {
 				f.provider.accounts = func(context.Context, domain.Credential, string) ([]provider.Account, error) {
 					f.record("provider.accounts")
 
-					return nil, fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", domain.ErrReauthRequired)
+					return nil, fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", errs.ErrReauthRequired)
 				}
 			},
 		},
@@ -846,7 +847,7 @@ func TestSyncReauthRequiredMarksNeedsReauthAndKeepsCursor(t *testing.T) {
 				f.provider.syncTransactions = func(context.Context, domain.Credential, string, string) (provider.SyncResult, error) {
 					f.record("provider.syncTransactions")
 
-					return provider.SyncResult{}, fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", domain.ErrReauthRequired)
+					return provider.SyncResult{}, fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", errs.ErrReauthRequired)
 				}
 			},
 		},
@@ -859,8 +860,8 @@ func TestSyncReauthRequiredMarksNeedsReauthAndKeepsCursor(t *testing.T) {
 			tt.fail(f)
 
 			err := f.service.Sync(t.Context(), f.userID, f.connection.ID, metrics.SyncTriggerManual)
-			if !errors.Is(err, domain.ErrReauthRequired) {
-				t.Fatalf("Sync error = %v, want %v", err, domain.ErrReauthRequired)
+			if !errors.Is(err, errs.ErrReauthRequired) {
+				t.Fatalf("Sync error = %v, want %v", err, errs.ErrReauthRequired)
 			}
 
 			if len(f.statuses) != 1 || f.statuses[0].status != domain.ConnectionStatusNeedsReauth {
@@ -889,7 +890,7 @@ func TestEverySyncOutcomeIsRecordedWithItsTrigger(t *testing.T) {
 
 	requireReauth := func(f *connectionFixture) {
 		f.provider.accounts = func(context.Context, domain.Credential, string) ([]provider.Account, error) {
-			return nil, domain.ErrReauthRequired
+			return nil, errs.ErrReauthRequired
 		}
 	}
 
@@ -991,8 +992,8 @@ func TestSyncOfMissingConnectionRecordsErrorOutcome(t *testing.T) {
 	f := newConnectionFixture(t)
 
 	err := f.service.Sync(t.Context(), f.userID, uuid.New(), metrics.SyncTriggerManual)
-	if !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("Sync error = %v, want %v", err, domain.ErrNotFound)
+	if !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("Sync error = %v, want %v", err, errs.ErrNotFound)
 	}
 
 	if f.called("connections.updateLastError") || f.called("connections.updateStatus") {
@@ -1016,7 +1017,7 @@ func TestSyncAllCoversActiveConnectionsAndCountsOutcomes(t *testing.T) {
 
 	behaviors := map[string]error{
 		"token-ok-1":   nil,
-		"token-reauth": fmt.Errorf("item login required: %w", domain.ErrReauthRequired),
+		"token-reauth": fmt.Errorf("item login required: %w", errs.ErrReauthRequired),
 		"token-broken": errProviderDown,
 		"token-ok-2":   nil,
 	}
@@ -1048,7 +1049,7 @@ func TestSyncAllCoversActiveConnectionsAndCountsOutcomes(t *testing.T) {
 	f.connections.get = func(_ context.Context, userID, id uuid.UUID) (domain.Connection, error) {
 		connection, ok := connections[id]
 		if !ok || userID != f.userID {
-			return domain.Connection{}, domain.ErrNotFound
+			return domain.Connection{}, errs.ErrNotFound
 		}
 
 		synced = append(synced, id)
@@ -1198,8 +1199,8 @@ func TestAnotherUsersConnectionIsNotFound(t *testing.T) {
 			f.connection.Status = domain.ConnectionStatusNeedsReauth
 
 			err := tt.run(f, t.Context(), uuid.New())
-			if !errors.Is(err, domain.ErrNotFound) {
-				t.Fatalf("error = %v, want %v", err, domain.ErrNotFound)
+			if !errors.Is(err, errs.ErrNotFound) {
+				t.Fatalf("error = %v, want %v", err, errs.ErrNotFound)
 			}
 
 			if calls := f.providerCalls(); len(calls) != 0 {
@@ -1220,7 +1221,7 @@ func TestCreateReauthLinkTokenRequiresNeedsReauth(t *testing.T) {
 		wantErr   error
 		wantToken string
 	}{
-		{name: "active connection conflicts", status: domain.ConnectionStatusActive, wantErr: domain.ErrConflict},
+		{name: "active connection conflicts", status: domain.ConnectionStatusActive, wantErr: errs.ErrConflict},
 		{name: "needs reauth connection gets update token", status: domain.ConnectionStatusNeedsReauth, wantToken: "update-link-token"},
 	}
 
@@ -1274,7 +1275,7 @@ func TestCreateAccountSelectionLinkTokenRequiresActive(t *testing.T) {
 		wantErr   error
 		wantToken string
 	}{
-		{name: "needs reauth connection conflicts", status: domain.ConnectionStatusNeedsReauth, wantErr: domain.ErrConflict},
+		{name: "needs reauth connection conflicts", status: domain.ConnectionStatusNeedsReauth, wantErr: errs.ErrConflict},
 		{name: "active connection gets account selection token", status: domain.ConnectionStatusActive, wantToken: "account-selection-link-token"},
 	}
 
@@ -1689,12 +1690,12 @@ func TestSyncInvestmentConsentRequiredMarksNeedsReauthAfterSavingCursor(t *testi
 	f.provider.investmentHoldings = func(context.Context, domain.Credential, string) (provider.InvestmentHoldingsResult, error) {
 		f.record("provider.investmentHoldings")
 
-		return provider.InvestmentHoldingsResult{}, fmt.Errorf("%w: no consent for investments", domain.ErrReauthRequired)
+		return provider.InvestmentHoldingsResult{}, fmt.Errorf("%w: no consent for investments", errs.ErrReauthRequired)
 	}
 
 	err := f.service.Sync(t.Context(), f.userID, f.connection.ID, metrics.SyncTriggerManual)
-	if !errors.Is(err, domain.ErrReauthRequired) {
-		t.Fatalf("Sync error = %v, want %v", err, domain.ErrReauthRequired)
+	if !errors.Is(err, errs.ErrReauthRequired) {
+		t.Fatalf("Sync error = %v, want %v", err, errs.ErrReauthRequired)
 	}
 
 	if f.savedCursor != "cursor-2" {
@@ -1713,7 +1714,7 @@ func TestSyncUnsupportedInvestmentsAreSkipped(t *testing.T) {
 	f.provider.investmentHoldings = func(context.Context, domain.Credential, string) (provider.InvestmentHoldingsResult, error) {
 		f.record("provider.investmentHoldings")
 
-		return provider.InvestmentHoldingsResult{}, fmt.Errorf("%w: institution has no investments", domain.ErrUnsupported)
+		return provider.InvestmentHoldingsResult{}, fmt.Errorf("%w: institution has no investments", errs.ErrUnsupported)
 	}
 
 	if err := f.service.Sync(t.Context(), f.userID, f.connection.ID, metrics.SyncTriggerManual); err != nil {

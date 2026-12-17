@@ -16,6 +16,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type rawMessages struct {
@@ -26,7 +28,7 @@ type rawMessages struct {
 
 func (r *rawMessages) Find(_ context.Context, _, id uuid.UUID) (domain.MessageWithLocations, error) {
 	if id != r.message.ID {
-		return domain.MessageWithLocations{}, domain.ErrNotFound
+		return domain.MessageWithLocations{}, errs.ErrNotFound
 	}
 
 	return r.message, nil
@@ -34,7 +36,7 @@ func (r *rawMessages) Find(_ context.Context, _, id uuid.UUID) (domain.MessageWi
 
 func (r *rawMessages) FindAttachment(_ context.Context, _, _, id uuid.UUID) (domain.Attachment, error) {
 	if id != r.attachment.ID {
-		return domain.Attachment{}, domain.ErrNotFound
+		return domain.Attachment{}, errs.ErrNotFound
 	}
 
 	return r.attachment, nil
@@ -62,7 +64,7 @@ type rawOpener struct {
 	provider mail.MailProvider
 }
 
-func (o rawOpener) Open(context.Context, domain.User, uuid.UUID) (service.OpenMailbox, error) {
+func (o rawOpener) Open(context.Context, users.User, uuid.UUID) (service.OpenMailbox, error) {
 	return service.OpenMailbox{Provider: o.provider, Mailbox: domain.Mailbox{Kind: domain.MailboxKindIMAP}}, nil
 }
 

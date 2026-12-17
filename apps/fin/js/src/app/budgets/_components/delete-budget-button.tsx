@@ -1,19 +1,8 @@
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
+import { ConfirmActionButton } from "@forthepeople/ui/components/confirm-action-button";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useDeleteBudget } from "@/lib/queries/budgets";
 
 interface DeleteBudgetButtonProps {
@@ -26,45 +15,24 @@ export function DeleteBudgetButton({ budgetId, name, onDeleted }: DeleteBudgetBu
   const remove = useDeleteBudget();
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          type="button"
-          variant="destructive"
-          className="sm:mr-auto"
-          disabled={remove.isPending}
-        >
-          {remove.isPending ? <Spinner /> : null}
-          Delete
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete the {name} budget?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Its progress and alerts are removed. Your transactions aren’t affected.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              remove.mutate(
-                { params: { path: { budgetId } } },
-                {
-                  onSuccess: onDeleted,
-                  onError: (error) => {
-                    toast.error(errorMessage(error));
-                  },
-                },
-              );
-            }}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionButton
+      label="Delete"
+      className="sm:mr-auto"
+      pending={remove.isPending}
+      title={`Delete the ${name} budget?`}
+      description="Its progress and alerts are removed. Your transactions aren’t affected."
+      confirmLabel="Delete"
+      onConfirm={() => {
+        remove.mutate(
+          { params: { path: { budgetId } } },
+          {
+            onSuccess: onDeleted,
+            onError: (error) => {
+              toast.error(errorMessage(error));
+            },
+          },
+        );
+      }}
+    />
   );
 }

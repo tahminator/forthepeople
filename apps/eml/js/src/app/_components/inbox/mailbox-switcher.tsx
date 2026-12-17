@@ -2,18 +2,19 @@ import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
-  FoldersSection,
-  MailboxesSection,
-  ManageSection,
-} from "@/app/_components/inbox/switcher-sections";
-import { MailboxDot } from "@/components/mailbox-dot";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "@forthepeople/ui/components/ui/dialog";
+
+import {
+  FoldersSection,
+  MailboxesSection,
+  ManageSection,
+} from "@/app/_components/inbox/switcher-sections";
+import { MailboxDot } from "@/components/mailbox-dot";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { scopeName } from "@/lib/mail-folders";
 import type { UnreadCounts } from "@/lib/types/api";

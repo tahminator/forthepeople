@@ -1,13 +1,14 @@
 import { RefreshCwIcon } from "lucide-react";
 
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { CalendarDot } from "@/components/calendar-dot";
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { useUpdateCalendar } from "@/lib/queries/calendars";
 import { useSyncAccounts } from "@/lib/queries/sync";
 import type { Account, Calendar } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 export { AccountProfileSection } from "@/app/settings/accounts/_components/account-profile-section";
 export { AccountRemoveButton } from "@/app/settings/accounts/_components/account-remove-button";

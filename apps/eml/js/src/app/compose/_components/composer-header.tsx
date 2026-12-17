@@ -1,11 +1,12 @@
 import { ArrowUpIcon } from "lucide-react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { ComposeHeader } from "@/app/compose/_components/compose-header";
 import { DiscardButton } from "@/app/compose/_components/discard-button";
 import type { SaveState } from "@/app/compose/_hooks/use-draft-saver";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/utils";
 
 const statusText: Record<SaveState, string> = {
   saved: "Saved",

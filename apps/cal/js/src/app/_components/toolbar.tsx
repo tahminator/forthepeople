@@ -1,48 +1,74 @@
-import { ToolbarActions } from "@/app/_components/toolbar-actions";
-import { periodTitle } from "@/lib/calendar-format";
-import type { CalendarView } from "@/lib/calendar-views";
-import { viewDays } from "@/lib/calendar-views";
+import { CalendarIcon, PencilIcon, SearchIcon } from "lucide-react";
+import { Link, useLocation } from "react-router";
+
+import {
+  ShellToolbar,
+  ToolbarButton,
+  ToolbarRefreshButton,
+} from "@forthepeople/ui/components/shell-toolbar";
+import { useShell } from "@forthepeople/ui/lib/hooks/use-shell";
+
+import { useQuickCreate } from "@/app/_components/quick-create-provider";
+import { formatDayOfMonth, periodTitle } from "@/lib/calendar-format";
+import { viewDays, viewForPath } from "@/lib/calendar-views";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
-import { useIsScrolled } from "@/lib/hooks/use-is-scrolled";
-import { cn } from "@/lib/utils";
+import { useCalendars } from "@/lib/queries/calendars";
 
 interface ToolbarProps {
-  view: CalendarView | null;
-  wide: boolean;
-  onRefresh?: (() => void) | undefined;
-  refreshing?: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
 }
 
-export function Toolbar({ view, wide, onRefresh, refreshing = false }: ToolbarProps) {
-  const scrolled = useIsScrolled();
-  const { date, today } = useFocusedDate();
-  const title = view === null ? "" : periodTitle(view, viewDays(view, date), today);
+export function Toolbar({ refreshing, onRefresh }: ToolbarProps) {
+  const location = useLocation();
+  const { pathname, titleFor } = useShell();
+  const calendars = useCalendars();
+  const { date, today, setDate } = useFocusedDate();
+  const quick = useQuickCreate();
+  const view = viewForPath(pathname);
+  const backLabel = titleFor(location.pathname);
+  const canCompose = calendars.data?.items.some((cal) => cal.writable) ?? false;
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-20 border-b border-transparent pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-250",
-        scrolled && !wide && "toolbar-uniform",
-        wide && "bg-background",
-      )}
-    >
-      <div
-        className={cn(
-          "mx-auto flex h-13.5 items-center justify-between gap-3 px-4",
-          wide ? "max-w-5xl" : "max-w-2xl",
-        )}
-      >
-        <span
-          aria-hidden={!scrolled}
-          className={cn(
-            "min-w-0 truncate pl-1 type-headline font-semibold transition-[opacity,transform] duration-200 motion-reduce:transition-none",
-            scrolled && title !== "" ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
-          )}
-        >
-          {title}
-        </span>
-        <ToolbarActions refreshing={refreshing} onRefresh={onRefresh} />
-      </div>
-    </header>
+    <ShellToolbar
+      title={view === null ? "" : periodTitle(view, viewDays(view, date), today)}
+      actions={
+        <>
+          <ToolbarRefreshButton desktopOnly refreshing={refreshing} onRefresh={onRefresh} />
+          <ToolbarButton
+            aria-label="Today"
+            aria-keyshortcuts="t"
+            onClick={() => {
+              setDate(null);
+            }}
+          >
+            <span className="relative flex">
+              <CalendarIcon />
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-[3px] text-center text-[0.5rem] leading-none font-bold tabular-nums"
+              >
+                {formatDayOfMonth(today)}
+              </span>
+            </span>
+          </ToolbarButton>
+          <ToolbarButton asChild>
+            <Link to="/search" state={{ backLabel }} aria-label="Search" aria-keyshortcuts="/">
+              <SearchIcon />
+            </Link>
+          </ToolbarButton>
+          <ToolbarButton
+            aria-label="New event"
+            aria-keyshortcuts="c"
+            disabled={!canCompose}
+            onClick={() => {
+              quick.beginOn(date, today);
+            }}
+          >
+            <PencilIcon />
+          </ToolbarButton>
+        </>
+      }
+    />
   );
 }

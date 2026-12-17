@@ -11,6 +11,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type InvestmentHolding struct {
@@ -65,7 +67,7 @@ type ListInvestmentHoldingsInput struct {
 }
 
 type ListInvestmentTransactionsInput struct {
-	PageParams
+	httpkit.PageParams
 	AccountID        string   `query:"accountId" format:"uuid" doc:"Only transactions of this account"`
 	SecurityID       string   `query:"securityId" format:"uuid" doc:"Only transactions of this security"`
 	ExcludeAccountID []string `query:"excludeAccountId,explode" format:"uuid" doc:"Exclude transactions of these accounts"`
@@ -91,7 +93,7 @@ func (h *InvestmentHandler) Register(api huma.API) {
 		Path:        "/investments/transactions/{transactionId}",
 		Summary:     "Get an investment transaction",
 		Tags:        []string{"investments"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.getTransaction)
 
 	huma.Register(api, huma.Operation{
@@ -100,7 +102,7 @@ func (h *InvestmentHandler) Register(api huma.API) {
 		Path:        "/investments/holdings",
 		Summary:     "List investment holdings",
 		Tags:        []string{"investments"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.listHoldings)
 
 	huma.Register(api, huma.Operation{
@@ -109,7 +111,7 @@ func (h *InvestmentHandler) Register(api huma.API) {
 		Path:        "/investments/transactions",
 		Summary:     "List investment transactions",
 		Tags:        []string{"investments"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.listTransactions)
 
 	huma.Register(api, huma.Operation{
@@ -118,7 +120,7 @@ func (h *InvestmentHandler) Register(api huma.API) {
 		Path:        "/investments/performance",
 		Summary:     "Portfolio value over a time range, by security and by account",
 		Tags:        []string{"investments"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.performance)
 }
 
@@ -128,7 +130,7 @@ func (h *InvestmentHandler) getTransaction(ctx context.Context, input *GetInvest
 		return nil, huma.Error422UnprocessableEntity("transactionId must be a UUID")
 	}
 
-	transaction, err := h.investments.GetTransaction(ctx, UserFrom(ctx).ID, id)
+	transaction, err := h.investments.GetTransaction(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -142,7 +144,7 @@ func (h *InvestmentHandler) listHoldings(ctx context.Context, input *ListInvestm
 		return nil, err
 	}
 
-	holdings, err := h.investments.ListHoldingsByUser(ctx, UserFrom(ctx).ID, filter)
+	holdings, err := h.investments.ListHoldingsByUser(ctx, users.Current(ctx).ID, filter)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -150,7 +152,7 @@ func (h *InvestmentHandler) listHoldings(ctx context.Context, input *ListInvestm
 	return &InvestmentHoldingsOutput{Body: mapInvestmentHoldings(holdings)}, nil
 }
 
-func (h *InvestmentHandler) listTransactions(ctx context.Context, input *ListInvestmentTransactionsInput) (*PageOutput[InvestmentTransaction], error) {
+func (h *InvestmentHandler) listTransactions(ctx context.Context, input *ListInvestmentTransactionsInput) (*httpkit.PageOutput[InvestmentTransaction], error) {
 	filter, err := investmentFilter(input.AccountID, input.ExcludeAccountID)
 	if err != nil {
 		return nil, err
@@ -161,12 +163,12 @@ func (h *InvestmentHandler) listTransactions(ctx context.Context, input *ListInv
 		return nil, err
 	}
 
-	transactions, total, err := h.investments.ListTransactionsByUser(ctx, UserFrom(ctx).ID, filter, input.Limit(), input.Offset())
+	transactions, total, err := h.investments.ListTransactionsByUser(ctx, users.Current(ctx).ID, filter, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[InvestmentTransaction]{Body: NewPage(mapInvestmentTransactions(transactions), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[InvestmentTransaction]{Body: httpkit.NewPage(mapInvestmentTransactions(transactions), input.PageParams, total)}, nil
 }
 
 func investmentFilter(accountID string, excludeAccountIDs []string) (repository.InvestmentFilter, error) {

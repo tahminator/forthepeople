@@ -1,10 +1,10 @@
 import { useId } from "react";
 import { toast } from "sonner";
 
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { errorMessage } from "@/lib/errors";
-import { useDisablePush, useEnablePush } from "@/lib/queries/push";
+import { useDisablePush, useEnablePush } from "@forthepeople/platform/lib/queries/push";
+import { Label } from "@forthepeople/ui/components/ui/label";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 export function AlertsSwitch({ on }: { on: boolean }) {
   const id = useId();

@@ -7,6 +7,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type NotificationHandler struct {
@@ -24,15 +26,15 @@ func (h *NotificationHandler) Register(api huma.API) {
 		Path:        "/notifications",
 		Summary:     "Connections and budgets that need attention, newest first",
 		Tags:        []string{"notifications"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 }
 
-func (h *NotificationHandler) list(ctx context.Context, input *ListNotificationsInput) (*PageOutput[Notification], error) {
-	notifications, total, err := h.notifications.List(ctx, UserFrom(ctx).ID, input.Limit(), input.Offset())
+func (h *NotificationHandler) list(ctx context.Context, input *ListNotificationsInput) (*httpkit.PageOutput[Notification], error) {
+	notifications, total, err := h.notifications.List(ctx, users.Current(ctx).ID, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[Notification]{Body: NewPage(mapItems(notifications, newNotification), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[Notification]{Body: httpkit.NewPage(httpkit.MapItems(notifications, newNotification), input.PageParams, total)}, nil
 }

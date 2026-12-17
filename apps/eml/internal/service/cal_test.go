@@ -13,7 +13,10 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/cal"
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/secret"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -45,7 +48,7 @@ type calStore struct {
 func (s *calStore) Find(_ context.Context, userID uuid.UUID) (domain.CalConnection, error) {
 	row, ok := s.rows[userID]
 	if !ok {
-		return domain.CalConnection{}, domain.ErrNotFound
+		return domain.CalConnection{}, errs.ErrNotFound
 	}
 
 	return row, nil
@@ -70,7 +73,7 @@ func (s *calStore) Save(_ context.Context, userID uuid.UUID, connection domain.N
 func (s *calStore) UpdateTokens(_ context.Context, userID uuid.UUID, tokens domain.CalTokens) error {
 	row, ok := s.rows[userID]
 	if !ok {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	row.RefreshTokenCiphertext = tokens.RefreshTokenCiphertext
@@ -84,7 +87,7 @@ func (s *calStore) UpdateTokens(_ context.Context, userID uuid.UUID, tokens doma
 
 func (s *calStore) Delete(_ context.Context, userID uuid.UUID) error {
 	if _, ok := s.rows[userID]; !ok {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	delete(s.rows, userID)
@@ -105,7 +108,7 @@ func (m calMailboxes) Find(_ context.Context, userID, id uuid.UUID) (domain.Mail
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 type calFake struct {
@@ -230,13 +233,13 @@ func TestCalStartConnect(t *testing.T) {
 
 	disabled := NewCalService(&calStore{}, calMailboxes{}, boundSealer{}, nil, CalConfig{}, fixedClock)
 
-	if _, err := disabled.StartConnect(t.Context()); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := disabled.StartConnect(t.Context()); !errors.Is(err, errs.ErrNotFound) {
 		t.Fatalf("start without CAL_URL = %v, want not found", err)
 	}
 }
 
 func TestCalFinishConnect(t *testing.T) {
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 	pending := CalPending{State: "state", Verifier: "verifier", ClientID: "client-2"}
 	granted := cal.Tokens{
 		AccessToken:  secret.New("access-2"),
@@ -255,8 +258,8 @@ func TestCalFinishConnect(t *testing.T) {
 		saved    bool
 		revoked  []string
 	}{
-		{name: "state mismatch", state: "other", pending: pending, tokens: granted, want: ErrInvalidState},
-		{name: "no pending cookie", state: "state", tokens: granted, want: ErrInvalidState},
+		{name: "state mismatch", state: "other", pending: pending, tokens: granted, want: session.ErrInvalidState},
+		{name: "no pending cookie", state: "state", tokens: granted, want: session.ErrInvalidState},
 		{
 			name:    "scope not granted",
 			state:   "state",
@@ -331,8 +334,8 @@ func TestCalFinishConnect(t *testing.T) {
 }
 
 func TestCalEmbed(t *testing.T) {
-	user := domain.User{ID: uuid.New()}
-	other := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
+	other := users.User{ID: uuid.New()}
 	mailboxID := uuid.New()
 	foreignID := uuid.New()
 	mailboxes := calMailboxes{rows: []domain.Mailbox{
@@ -383,7 +386,7 @@ func TestCalEmbed(t *testing.T) {
 			expiresIn:  -time.Minute,
 			mailbox:    mailboxID,
 			refreshErr: cal.ErrInvalidGrant,
-			want:       domain.ErrConflict,
+			want:       errs.ErrConflict,
 			refreshed:  1,
 			dropped:    true,
 		},
@@ -393,7 +396,7 @@ func TestCalEmbed(t *testing.T) {
 			expiresIn:   time.Hour,
 			mailbox:     mailboxID,
 			mintErrs:    []error{cal.ErrNotFound},
-			want:        domain.ErrNotFound,
+			want:        errs.ErrNotFound,
 			minted:      []string{"access-1"},
 			refreshKept: "refresh-1",
 		},
@@ -415,20 +418,20 @@ func TestCalEmbed(t *testing.T) {
 			mailbox:   mailboxID,
 			refresh:   []cal.Tokens{rotated},
 			mintErrs:  []error{cal.ErrUnauthorized, cal.ErrUnauthorized},
-			want:      domain.ErrConflict,
+			want:      errs.ErrConflict,
 			minted:    []string{"access-1", "access-2"},
 			refreshed: 1,
 			dropped:   true,
 		},
-		{name: "another user's mailbox", connected: true, expiresIn: time.Hour, mailbox: foreignID, want: domain.ErrNotFound, refreshKept: "refresh-1"},
-		{name: "not connected", mailbox: mailboxID, want: domain.ErrNotFound},
+		{name: "another user's mailbox", connected: true, expiresIn: time.Hour, mailbox: foreignID, want: errs.ErrNotFound, refreshKept: "refresh-1"},
+		{name: "not connected", mailbox: mailboxID, want: errs.ErrNotFound},
 		{
 			name:        "cal is down",
 			connected:   true,
 			expiresIn:   time.Hour,
 			mailbox:     mailboxID,
 			mintErrs:    []error{cal.ErrUnavailable},
-			want:        domain.ErrUnavailable,
+			want:        errs.ErrUnavailable,
 			minted:      []string{"access-1"},
 			refreshKept: "refresh-1",
 		},
@@ -488,7 +491,7 @@ func TestCalEmbed(t *testing.T) {
 }
 
 func TestCalDisconnect(t *testing.T) {
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 
 	for _, revokeErr := range []error{nil, cal.ErrUnavailable} {
 		store := &calStore{rows: map[uuid.UUID]domain.CalConnection{user.ID: connectionFor(user.ID, fixedNow)}}
@@ -509,7 +512,7 @@ func TestCalDisconnect(t *testing.T) {
 }
 
 func TestCalRevokeAll(t *testing.T) {
-	user := domain.User{ID: uuid.New()}
+	user := users.User{ID: uuid.New()}
 	store := &calStore{rows: map[uuid.UUID]domain.CalConnection{user.ID: connectionFor(user.ID, fixedNow)}}
 	client := &calFake{}
 

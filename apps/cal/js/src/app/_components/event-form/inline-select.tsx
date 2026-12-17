@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 
-import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@forthepeople/ui/components/ui/select";
 
 interface InlineSelectProps {
   id: string;

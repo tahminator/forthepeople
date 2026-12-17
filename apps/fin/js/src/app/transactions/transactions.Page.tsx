@@ -1,14 +1,15 @@
 import { Link, Outlet, useSearchParams } from "react-router";
 import { z } from "zod";
 
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { Page } from "@forthepeople/ui/components/page";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { TransactionMapView } from "@/app/transactions/_components/transaction-map-view";
 import { TransactionResults } from "@/app/transactions/_components/transaction-results";
-import { TransactionSearchForm } from "@/app/transactions/_components/transaction-search-form";
+import { TransactionSearchBar } from "@/app/transactions/_components/transaction-search";
 import { TransactionsActions } from "@/app/transactions/_components/transactions-actions";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
-import { isSearching, readTransactionSearch } from "@/lib/transaction-search";
+import { readTransactionSearch } from "@/lib/transaction-search";
 
 const transactionsSearchSchema = z.object({
   accountId: z.uuid().optional(),
@@ -26,8 +27,7 @@ export function TransactionsPage() {
 
   if (!search.success) {
     return (
-      <>
-        <PageHeader title="Transactions" />
+      <Page title="Transactions">
         <EmptyState
           title="Invalid account filter"
           action={
@@ -36,34 +36,25 @@ export function TransactionsPage() {
             </Button>
           }
         />
-      </>
+      </Page>
     );
   }
 
   const { accountId, hide, view } = search.data;
   const filters = readTransactionSearch(searchParams);
-  const searchOpen = view === "list" && (searchParams.has("searching") || isSearching(filters));
 
   return (
-    <>
-      <PageHeader
-        title="Transactions"
-        actions={
-          <TransactionsActions
-            accountId={accountId}
-            hide={hide}
-            view={view}
-            searchOpen={searchOpen}
-          />
-        }
-      />
-      {searchOpen ? <TransactionSearchForm search={filters} /> : null}
+    <Page
+      title="Transactions"
+      actions={<TransactionsActions accountId={accountId} hide={hide} view={view} />}
+    >
+      {view === "list" ? <TransactionSearchBar search={filters} /> : null}
       {view === "map" ? (
         <TransactionMapView accountId={accountId} excludeAccountId={hide} />
       ) : (
         <TransactionResults accountId={accountId} excludeAccountId={hide} search={filters} />
       )}
       <Outlet />
-    </>
+    </Page>
   );
 }

@@ -1,13 +1,15 @@
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+
 import { portfolioRanges } from "@/app/investments/_components/investments-search";
 import { MarketDataNotice } from "@/app/investments/_components/market-data-notice";
 import { MarketPerformanceSummary } from "@/app/investments/_components/portfolio-summary";
-import { EmptyState } from "@/components/empty-state";
-import { ErrorState } from "@/components/error-state";
 import { RangePicker } from "@/components/range-picker";
-import { LoadingRegion, SummaryCardSkeleton } from "@/components/skeletons";
+import { SummaryCardSkeleton } from "@/components/skeletons";
 import { usePortfolioPerformance } from "@/lib/queries/investments";
 import type { InvestmentScope } from "@/lib/queries/investments";
-import type { PortfolioRange } from "@/lib/types/api";
+import type { PortfolioPerformance, PortfolioRange } from "@/lib/types/api";
 
 export function MarketPerformanceView({
   range,
@@ -18,21 +20,28 @@ export function MarketPerformanceView({
 }) {
   const performance = usePortfolioPerformance(range, scope);
 
-  if (performance.isPending) {
-    return (
-      <LoadingRegion label="Loading market performance">
-        <SummaryCardSkeleton chart="area" change rangePicker />
-      </LoadingRegion>
-    );
-  }
+  return (
+    <QueryContent
+      query={performance}
+      skeleton={
+        <LoadingRegion label="Loading market performance">
+          <SummaryCardSkeleton chart="area" change rangePicker />
+        </LoadingRegion>
+      }
+    >
+      {(data) => <MarketPerformanceContent data={data} range={range} />}
+    </QueryContent>
+  );
+}
 
-  if (performance.isError) {
-    return <ErrorState error={performance.error} onRetry={performance.refetch} />;
-  }
-
-  const { data } = performance;
+function MarketPerformanceContent({
+  data,
+  range,
+}: {
+  data: PortfolioPerformance;
+  range: PortfolioRange;
+}) {
   const [position] = data.positions;
-
   if (position === undefined) {
     return (
       <>

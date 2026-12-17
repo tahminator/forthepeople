@@ -14,6 +14,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type memDrafts struct {
@@ -58,7 +61,7 @@ func (m *memDrafts) Create(_ context.Context, userID uuid.UUID, next domain.NewD
 func (m *memDrafts) Find(_ context.Context, _, draftID uuid.UUID) (domain.Draft, error) {
 	draft, ok := m.rows[draftID]
 	if !ok {
-		return domain.Draft{}, domain.ErrNotFound
+		return domain.Draft{}, errs.ErrNotFound
 	}
 
 	return draft, nil
@@ -67,11 +70,11 @@ func (m *memDrafts) Find(_ context.Context, _, draftID uuid.UUID) (domain.Draft,
 func (m *memDrafts) Update(_ context.Context, _, draftID uuid.UUID, version int, content domain.DraftContent) (domain.Draft, error) {
 	draft, ok := m.rows[draftID]
 	if !ok {
-		return domain.Draft{}, domain.ErrNotFound
+		return domain.Draft{}, errs.ErrNotFound
 	}
 
 	if draft.Version != version {
-		return domain.Draft{}, domain.ErrConflict
+		return domain.Draft{}, errs.ErrConflict
 	}
 
 	draft.MailboxID = content.MailboxID
@@ -142,7 +145,7 @@ func (m *draftMemMailboxes) Find(_ context.Context, _, id uuid.UUID) (domain.Mai
 		}
 	}
 
-	return domain.Mailbox{}, domain.ErrNotFound
+	return domain.Mailbox{}, errs.ErrNotFound
 }
 
 type draftMemMessages struct {
@@ -153,7 +156,7 @@ type draftMemMessages struct {
 
 func (m *draftMemMessages) Find(_ context.Context, _, id uuid.UUID) (domain.MessageWithLocations, error) {
 	if m.message.ID != id {
-		return domain.MessageWithLocations{}, domain.ErrNotFound
+		return domain.MessageWithLocations{}, errs.ErrNotFound
 	}
 
 	return m.message, nil
@@ -170,7 +173,7 @@ func (m *draftMemMessages) FindAttachment(_ context.Context, _, _, id uuid.UUID)
 		}
 	}
 
-	return domain.Attachment{}, domain.ErrNotFound
+	return domain.Attachment{}, errs.ErrNotFound
 }
 
 type draftMemThreads struct {
@@ -243,7 +246,7 @@ type fakeOpener struct {
 	provider *fakeMailProvider
 }
 
-func (o fakeOpener) Open(_ context.Context, _ domain.User, id uuid.UUID) (OpenMailbox, error) {
+func (o fakeOpener) Open(_ context.Context, _ users.User, id uuid.UUID) (OpenMailbox, error) {
 	return OpenMailbox{Mailbox: domain.Mailbox{ID: id}, Provider: o.provider}, nil
 }
 
@@ -255,7 +258,7 @@ type fakeSyncer struct {
 	synced []uuid.UUID
 }
 
-func (f *fakeSyncer) SyncMailbox(_ context.Context, _ domain.User, id uuid.UUID) error {
+func (f *fakeSyncer) SyncMailbox(_ context.Context, _ users.User, id uuid.UUID) error {
 	f.synced = append(f.synced, id)
 
 	return errors.New("sync failed")
@@ -274,7 +277,7 @@ func (r *sendRecorder) MessageSent(kind metrics.SendKind, outcome metrics.SendOu
 
 type draftHarness struct {
 	service   *DraftService
-	user      domain.User
+	user      users.User
 	drafts    *memDrafts
 	messages  *draftMemMessages
 	provider  *fakeMailProvider
@@ -287,7 +290,7 @@ type draftHarness struct {
 }
 
 func newDraftHarness() *draftHarness {
-	user := domain.User{ID: uuid.New(), Email: "me@example.com"}
+	user := users.User{ID: uuid.New(), Email: "me@example.com"}
 
 	work := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "Me@Work.example", Status: domain.MailboxStatusActive, IsDefault: true}
 	personal := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@home.example", Status: domain.MailboxStatusActive}
@@ -298,7 +301,7 @@ func newDraftHarness() *draftHarness {
 		messages:  &draftMemMessages{},
 		provider:  &fakeMailProvider{},
 		syncer:    &fakeSyncer{},
-		limits:    &fakeRateLimits{hit: domain.RateLimitHit{Hits: 1}},
+		limits:    &fakeRateLimits{hit: ratelimit.Hit{Hits: 1}},
 		recorder:  &sendRecorder{},
 		work:      work,
 		personal:  personal,
@@ -313,7 +316,7 @@ func newDraftHarness() *draftHarness {
 		Folders:   draftFolders{},
 		Mailboxes: h.mailboxes,
 		Syncer:    h.syncer,
-		Limiter:   NewRateLimiter(h.limits),
+		Limiter:   ratelimit.NewLimiter(h.limits),
 		Recorder:  h.recorder,
 		Now:       fixedClock,
 	})
@@ -640,7 +643,7 @@ func TestSaveStaleVersionConflicts(t *testing.T) {
 	}
 
 	_, err := h.service.Save(context.Background(), h.user, draft.ID, 1, content(h, "Two"))
-	if !errors.Is(err, domain.ErrConflict) {
+	if !errors.Is(err, errs.ErrConflict) {
 		t.Fatalf("err = %v, want conflict", err)
 	}
 
@@ -718,7 +721,7 @@ func TestSaveValidation(t *testing.T) {
 
 			tt.change(&c)
 
-			if _, err := h.service.Save(context.Background(), h.user, draft.ID, 1, c); !errors.Is(err, domain.ErrInvalid) {
+			if _, err := h.service.Save(context.Background(), h.user, draft.ID, 1, c); !errors.Is(err, errs.ErrInvalid) {
 				t.Fatalf("err = %v, want invalid", err)
 			}
 		})
@@ -731,7 +734,7 @@ func TestSaveValidation(t *testing.T) {
 
 		c.MailboxID = uuid.New()
 
-		if _, err := h.service.Save(context.Background(), h.user, draft.ID, 1, c); !errors.Is(err, domain.ErrNotFound) {
+		if _, err := h.service.Save(context.Background(), h.user, draft.ID, 1, c); !errors.Is(err, errs.ErrNotFound) {
 			t.Fatalf("err = %v, want not found", err)
 		}
 	})
@@ -748,7 +751,7 @@ func TestAttachmentCap(t *testing.T) {
 	}
 
 	_, err := h.service.AddAttachment(context.Background(), h.user, draft.ID, NewAttachment{Filename: "b.bin", Content: make([]byte, 6)})
-	if !errors.Is(err, domain.ErrInvalid) {
+	if !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("err = %v, want invalid", err)
 	}
 
@@ -817,7 +820,7 @@ func TestSendFailureKeepsDraft(t *testing.T) {
 	h.provider.sendErr = mail.ErrUnavailable
 
 	_, err := h.service.Send(context.Background(), h.user, draft.ID)
-	if !errors.Is(err, domain.ErrUnavailable) {
+	if !errors.Is(err, errs.ErrUnavailable) {
 		t.Fatalf("err = %v, want unavailable", err)
 	}
 
@@ -834,7 +837,7 @@ func TestSendNeedsRecipient(t *testing.T) {
 	h := newDraftHarness()
 	draft := newSavable(t, h)
 
-	if _, err := h.service.Send(context.Background(), h.user, draft.ID); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := h.service.Send(context.Background(), h.user, draft.ID); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("err = %v, want invalid", err)
 	}
 
@@ -851,11 +854,11 @@ func TestSendRateLimited(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h.limits.hit = domain.RateLimitHit{Hits: sendLimit.Max + 1, RetryAfter: time.Minute}
+	h.limits.hit = ratelimit.Hit{Hits: sendLimit.Max + 1, RetryAfter: time.Minute}
 
 	_, err := h.service.Send(context.Background(), h.user, draft.ID)
 
-	var throttled *domain.ThrottledError
+	var throttled *errs.ThrottledError
 
 	if !errors.As(err, &throttled) || throttled.RetryAfter != time.Minute {
 		t.Fatalf("err = %v, want throttled", err)
@@ -897,7 +900,7 @@ func TestDraftCursorRoundTrip(t *testing.T) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 
-	if _, err := decodeDraftCursor("???"); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := decodeDraftCursor("???"); !errors.Is(err, errs.ErrInvalid) {
 		t.Errorf("err = %v, want invalid", err)
 	}
 }
@@ -935,10 +938,10 @@ type routedOpener struct {
 	byID map[uuid.UUID]OpenMailbox
 }
 
-func (o routedOpener) Open(_ context.Context, _ domain.User, id uuid.UUID) (OpenMailbox, error) {
+func (o routedOpener) Open(_ context.Context, _ users.User, id uuid.UUID) (OpenMailbox, error) {
 	open, ok := o.byID[id]
 	if !ok {
-		return OpenMailbox{}, domain.ErrNotFound
+		return OpenMailbox{}, errs.ErrNotFound
 	}
 
 	return open, nil
@@ -947,14 +950,14 @@ func (o routedOpener) Open(_ context.Context, _ domain.User, id uuid.UUID) (Open
 func (o routedOpener) For(mailbox domain.Mailbox) (OpenMailbox, error) {
 	open, ok := o.byID[mailbox.ID]
 	if !ok {
-		return OpenMailbox{}, domain.ErrNotFound
+		return OpenMailbox{}, errs.ErrNotFound
 	}
 
 	return open, nil
 }
 
 func TestDraftContactsMergesAndDeduplicates(t *testing.T) {
-	user := domain.User{ID: uuid.New(), Email: "me@example.com"}
+	user := users.User{ID: uuid.New(), Email: "me@example.com"}
 
 	googleBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@company.com", Status: domain.MailboxStatusActive}
 	imapBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@custom.example", Status: domain.MailboxStatusActive}
@@ -1053,7 +1056,7 @@ func TestDraftContactsMergesAndDeduplicates(t *testing.T) {
 }
 
 func TestDraftContactsCapsMergedAtLimit(t *testing.T) {
-	user := domain.User{ID: uuid.New(), Email: "me@example.com"}
+	user := users.User{ID: uuid.New(), Email: "me@example.com"}
 	googleBox := domain.Mailbox{ID: uuid.New(), UserID: user.ID, Email: "me@company.com", Status: domain.MailboxStatusActive}
 
 	local := make([]domain.Contact, 10)

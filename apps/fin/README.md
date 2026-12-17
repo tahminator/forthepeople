@@ -25,6 +25,8 @@
 
 fin is a self-hosted personal finance tracker. It pulls your bank, card and brokerage accounts in through [Plaid](https://plaid.com/), prices your investments with [Alpaca](https://alpaca.markets/) market data, and shows it all in an installable mobile-first PWA. Each user brings their own Plaid and Alpaca keys.
 
+fin lives in the [forthepeople](../../README.md) monorepo with [eml](../eml) and [cal](../cal), sharing their Go and frontend code and design language.
+
 ## Features
 
 - Net worth, cash flow and spending by category on Home, with a 1D to ALL time range picker
@@ -38,49 +40,51 @@ fin is a self-hosted personal finance tracker. It pulls your bank, card and brok
 
 ## Structure
 
-- The backend is written in [Go](https://go.dev/) with [Huma](https://huma.rocks/) for the OpenAPI-first HTTP API, and talks to [PostgreSQL](https://www.postgresql.org/), Plaid and Alpaca.
+- The backend is written in [Go](https://go.dev/) with [Huma](https://huma.rocks/) for the OpenAPI-first HTTP API, and talks to [PostgreSQL](https://www.postgresql.org/), Plaid and Alpaca. Sign-in, sessions, the OAuth server, push and the HTTP and Postgres plumbing are shared with cal and eml in the repository's [`internal/`](../../internal/).
   - [Goto `internal/`](./internal/)
 - The database schema is managed with [golang-migrate](https://github.com/golang-migrate/migrate) migrations.
   - [Goto `db/`](./db/)
-- The frontend is a [React 19](https://react.dev/) + [Vite](https://vite.dev/) PWA with [Tailwind](https://tailwindcss.com/), [TanStack Query](https://tanstack.com/query) and a typed client generated from the OpenAPI schema.
+- The frontend is a [React 19](https://react.dev/) + [Vite](https://vite.dev/) PWA with [Tailwind](https://tailwindcss.com/), [TanStack Query](https://tanstack.com/query) and a typed client generated from the OpenAPI schema. Components, settings and account pages come from the shared [`packages/`](../../packages/).
   - [Goto `js/`](./js/)
 - The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
   - [Goto `infra/`](./infra/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions). PRs build a staging image, `main` tags a release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try` on a PR deploys its image.
-  - [Goto `.github/`](./.github/)
-- Design docs for every feature live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md).
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by all three apps. PRs that affect fin build a staging image, `main` tags a `fin-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=fin` on a PR deploys its image.
+  - [Goto `.github/`](../../.github/)
+- Design docs for every feature live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 
 ### Directory tree
 
 ```
-fin
+apps/fin
 ├── main.go, serve.go, openapi.go   # CLI entrypoint: serve, openapi
 ├── internal
-│   ├── handler                     # HTTP handlers and request/response types
-│   ├── service                     # business logic: sync, budgets, portfolio, auth
+│   ├── handler                     # HTTP handlers, request/response types, error mapping
+│   ├── service                     # business logic: sync, budgets, portfolio, subscriptions, credentials
 │   ├── repository                  # Postgres queries
-│   ├── domain                      # core types
+│   ├── domain                      # core types, scopes, terms date
 │   ├── provider/plaid              # Plaid client
 │   ├── marketdata                  # Alpaca prices
-│   ├── mcpserver, oauth            # MCP server and its OAuth authorization server
-│   ├── push                        # Web Push notifications
-│   ├── encryption                  # AES-GCM for stored credentials and tokens
-│   └── config, server, metrics     # env config, router, Prometheus metrics
+│   ├── importer, geocode, cardart  # CSV import, transaction locations, card art
+│   ├── mcpserver                   # MCP finance tools
+│   └── config, server, metrics     # env config, routes and OAuth resources, Prometheus metrics
 ├── db                              # numbered up/down migrations
 │   └── seed                        # optional local sample data
-├── cmd                             # seed and sandbox helper commands
+├── cmd/sandbox-reset-login         # dev-only Plaid sandbox helper
 ├── js                              # React PWA
 │   └── src
 │       ├── app                     # routes, mirroring the URL structure
-│       ├── components              # shared UI
-│       ├── lib                     # API client, queries, formatting
+│       ├── components              # fin's UI: transactions, accounts, range picker, chart and map
+│       ├── lib                     # queries, formatting
+│       ├── app-config.tsx          # the app's AppConfig
+│       ├── server-paths.ts         # paths the Go server answers
 │       └── sw.ts                   # service worker
 ├── infra                           # Dockerfile and local Postgres compose file
+├── screenshots                     # README screenshots with demo data
 ├── agents/plan                     # feature plans
-├── tools/nocomments                # lint rule: no code comments
-├── .github                         # workflows, composite actions, scripts
-└── Justfile                        # every dev command
+└── Justfile                        # fin's recipes: just fin <recipe>
 ```
+
+Shared code lives outside `apps/fin`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), the seed command in [`cmd/seed`](../../cmd/seed/), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
 
 ## Setup
 
@@ -90,47 +94,52 @@ Go, Node, [pnpm](https://pnpm.io/), [just](https://github.com/casey/just), Docke
 
 ### Running locally
 
-1. Copy `.env.example` to `.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored credentials can't be decrypted without it.
+Run every command from the repository root. fin and eml use the same local ports (Postgres `5433`, API `8080`, web `5173`), so only one of them runs at a time.
+
+1. Copy `apps/fin/.env.example` to `apps/fin/.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored credentials can't be decrypted without it.
 2. Register `http://localhost:5173/auth/google/callback` on the Google OAuth client.
 3. Install, start Postgres and migrate:
 
    ```sh
    just install
-   just db
-   just migrate
+   just fin db
+   just fin migrate
    ```
 
 4. Allow yourself in, optionally with sample data:
 
    ```sh
-   just seed-admin you@example.com
-   just seed-dev you@example.com   # fictional accounts and transactions
+   just fin seed-admin you@example.com
+   just fin seed-dev you@example.com   # fictional accounts and transactions
    ```
 
-5. Run `just dev` and open http://localhost:5173. After signing in, enter your Plaid and Alpaca keys on the onboarding screen.
+5. Run `just fin dev` and open http://localhost:5173. After signing in, enter your Plaid and Alpaca keys on the onboarding screen.
+
+The local database belongs to the compose project `fin`; a database volume from before the monorepo isn't reused, so migrate and seed again.
 
 > [!TIP]
-> Mobile browsers must install the PWA before signing in. To use a desktop tab during development, set `VITE_SKIP_INSTALL_GATE=true` in `js/.env.local`. Set `SYNC_CRON=off` to stop scheduled syncs, which the seeded sample connection can't do.
+> Mobile browsers must install the PWA before signing in. To use a desktop tab during development, set `VITE_SKIP_INSTALL_GATE=true` in `apps/fin/js/.env.local`. Set `SYNC_CRON=off` to stop scheduled syncs, which the seeded sample connection can't do.
 
 ### Commands
 
 ```sh
-just dev          # Postgres, migrations, codegen, API and web
-just lint         # Go and frontend checks
-just test         # backend tests
-just migration x  # new migration pair
-just --list       # everything else
+just fin dev           # Postgres, migrations, codegen, API and web
+just lint fin          # Go and frontend checks for fin and the shared code it uses
+just test fin          # backend tests for fin and the shared code
+just fin migration x   # new migration pair in apps/fin/db
+just --list --list-submodules   # everything else
 ```
 
 ## Deploying
 
 The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/healthz`, `/readyz` and `/metrics`. Block `/metrics` at the ingress because it includes per-user data.
 
-- Migrations never run on startup. Apply them with `just migrate` against the target database first.
+- Migrations never run on startup. Apply them with `just fin migrate` against the target database first.
 - Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` registered.
-- Bootstrap the first admin once with `just seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Bootstrap the first admin once with `just fin seed-admin <email>`. Admins manage everyone else from the Admin page.
 - Each user registers `<PUBLIC_URL>/connections/oauth` as a redirect URI in their own Plaid dashboard.
-- Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just vapid-keys`.
+- Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just fin vapid-keys`.
 - `SYNC_CRON` controls scheduled syncs (default `*/15 * * * *`, or `off`).
+- Build the image from the repository root with `just fin docker-build` (or `docker build -f apps/fin/infra/Dockerfile .`).
 
-See [`agents/plan/init.md`](./agents/plan/init.md) for the full CI/CD contract and configuration.
+See [`agents/plan/init.md`](./agents/plan/init.md) for the full CI/CD contract (§12) and configuration.

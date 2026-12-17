@@ -1,14 +1,15 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { FormError } from "@forthepeople/ui/components/form-error";
+import { TextField } from "@forthepeople/ui/components/text-field";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { DialogClose, DialogFooter } from "@forthepeople/ui/components/ui/dialog";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+
 import { categoryValue, parseBudget } from "@/app/budgets/_components/budget-fields";
 import { CategoryField } from "@/app/budgets/_components/budget-selects";
 import { PeriodField } from "@/app/budgets/_components/period-field";
-import { FormError } from "@/components/form-error";
-import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
-import { DialogClose, DialogFooter } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import type { BudgetBody } from "@/lib/types/api";
 
 interface BudgetFormProps {

@@ -1,10 +1,11 @@
 import { useState } from "react";
 
+import { useOnceWhen } from "@forthepeople/ui/lib/hooks/use-once-when";
+
 import { MessageCard } from "@/app/threads/_components/message-card";
 import { ThreadToolbar } from "@/app/threads/_components/thread-toolbar";
 import { useThreadActions } from "@/app/threads/_hooks/use-thread-actions";
 import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
-import { useOnceWhen } from "@/lib/hooks/use-once-when";
 import type { Thread } from "@/lib/types/api";
 
 export function ThreadDetailToolbar({ thread }: { thread: Thread }) {

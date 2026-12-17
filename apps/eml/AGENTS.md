@@ -1,13 +1,15 @@
 # AGENTS.md
 
-eml is a PWA email client for Google and custom-domain mailboxes: a Go backend (`./`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`).
+eml is a PWA email client for Google and custom-domain mailboxes, one of the three apps in the forthepeople monorepo: a Go `package main` (`./`, app code in `./internal/`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). Shared Go lives in the root `internal/`, shared frontend code in `packages/`.
 
 ## Read first
 
-- [STYLEGUIDE.md](STYLEGUIDE.md): engineering conventions and hard rules (no comments, natural blank lines, layering, secret handling, lint, tests). Follow it for every change.
+- The repository [AGENTS.md](../../AGENTS.md): layout, where shared and app code go, commands, pull request rules and the shared-table rule.
+- The repository [STYLEGUIDE.md](../../STYLEGUIDE.md): the conventions and hard rules all three apps share (no comments, natural blank lines, layering, secret handling, design language, lint, tests, database changes). Follow it for every change.
+- [STYLEGUIDE.md](STYLEGUIDE.md): eml's own rules on top of it (mail providers, untrusted message content, Bcc handling, dialing user-supplied hosts).
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
   - [init.md](agents/plan/init.md): the base application, what was kept and changed from fin, what is new, milestones and manual verification.
-  - [ci-cd.md](agents/plan/ci-cd.md): the CI/CD contract and PR slash commands, carried over from fin.
+  - [ci-cd.md](agents/plan/ci-cd.md): this app's CI/CD details; the shared contract is the root [agents/plan/ci-cd.md](../../agents/plan/ci-cd.md).
   - [mailboxes.md](agents/plan/mailboxes.md): adding Google (personal and Workspace) and custom-domain IMAP/SMTP mailboxes, credential encryption and re-auth.
   - [reading.md](agents/plan/reading.md): mail sync, the Inbox, the mailbox switcher and All inboxes, threads, safe message bodies, read, star, archive and trash.
   - [search.md](agents/plan/search.md): the query syntax and execution for searching and filtering lists.
@@ -22,20 +24,6 @@ eml is a PWA email client for Google and custom-domain mailboxes: a Go backend (
 - New features get their own file in `agents/plan/` instead of growing `init.md`. A new plan lists the sections of earlier plans it changes.
 - Plans describe intended design; not everything in them is implemented yet.
 
-## Pull requests
+## Commands and pull requests
 
-- Database migrations go in DB-only PRs (any number of migrations, nothing else), merged before the app PR that uses them. Follow [Database changes](STYLEGUIDE.md#database-changes) in STYLEGUIDE.md, including the one-open-DB-PR merge queue; CI fails a PR that mixes migrations with other files or collides on a migration number.
-
-- Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, testing, and mobile screenshots.
-- A PR that adds or changes UI must embed mobile screenshots of every new or changed screen, dialog, and state (loading, empty, and error included when they changed). A PR without them is not ready for review. Write "No UI changes" when nothing visible changed.
-- Capture them in a real browser (such as Playwright) at a 390x844 viewport with `deviceScaleFactor: 2`, once with `colorScheme: "light"` and once with `colorScheme: "dark"`. Mock the API when there is no backend with data.
-- Never commit PR screenshots, not even temporarily: they stay in git history. The only committed screenshots are the README's, in `screenshots/`, taken with demo data. Upload each PNG the way the web editor does and embed the returned `https://github.com/user-attachments/assets/...` URL:
-
-  ```sh
-  curl -sS -X POST \
-    "https://uploads.github.com/user-attachments/assets?name=inbox-light.png&content_type=image/png&repository_id=$(gh api repos/tahminator/eml --jq .id)" \
-    -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/json" \
-    --data-binary @inbox-light.png
-  ```
-
-  The endpoint is undocumented and may change. If it fails, or your environment can't reach it, share the screenshots where the requester can see them, such as the chat or thread that asked for the PR, and say in the PR's Mobile screenshots section where they are.
+Run commands from the repository root: `just eml <recipe>` for eml's recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `gen`, `build`, ...), and `just lint eml` and `just test eml` for eml plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=eml` and `/revert app=eml` to deploy and roll back.

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type EventNotificationRepository struct {
@@ -43,7 +44,7 @@ func (r *EventNotificationRepository) Settings(ctx context.Context, userID uuid.
 
 	err := r.pool.QueryRow(ctx, selectNotificationPreferences, userID).Scan(&settings.ShowPreviews, &settings.ReminderMinutes)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.EventNotificationSettings{}, domain.ErrNotFound
+		return domain.EventNotificationSettings{}, errs.ErrNotFound
 	}
 
 	if err != nil {
@@ -90,7 +91,7 @@ func (r *EventNotificationRepository) updateUser(ctx context.Context, query stri
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -110,7 +111,7 @@ func (r *EventNotificationRepository) SetAccountNotify(ctx context.Context, user
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -187,7 +188,7 @@ func (r *EventNotificationRepository) ClaimInvitations(ctx context.Context, user
 
 	err = tx.QueryRow(ctx, lockAccountForNotify, userID, accountID).Scan(&claim.AccountEmail, &claim.Notify, &notifiedThrough, &claim.ShowPreviews)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.InvitationClaim{}, domain.ErrNotFound
+		return domain.InvitationClaim{}, errs.ErrNotFound
 	}
 
 	if err != nil {

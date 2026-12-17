@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type SyncHandler struct {
@@ -25,7 +27,7 @@ func (h *SyncHandler) Register(api huma.API) {
 		Path:        "/sync",
 		Summary:     "Sync calendars and events for one account or all of them",
 		Tags:        []string{"sync"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.syncNow)
 }
 
@@ -33,7 +35,7 @@ func (h *SyncHandler) syncNow(ctx context.Context, input *SyncInput) (*SyncOutpu
 	var accountID *uuid.UUID
 
 	if input.Account != "" && input.Account != "all" {
-		id, err := parseID(input.Account)
+		id, err := httpkit.ParseID(input.Account)
 		if err != nil {
 			return nil, err
 		}
@@ -41,10 +43,10 @@ func (h *SyncHandler) syncNow(ctx context.Context, input *SyncInput) (*SyncOutpu
 		accountID = &id
 	}
 
-	results, err := h.sync.SyncNow(ctx, UserFrom(ctx), accountID)
+	results, err := h.sync.SyncNow(ctx, users.Current(ctx), accountID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &SyncOutput{Body: SyncResult{Results: mapItems(results, newSyncOutcome)}}, nil
+	return &SyncOutput{Body: SyncResult{Results: httpkit.MapItems(results, newSyncOutcome)}}, nil
 }

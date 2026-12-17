@@ -11,6 +11,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func newCardArtHandler(accounts *fakeAccounts, catalog *fakeCatalog) *handler.CardArtHandler {
@@ -69,7 +70,7 @@ func TestSearchCardArtReturnsCatalogCards(t *testing.T) {
 func TestSearchCardArtCatalogUnavailable(t *testing.T) {
 	catalog := &fakeCatalog{
 		search: func(context.Context, string) ([]domain.CatalogCard, error) {
-			return nil, fmt.Errorf("%w: card catalog returned status 429", domain.ErrUnavailable)
+			return nil, fmt.Errorf("%w: card catalog returned status 429", errs.ErrUnavailable)
 		},
 	}
 	api := newAPI(t, newUser(), newCardArtHandler(&fakeAccounts{}, catalog))
@@ -111,7 +112,7 @@ func TestSelectCardArt(t *testing.T) {
 			name: "unknown card",
 			body: `{"cardId":"us-made-up"}`,
 			card: func(context.Context, string) (domain.CatalogCard, error) {
-				return domain.CatalogCard{}, domain.ErrNotFound
+				return domain.CatalogCard{}, errs.ErrNotFound
 			},
 			wantStatus: http.StatusNotFound,
 		},
@@ -119,7 +120,7 @@ func TestSelectCardArt(t *testing.T) {
 			name: "catalog unavailable",
 			body: `{"cardId":"us-chase-sapphire-preferred"}`,
 			card: func(context.Context, string) (domain.CatalogCard, error) {
-				return domain.CatalogCard{}, domain.ErrUnavailable
+				return domain.CatalogCard{}, errs.ErrUnavailable
 			},
 			wantStatus: http.StatusServiceUnavailable,
 		},
@@ -132,7 +133,7 @@ func TestSelectCardArt(t *testing.T) {
 			accounts := &fakeAccounts{
 				selectCardArt: func(_ context.Context, userID, id uuid.UUID, art domain.CardArt) (domain.Account, error) {
 					if userID != user.ID || id != accountID {
-						return domain.Account{}, domain.ErrNotFound
+						return domain.Account{}, errs.ErrNotFound
 					}
 
 					saved = &art
@@ -145,7 +146,7 @@ func TestSelectCardArt(t *testing.T) {
 					if tt.card == nil {
 						t.Error("catalog looked up a card for a null cardId")
 
-						return domain.CatalogCard{}, domain.ErrNotFound
+						return domain.CatalogCard{}, errs.ErrNotFound
 					}
 
 					return tt.card(ctx, id)
@@ -182,7 +183,7 @@ func TestSelectCardArt(t *testing.T) {
 func TestSelectCardArtUnknownAccount(t *testing.T) {
 	accounts := &fakeAccounts{
 		selectCardArt: func(context.Context, uuid.UUID, uuid.UUID, domain.CardArt) (domain.Account, error) {
-			return domain.Account{}, domain.ErrNotFound
+			return domain.Account{}, errs.ErrNotFound
 		},
 	}
 	api := newAPI(t, newUser(), newCardArtHandler(accounts, &fakeCatalog{}))

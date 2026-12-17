@@ -1,8 +1,8 @@
 import { CalendarPlusIcon } from "lucide-react";
 import { Link } from "react-router";
 
-import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { Button } from "@forthepeople/ui/components/ui/button";
 
 export function NoAccountsState() {
   return (

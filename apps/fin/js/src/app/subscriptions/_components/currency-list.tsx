@@ -1,6 +1,7 @@
+import { ListSection } from "@forthepeople/ui/components/list-section";
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+
 import { SubscriptionRow } from "@/app/subscriptions/_components/subscription-row";
-import { ListSection } from "@/components/list-section";
-import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/format";
 import type { Account, CurrencySubscriptions } from "@/lib/types/api";
 

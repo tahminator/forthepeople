@@ -1,46 +1,33 @@
-import { useState } from "react";
 import { toast } from "sonner";
 
-import { FormError } from "@/components/form-error";
-import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { formSecret } from "@/lib/form-data";
+import { FormDialog } from "@forthepeople/ui/components/form-dialog";
+import { FormError } from "@forthepeople/ui/components/form-error";
+import { TextField } from "@forthepeople/ui/components/text-field";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { DialogClose, DialogFooter } from "@forthepeople/ui/components/ui/dialog";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { formSecret } from "@forthepeople/ui/lib/form-data";
+
 import { useUpdateMailboxPassword } from "@/lib/queries/mailboxes";
 import type { Mailbox } from "@/lib/types/api";
 
 export function ReconnectImapDialog({ mailbox }: { mailbox: Mailbox }) {
-  const [open, setOpen] = useState(false);
   const update = useUpdateMailboxPassword();
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        update.reset();
-      }}
-    >
-      <DialogTrigger asChild>
+    <FormDialog
+      trigger={
         <Button size="sm" variant="secondary">
           Reconnect
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Reconnect mailbox</DialogTitle>
-          <DialogDescription>Enter the current password for {mailbox.email}.</DialogDescription>
-        </DialogHeader>
+      }
+      title="Reconnect mailbox"
+      description={`Enter the current password for ${mailbox.email}.`}
+      onOpenChange={() => {
+        update.reset();
+      }}
+    >
+      {(close) => (
         <form
           className="flex flex-col gap-4"
           onSubmit={(event) => {
@@ -52,7 +39,7 @@ export function ReconnectImapDialog({ mailbox }: { mailbox: Mailbox }) {
               { params: { path: { mailboxId: mailbox.id } }, body: { password } },
               {
                 onSuccess: () => {
-                  setOpen(false);
+                  close();
                   toast.success("Mailbox reconnected");
                 },
               },
@@ -80,7 +67,7 @@ export function ReconnectImapDialog({ mailbox }: { mailbox: Mailbox }) {
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormDialog>
   );
 }

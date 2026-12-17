@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 
-import { ListRow, ListSection } from "@/components/list-section";
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +11,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
+} from "@forthepeople/ui/components/ui/alert-dialog";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useRemoveSubscription } from "@/lib/queries/subscriptions";
 
 interface RemoveSubscriptionRowProps {

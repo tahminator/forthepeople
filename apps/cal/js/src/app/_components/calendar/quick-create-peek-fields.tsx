@@ -1,8 +1,9 @@
 import { ClockIcon, XIcon } from "lucide-react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+
 import { GuestField } from "@/components/guest-field";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { slotWhenLabel } from "@/lib/calendar-format";
 import type { DraftFormState } from "@/lib/draft-fields";
 import type { QuickDraft } from "@/lib/hooks/use-quick-create";

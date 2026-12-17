@@ -7,7 +7,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@forthepeople/ui/components/ui/alert-dialog";
 
 interface ConfirmTrashDialogProps {
   open: boolean;

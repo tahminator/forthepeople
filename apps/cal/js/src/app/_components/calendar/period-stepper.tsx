@@ -1,6 +1,6 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@forthepeople/ui/components/ui/button";
 
 export function PeriodStepper({ onStep }: { onStep: (direction: number) => void }) {
   return (

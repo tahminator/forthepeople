@@ -1,6 +1,7 @@
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { mailboxColorClass } from "@/lib/mailbox-colors";
 import type { MailboxColor } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 interface MailboxDotProps {
   color: MailboxColor;

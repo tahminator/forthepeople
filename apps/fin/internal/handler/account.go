@@ -11,6 +11,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type Account struct {
@@ -56,7 +58,7 @@ func newAccount(account domain.Account) Account {
 }
 
 type ListAccountsInput struct {
-	PageParams
+	httpkit.PageParams
 	ConnectionID string               `query:"connectionId" format:"uuid" doc:"Only accounts of this connection"`
 	ExcludeType  []domain.AccountType `query:"excludeType,explode" enum:"depository,credit,loan,investment,other" doc:"Leave out accounts of these types"`
 }
@@ -91,7 +93,7 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:        "/accounts",
 		Summary:     "List accounts",
 		Tags:        []string{"accounts"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -100,7 +102,7 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}",
 		Summary:     "Get an account",
 		Tags:        []string{"accounts"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -109,17 +111,17 @@ func (h *AccountHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}/nickname",
 		Summary:     "Set or clear an account's nickname",
 		Tags:        []string{"accounts"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.setNickname)
 }
 
 func (h *AccountHandler) get(ctx context.Context, input *GetAccountInput) (*AccountOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	account, err := h.accounts.Get(ctx, UserFrom(ctx).ID, id)
+	account, err := h.accounts.Get(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -127,7 +129,7 @@ func (h *AccountHandler) get(ctx context.Context, input *GetAccountInput) (*Acco
 	return &AccountOutput{Body: newAccount(account)}, nil
 }
 
-func (h *AccountHandler) list(ctx context.Context, input *ListAccountsInput) (*PageOutput[Account], error) {
+func (h *AccountHandler) list(ctx context.Context, input *ListAccountsInput) (*httpkit.PageOutput[Account], error) {
 	filter := repository.AccountFilter{ExcludeTypes: input.ExcludeType}
 
 	if input.ConnectionID != "" {
@@ -139,16 +141,16 @@ func (h *AccountHandler) list(ctx context.Context, input *ListAccountsInput) (*P
 		filter.ConnectionID = &connectionID
 	}
 
-	accounts, total, err := h.accounts.ListByUser(ctx, UserFrom(ctx).ID, filter, input.Limit(), input.Offset())
+	accounts, total, err := h.accounts.ListByUser(ctx, users.Current(ctx).ID, filter, input.Limit(), input.Offset())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &PageOutput[Account]{Body: NewPage(mapItems(accounts, newAccount), input.PageParams, total)}, nil
+	return &httpkit.PageOutput[Account]{Body: httpkit.NewPage(httpkit.MapItems(accounts, newAccount), input.PageParams, total)}, nil
 }
 
 func (h *AccountHandler) setNickname(ctx context.Context, input *SetAccountNicknameInput) (*AccountOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +160,7 @@ func (h *AccountHandler) setNickname(ctx context.Context, input *SetAccountNickn
 		return nil, err
 	}
 
-	account, err := h.accounts.SetNickname(ctx, UserFrom(ctx).ID, id, nickname)
+	account, err := h.accounts.SetNickname(ctx, users.Current(ctx).ID, id, nickname)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

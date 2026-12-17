@@ -1,8 +1,7 @@
-import { ChevronRightIcon } from "lucide-react";
-import { Link } from "react-router";
+import { ListLinkRow, ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import { marketPerformanceLink } from "@/app/investments/_components/investments-search";
-import { ListRow, ListSection } from "@/components/list-section";
 import {
   formatMoney,
   formatPercent,
@@ -11,7 +10,6 @@ import {
   isNegative,
 } from "@/lib/format";
 import type { PortfolioRange, PositionPerformance } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 function DetailRow({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
   return (
@@ -53,27 +51,25 @@ export function PositionDetails({
       <DetailRow label="Shares" value={formatShares(position.quantity)} />
       <DetailRow label="Price" value={formatMoney(position.price, currency)} />
       {position.marketPriceChange === null ? null : (
-        <ListRow className="p-0">
-          <Link
-            to={marketPerformanceLink(range, position.securityId, accountId)}
-            state={{ title: position.ticker ?? position.name ?? "Market performance" }}
-            preventScrollReset
-            className="flex min-h-13 w-full items-center justify-between gap-3 px-4 py-2 outline-none focus-visible:bg-accent active:bg-fill"
-          >
-            <span className="type-body text-muted-foreground">Market price change</span>
+        <ListLinkRow
+          to={marketPerformanceLink(range, position.securityId, accountId)}
+          state={{ title: position.ticker ?? position.name ?? "Market performance" }}
+          preventScrollReset
+          title={<span className="text-muted-foreground">Market price change</span>}
+          trailing={
             <span
               className={cn(
-                "flex items-center gap-1 type-body tabular-nums",
+                "shrink-0 type-body tabular-nums",
                 isNegative(position.marketPriceChange) ? "text-destructive" : "text-success",
               )}
             >
               {position.marketPriceChangePercent === null
                 ? formatSignedMoney(position.marketPriceChange, currency)
                 : `${formatSignedMoney(position.marketPriceChange, currency)} (${formatPercent(position.marketPriceChangePercent)})`}
-              <ChevronRightIcon aria-hidden="true" className="size-4 text-muted-foreground" />
             </span>
-          </Link>
-        </ListRow>
+          }
+          chevron
+        />
       )}
       <DetailRow label="Market value" value={formatMoney(position.value, currency)} />
       {position.averageCost === null ? null : (

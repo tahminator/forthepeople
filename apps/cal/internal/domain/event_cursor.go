@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"uuid"
+
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type EventCursor struct {
@@ -60,7 +62,7 @@ func encodeCursor(at time.Time, id uuid.UUID) string {
 }
 
 func decodeCursor(value string) (time.Time, uuid.UUID, error) {
-	invalid := fmt.Errorf("%w: the page cursor is not valid", ErrInvalid)
+	invalid := fmt.Errorf("%w: the page cursor is not valid", errs.ErrInvalid)
 
 	raw, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {

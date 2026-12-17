@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type NotificationRepository struct {
@@ -42,7 +43,7 @@ func (r *NotificationRepository) Settings(ctx context.Context, userID uuid.UUID)
 
 	err := r.pool.QueryRow(ctx, selectShowPreviews, userID).Scan(&settings.ShowPreviews)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.NotificationSettings{}, domain.ErrNotFound
+		return domain.NotificationSettings{}, errs.ErrNotFound
 	}
 
 	if err != nil {
@@ -91,7 +92,7 @@ func (r *NotificationRepository) SetMailboxNotify(ctx context.Context, userID, m
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -176,7 +177,7 @@ func (r *NotificationRepository) ClaimNewMail(ctx context.Context, userID, mailb
 
 	err = tx.QueryRow(ctx, lockMailboxForNotify, userID, mailboxID).Scan(&claim.MailboxEmail, &claim.Notify, &notifiedThrough, &claim.ShowPreviews)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.NewMailClaim{}, domain.ErrNotFound
+		return domain.NewMailClaim{}, errs.ErrNotFound
 	}
 
 	if err != nil {

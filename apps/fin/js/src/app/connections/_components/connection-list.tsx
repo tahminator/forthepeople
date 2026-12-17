@@ -1,7 +1,8 @@
+import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { ConnectionSection } from "@/app/connections/_components/connection-section";
-import { ListRow, ListSection } from "@/components/list-section";
-import { LoadMoreButton } from "@/components/load-more-button";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { Connection } from "@/lib/types/api";
 
 function ConnectionSectionSkeleton() {
@@ -58,13 +59,7 @@ export function ConnectionList({
       {connections.map((connection) => (
         <ConnectionSection key={connection.id} connection={connection} />
       ))}
-      {hasMore ? (
-        <ListSection>
-          <ListRow className="p-0">
-            <LoadMoreButton loading={loadingMore} onLoadMore={onLoadMore} />
-          </ListRow>
-        </ListSection>
-      ) : null}
+      {hasMore ? <LoadMoreSection loading={loadingMore} onLoadMore={onLoadMore} /> : null}
     </div>
   );
 }

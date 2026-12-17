@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { draftToFormState, formStateToBody } from "@/lib/draft-fields";
-import { errorMessage } from "@/lib/errors";
 import type { DragTarget } from "@/lib/hooks/use-event-drag";
 import { useCreateDraft, useDeleteDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
 import { useOptimisticEvents } from "@/lib/queries/optimistic-events";

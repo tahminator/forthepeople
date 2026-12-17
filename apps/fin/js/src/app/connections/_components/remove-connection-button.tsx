@@ -1,20 +1,9 @@
 import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { errorMessage } from "@/lib/errors";
+import { ConfirmActionButton } from "@forthepeople/ui/components/confirm-action-button";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useRemoveConnection } from "@/lib/queries/connections";
 
 interface RemoveConnectionButtonProps {
@@ -26,44 +15,25 @@ export function RemoveConnectionButton({ connectionId, name }: RemoveConnectionB
   const remove = useRemoveConnection();
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          size="icon"
-          variant="destructive"
-          className="ml-auto"
-          disabled={remove.isPending}
-          aria-label={`Remove ${name}`}
-        >
-          {remove.isPending ? <Spinner /> : <Trash2Icon />}
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This disconnects the bank and deletes its accounts and transactions from fin.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={() => {
-              remove.mutate(
-                { params: { path: { connectionId } } },
-                {
-                  onError: (error) => {
-                    toast.error(errorMessage(error));
-                  },
-                },
-              );
-            }}
-          >
-            Remove
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionButton
+      label={`Remove ${name}`}
+      icon={<Trash2Icon />}
+      size="icon"
+      className="ml-auto"
+      pending={remove.isPending}
+      title={`Remove ${name}?`}
+      description="This disconnects the bank and deletes its accounts and transactions from fin."
+      confirmLabel="Remove"
+      onConfirm={() => {
+        remove.mutate(
+          { params: { path: { connectionId } } },
+          {
+            onError: (error) => {
+              toast.error(errorMessage(error));
+            },
+          },
+        );
+      }}
+    />
   );
 }

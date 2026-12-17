@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+import { useOptimisticUpdate } from "@forthepeople/platform/lib/queries/optimistic";
+
 import type { NotificationSettings } from "@/lib/types/api";
 
 const settingsKey = $api.queryOptions("get", "/api/notifications/settings").queryKey;
@@ -8,30 +10,6 @@ const accountsKey = $api.queryOptions("get", "/api/accounts").queryKey;
 
 export function useNotificationSettings() {
   return $api.useQuery("get", "/api/notifications/settings");
-}
-
-function useOptimisticSettings() {
-  const queryClient = useQueryClient();
-
-  return {
-    async apply(update: (settings: NotificationSettings) => NotificationSettings) {
-      await queryClient.cancelQueries({ queryKey: settingsKey });
-
-      const previous = queryClient.getQueryData<NotificationSettings>(settingsKey);
-
-      queryClient.setQueryData<NotificationSettings>(settingsKey, (current) =>
-        current === undefined ? current : update(current),
-      );
-
-      return { previous };
-    },
-    rollback(context: { previous: NotificationSettings | undefined } | undefined) {
-      queryClient.setQueryData<NotificationSettings>(settingsKey, context?.previous);
-    },
-    settle() {
-      return queryClient.invalidateQueries({ queryKey: settingsKey });
-    },
-  };
 }
 
 function nextReminderMinutes(
@@ -46,7 +24,7 @@ function nextReminderMinutes(
 }
 
 export function useUpdateNotificationSettings() {
-  const optimistic = useOptimisticSettings();
+  const optimistic = useOptimisticUpdate<NotificationSettings>(settingsKey);
 
   return $api.useMutation("patch", "/api/notifications/settings", {
     onMutate: ({ body }) =>
@@ -64,7 +42,7 @@ export function useUpdateNotificationSettings() {
 
 export function useSetAccountNotification() {
   const queryClient = useQueryClient();
-  const optimistic = useOptimisticSettings();
+  const optimistic = useOptimisticUpdate<NotificationSettings>(settingsKey);
 
   return $api.useMutation("put", "/api/notifications/accounts/{accountId}", {
     onMutate: ({ params, body }) =>

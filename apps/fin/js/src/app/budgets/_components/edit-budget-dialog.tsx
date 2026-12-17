@@ -1,16 +1,9 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
+
+import { FormDialog } from "@forthepeople/ui/components/form-dialog";
 
 import { BudgetForm } from "@/app/budgets/_components/budget-form";
 import { DeleteBudgetButton } from "@/app/budgets/_components/delete-budget-button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { formatAmountInput, formatBudgetName, formatPeriod } from "@/lib/format";
 import { useUpdateBudget } from "@/lib/queries/budgets";
 import type { Budget } from "@/lib/types/api";
@@ -22,26 +15,19 @@ interface EditBudgetDialogProps {
 }
 
 export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDialogProps) {
-  const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
   const name = formatBudgetName(budget);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
+    <FormDialog
+      trigger={children}
+      title="Edit budget"
+      description={`${name} · ${formatPeriod(budget.period)}`}
+      onOpenChange={() => {
         update.reset();
       }}
     >
-      <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Edit budget</DialogTitle>
-          <DialogDescription>
-            {name} · {formatPeriod(budget.period)}
-          </DialogDescription>
-        </DialogHeader>
+      {(close) => (
         <BudgetForm
           defaults={{
             category: budget.category,
@@ -58,7 +44,7 @@ export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDial
               budgetId={budget.id}
               name={name}
               onDeleted={() => {
-                setOpen(false);
+                close();
                 onDeleted?.();
               }}
             />
@@ -66,15 +52,11 @@ export function EditBudgetDialog({ budget, children, onDeleted }: EditBudgetDial
           onSubmit={(body) => {
             update.mutate(
               { params: { path: { budgetId: budget.id } }, body },
-              {
-                onSuccess: () => {
-                  setOpen(false);
-                },
-              },
+              { onSuccess: close },
             );
           }}
         />
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormDialog>
   );
 }

@@ -1,9 +1,10 @@
 import { VideoIcon } from "lucide-react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { isDeclined, isInvitation } from "@/lib/event-status";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 interface EventChipProps {
   event: Event;

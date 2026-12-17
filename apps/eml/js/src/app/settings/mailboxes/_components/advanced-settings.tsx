@@ -1,8 +1,9 @@
 import { ChevronRightIcon, InfoIcon } from "lucide-react";
 
+import { TextField } from "@forthepeople/ui/components/text-field";
+import { Alert, AlertDescription } from "@forthepeople/ui/components/ui/alert";
+
 import { ServerFields } from "@/app/settings/mailboxes/_components/server-fields";
-import { TextField } from "@/components/text-field";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { MailboxDiscovery } from "@/lib/types/api";
 
 export function AdvancedSettings({ discovery }: { discovery: MailboxDiscovery }) {

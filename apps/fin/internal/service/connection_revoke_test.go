@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 func TestRevokeAll(t *testing.T) {
@@ -21,7 +22,7 @@ func TestRevokeAll(t *testing.T) {
 	}{
 		{name: "every bank is removed at Plaid", wantRemoves: 2, wantUnrevoked: []string{}},
 		{name: "Plaid failures are reported by bank name", removeErr: errProviderDown, wantRemoves: 2, wantUnrevoked: []string{"Chase", unnamedInstitution}},
-		{name: "missing Plaid keys report every bank", credentialErr: domain.ErrNotFound, wantUnrevoked: []string{"Chase", unnamedInstitution}},
+		{name: "missing Plaid keys report every bank", credentialErr: errs.ErrNotFound, wantUnrevoked: []string{"Chase", unnamedInstitution}},
 		{name: "credential lookup failure stops deletion", credentialErr: errProviderDown, wantErr: true},
 	}
 
@@ -61,7 +62,7 @@ func TestRevokeAll(t *testing.T) {
 			unrevoked, err := f.service.RevokeAll(t.Context(), f.userID)
 
 			if tt.wantErr {
-				if err == nil || errors.Is(err, domain.ErrNotFound) {
+				if err == nil || errors.Is(err, errs.ErrNotFound) {
 					t.Fatalf("err = %v, want a lookup failure", err)
 				}
 

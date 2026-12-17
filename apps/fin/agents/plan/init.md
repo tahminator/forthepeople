@@ -2,6 +2,13 @@
 
 A personal finance tracker for a small allow-list of users. Go backend (`./`), Vite + React PWA frontend (`./js/`), Postgres migrations (`./db/`), container build (`./infra/`).
 
+> **Monorepo.** fin now lives in `apps/fin` of the forthepeople monorepo with cal and eml. This plan records how fin was built; where it describes repository structure, read it with these moves:
+>
+> - Go module `github.com/tahminator/forthepeople`; the code below `internal/` that every app needs (users, sessions, the OAuth server, push, rate limits, encryption, identity, paging, SPA serving, metrics plumbing) moved to the root `internal/`, and `cmd/seed`, `tools/nocomments` and `.golangci.yml` moved to the repository root. Repository layout and the shared/app split: [AGENTS.md](../../../../AGENTS.md).
+> - The frontend is one workspace package, `apps/fin/js`. The API client (`@forthepeople/platform/lib/api/client`), shared queries, settings, notifications, account, admin, MCP apps, consent, terms and install pages, and the query client come from `packages/platform`; components, hooks and the theme (`packages/ui/src/theme.css`) from `packages/ui`; tsconfig, oxlint (the `ftp` plugin replaced `js/lint/fin-plugin.ts`), oxfmt and Vite config from `packages/config`. Conventions: [STYLEGUIDE.md](../../../../STYLEGUIDE.md).
+> - Commands run from the repository root: `just fin <recipe>` for fin's recipes, and `just lint fin`, `just test fin`, `just install`, `just fmt` for the repo-wide ones. The image builds from the repository root (`docker build -f apps/fin/infra/Dockerfile .`, `just fin docker-build`), with `NODE_VERSION` and `PNPM_VERSION` read from the root `package.json`.
+> - CI/CD (§12) is the shared pipeline in the root `.github/`.
+
 ## 0. Decisions & assumptions
 
 | Topic                 | Decision                                                                                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                    |
@@ -12,7 +19,7 @@ A personal finance tracker for a small allow-list of users. Go backend (`./`), V
 | IDs                   | `uuid DEFAULT uuidv7()` (Postgres 18+)                                                                                                                                                                                                                                                                                                                                   | Time-ordered, non-enumerable                                                                                                           |
 | Enums                 | `text` columns, no `CHECK`; Go `type X string` + consts + `Valid()`; exposed to OpenAPI via huma `enum:"..."` tags                                                                                                                                                                                                                                                       | Requirement (ad); openapi-typescript emits string unions                                                                               |
 | Pagination            | Offset: `page` (1-based) + `pageSize` (max 100); response `Page[T]{items,page,pageSize,total,hasNext}`                                                                                                                                                                                                                                                                   | Readable SQL; huma names generic schemas `PageTransaction`, etc.                                                                       |
-| Migrations            | Explicit step only, via the golang-migrate **CLI** (`migrate -path db -database "$DATABASE_URL" up`, wrapped by `just migrate`). The app binary has no migrate code and the runtime image carries no migration files; production uses the `migrate/migrate` image against `./db` before deploying                                                                        | Schema changes are deliberate; nothing migrates at runtime                                                                             |
+| Migrations            | Explicit step only, via the golang-migrate **CLI** (`migrate -path db -database "$DATABASE_URL" up`, wrapped by `just fin migrate`). The app binary has no migrate code and the runtime image carries no migration files; production uses the `migrate/migrate` image against `./db` before deploying                                                                        | Schema changes are deliberate; nothing migrates at runtime                                                                             |
 | Static assets         | Served from disk at `STATIC_DIR` (not `go:embed`)                                                                                                                                                                                                                                                                                                                        | No directive comments, dev build works without `js/dist`                                                                               |
 | Ops endpoints         | `/healthz`, `/readyz`, `/metrics` on the main `HTTP_ADDR` listener, outside request logging/metrics; the ingress blocks them publicly                                                                                                                                                                                                                                    | Metrics carry per-user labels; one listener is simpler than a second port                                                              |
 | Metric labels         | Every label value is a typed Go enum (`iota` + `String()`), so the set of series is fixed at compile time. Sole exception: `user` (email) on the DB-snapshot gauges, whose values come only from the `users` allow-list                                                                                                                                                  | Easy refactors, locked-down cardinality; per-user counts were requested                                                                |
@@ -555,7 +562,7 @@ CREATE INDEX transactions_user_posted_idx ON transactions (user_id, posted_on DE
 CREATE INDEX transactions_account_posted_idx ON transactions (account_id, posted_on DESC, id DESC);
 ```
 
-Onboarding a user = `just seed <email>` (or an admin adds them in the app); the user then enters their own Plaid and Alpaca keys in the app ([onboarding.md](onboarding.md)). Point `DATABASE_URL` at production and run `just seed-admin <email>` once to bootstrap the first admin.
+Onboarding a user = `just fin seed <email>` (or an admin adds them in the app); the user then enters their own Plaid and Alpaca keys in the app ([onboarding.md](onboarding.md)). Point `DATABASE_URL` at production and run `just fin seed-admin <email>` once to bootstrap the first admin.
 
 Plaid access tokens are encrypted at rest (§5.11). Per-user Plaid and Alpaca `secret`s stay plaintext; protect the DB (network + backups).
 
@@ -568,9 +575,9 @@ Plaid access tokens are encrypted at rest (§5.11). Per-user Plaid and Alpaca `s
 - `serve` (`serve.go`): `config.NewFromEnv` → `encryption.New(cfg.SecretKey)` → `pgxpool.New` → construct every postgres repo → `recorder := metrics.Prometheus{}` → `metrics.WatchDatabase(metricsRepo, pool)` → Plaid provider (shared `*http.Client` with timeout, recorder) → Google identity provider (`oidc.NewProvider` for `https://accounts.google.com`) → services → handlers → `go scheduler.Run(ctx)` → `server.WithOps(server.Observe(mux, …), health)` → one `http.Server` with `ReadHeaderTimeout`, run until `signal.NotifyContext(SIGINT, SIGTERM)`, then `Shutdown` with timeout. All DI is explicit constructor calls in this one function (requirement m).
 - `openapi` (`openapi.go`): builds the huma API on a throwaway mux with `server.Handlers{}` (nil handler pointers are fine: registration reads types only), writes `api.OpenAPI()` as indented JSON to stdout. No env, no DB. `just gen` redirects it to `./openapi.json` (gitignored).
 
-Migrations are not a command of this binary: `just migrate`, `just migrate-down N`, `just migrate-version` and `just migration <name>` call the golang-migrate CLI directly.
+Migrations are not a command of this binary: `just fin migrate`, `just fin migrate-down N`, `just fin migrate-version` and `just fin migration <name>` call the golang-migrate CLI directly.
 
-`cmd/sandbox-reset-login/main.go` (dev-only, `just sandbox-reset-login <connection-id>`): loads the connection via `ConnectionRepository.FindByID`, refuses unless the owner's credential environment is `sandbox`, decrypts the token, calls the Plaid provider's `ResetLogin` (`/sandbox/item/reset_login`). Not part of `provider.Provider` and not in the production binary.
+`cmd/sandbox-reset-login/main.go` (dev-only, `just fin sandbox-reset-login <connection-id>`): loads the connection via `ConnectionRepository.FindByID`, refuses unless the owner's credential environment is `sandbox`, decrypts the token, calls the Plaid provider's `ResetLogin` (`/sandbox/item/reset_login`). Not part of `provider.Provider` and not in the production binary.
 
 `cmd/seed/main.go` — a separate dev/onboarding binary. It reads `DATABASE_URL` from the environment (`just` loads `.env`), takes everything else as flags, and reuses the postgres repositories instead of carrying its own SQL. [onboarding.md](onboarding.md) replaced the credential flags below with `-email` and `-admin`; users now enter their keys in the app. The original version:
 
@@ -1132,6 +1139,7 @@ Request logging: `slog` JSON handler, one line per request from the same middlew
 
 - If the requested path exists under `STATIC_DIR` → serve it. `/assets/*` gets `Cache-Control: public, max-age=31536000, immutable`; `index.html`, `sw.js`, `manifest.webmanifest` get `no-cache`.
 - Otherwise → `index.html` (client-side routes). `/api/*` never falls through (explicit 404 in `routes.go`).
+- Since the monorepo, SPA serving is the shared `httpkit.NewSPA` (fin adds its `map-fonts/` static directory in `server/spa.go`), and `index.html` is sent with `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, as cal already did. In the app, an unknown path redirects to `/`.
 
 ### 5.10 Go lint and style enforcement
 
@@ -1275,12 +1283,12 @@ Manual verification (complex, cross-system flows):
 1. Google login inside the installed PWA on iOS and Android; a non-allow-listed email lands on `/login?error=not_allowed`.
 2. Plaid sandbox link (`user_good` / `pass_good`) → accounts and transactions appear; `access_token_ciphertext` in the DB does not start with `access-sandbox-`.
 3. Sandbox OAuth institution ("Platypus OAuth Bank") through `/connections/oauth` on a phone.
-4. Re-auth (with `SYNC_COOLDOWN=0` so Refresh is not throttled): `just sandbox-reset-login <id>` → tap Refresh (or set `SYNC_CRON="* * * * *"` and wait a minute) → `GET /api/notifications` lists it, banner + nav badge appear, `fin_syncs_total{outcome="reauth_required"}` increments → Reconnect → banner clears and sync succeeds.
+4. Re-auth (with `SYNC_COOLDOWN=0` so Refresh is not throttled): `just fin sandbox-reset-login <id>` → tap Refresh (or set `SYNC_CRON="* * * * *"` and wait a minute) → `GET /api/notifications` lists it, banner + nav badge appear, `fin_syncs_total{outcome="reauth_required"}` increments → Reconnect → banner clears and sync succeeds.
 5. Install gate on every platform in §6.5.
 6. `/readyz` flips to 503 with Postgres stopped and back to 200 after restart.
 7. Docker image serves the PWA, API, `/swagger`.
 8. Cooldown: tap Refresh twice within `SYNC_COOLDOWN` → the second tap shows no toast, `fin_syncs_total{trigger="manual",outcome="throttled"}` increments; per-connection Sync returns 429. Restart the server and tap again → still throttled (`SELECT * FROM rate_limits` shows the row). Fire two per-connection syncs at once with `curl` → exactly one runs.
-9. Scheduler failure: with `SYNC_CRON="* * * * *"`, break the seeded credential (`UPDATE user_provider_credentials SET secret = 'invalid'`) → within a minute `fin_syncs_total{trigger="scheduled",outcome="error"}`, `fin_scheduled_sync_runs_total{outcome="partial_failure"}` and `fin_scheduled_sync_last_run_failed_connections` rise on `:8080/metrics`; re-running `just seed` with the real values restores the credential.
+9. Scheduler failure: with `SYNC_CRON="* * * * *"`, break the seeded credential (`UPDATE user_provider_credentials SET secret = 'invalid'`) → within a minute `fin_syncs_total{trigger="scheduled",outcome="error"}`, `fin_scheduled_sync_runs_total{outcome="partial_failure"}` and `fin_scheduled_sync_last_run_failed_connections` rise on `:8080/metrics`; re-running `just fin seed` with the real values restores the credential.
 
 ## 6. Frontend
 
@@ -1522,14 +1530,14 @@ oxfmt preserves the single blank lines we write, so it never collapses the natur
 ### 6.7 Re-auth indicator
 
 - `useNotifications()` (`lib/queries/notifications.ts`): `$api.useQuery("get", "/api/notifications", …)` with `refetchOnWindowFocus: true` and `refetchInterval: 5 * 60_000`, so reopening the PWA re-checks immediately.
-- `reauth-banner.tsx` (rendered by AppShell above every authed page): pending or error → renders nothing (non-blocking); data with items → shadcn destructive `Alert`: "**Chase** needs you to sign in again" + **Fix** link to `/connections`.
+- `reauth-banner.tsx` (rendered by AppShell above every authed page): pending or error → renders nothing (non-blocking); data with items → shadcn destructive `Alert`: "**Chase** needs you to sign in again" + **Fix** link to `/connections`. Since the monorepo it is the shared `ReconnectBanner`: one tappable card per institution, "Reconnect Chase" with "Chase needs you to sign in again to keep syncing.", linking to `/connections`.
 - The bottom nav is icon-only: each tab is a lucide icon with an `aria-label`, and the active tab gets the pill highlight. The Connections tab shows a shadcn `Badge` with `total` when > 0, at the icon's bottom right.
 - Connections page: a `needs_reauth` row shows a "Sign-in needed" badge, the date since, and a **Reconnect** button. `use-plaid-launcher.ts` opens Link in update mode with the token from `useReauthLinkToken(connectionId)`; `onSuccess` → `useCompleteReauth` → invalidations clear the banner.
 - Re-auth stays in-app: the indicator appears whenever the app is opened or refocused. Push notifications exist only for over-budget alerts ([budgets.md](budgets.md)).
 
 ## 7. Infrastructure
 
-`infra/compose.yaml` — local Postgres only:
+`infra/compose.yaml` — local Postgres only. Since the monorepo it also sets `name: fin`, so its database volume is not shared with eml's (both used to be the compose project `infra`):
 
 ```yaml
 services:
@@ -1548,9 +1556,9 @@ volumes:
   pgdata:
 ```
 
-`infra/Dockerfile` (build context = repo root; `just docker-build`): stages `go-base` → `spec` (`go run . openapi`) → `go-build` (`CGO_ENABLED=0`) → `web` (`node:${NODE_VERSION}`, standalone pnpm `${PNPM_VERSION}`, `pnpm install --frozen-lockfile`, `pnpm build` with the generated spec) → `gcr.io/distroless/static-debian13:nonroot` with `/app/fin` and `/app/static`, `STATIC_DIR=/app/static`, port 8080, `CMD ["serve"]`. The file in the repo is the source of truth.
+`infra/Dockerfile` (build context = repo root, now the monorepo root; `just fin docker-build`): stages `go-base` → `spec` (`go run . openapi`) → `go-build` (`CGO_ENABLED=0`) → `web` (`node:${NODE_VERSION}`, standalone pnpm `${PNPM_VERSION}`, `pnpm install --frozen-lockfile`, `pnpm build` with the generated spec) → `gcr.io/distroless/static-debian13:nonroot` with `/app/fin` and `/app/static`, `STATIC_DIR=/app/static`, port 8080, `CMD ["serve"]`. The file in the repo is the source of truth.
 
-`GO_VERSION`, `NODE_VERSION`, `PNPM_VERSION` come from `go.mod`, `js/package.json#devEngines.runtime.version` and `js/package.json#packageManager` via `just docker-build`. No migration files are in the image. Production migrations, run before deploying:
+`GO_VERSION`, `NODE_VERSION`, `PNPM_VERSION` come from the root `go.mod`, `package.json#devEngines.runtime.version` and `package.json#packageManager` via `just fin docker-build`. No migration files are in the image. Production migrations, run before deploying:
 
 ```
 docker run --rm -v "$PWD/db:/migrations" migrate/migrate -path=/migrations -database "$DATABASE_URL" up
@@ -1562,6 +1570,8 @@ docker run --rm -v "$PWD/db:/migrations" migrate/migrate -path=/migrations -data
 ## 8. Justfile
 
 The `Justfile` in the repo root is the source of truth; `just --list` shows every recipe with its `[doc()]` description. Groups:
+
+Since the monorepo, fin's recipes are in `apps/fin/Justfile`, run as `just fin <recipe>`: setup (`db`, `db-stop`), database (`migrate`, `migrate-down n`, `migrate-version`, `migration name`, `seed email`, `seed-admin email`, `seed-dev email`), dev (`gen`, `dev-api`, `dev-web`, `dev`), `sandbox-reset-login connection_id`, `vapid-keys`, `build` and `docker-build`. `install`, the quality recipes (`lint`, `lint-go`, `lint-js`, `fmt-check-go`, `fix`, `fmt`, `test`, `cover`) and `outdated` are in the root `Justfile`, and `lint`, `lint-go`, `lint-js`, `fmt-check-go` and `test` take the app (`just test fin`). The original table:
 
 | Group    | Recipes                                                                                                                    |
 | -------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -1682,215 +1692,11 @@ Each milestone ends with `just lint && just test` green, and any business logic 
 
 ## 12. Phase 2 — CI/CD
 
-### 12.1 Approach
+fin's per-repository pipeline was built from this section, and eml and cal copied it. Since cal, eml and fin moved into the forthepeople monorepo, one pipeline in the root `.github/` builds, tags and deploys all three apps. Its contract, §12 with the same section numbers (§12.11 for the PR slash commands), is in [the root ci-cd.md](../../../../agents/plan/ci-cd.md), and §12.12 there lists what changed from the per-repository pipeline.
 
-Copy the reference repositories; do not invent mechanisms they do not use. When this section is silent, do what the reference does. Deliberate deviations are listed in §12.9 and nowhere else.
+For fin specifically:
 
-| Reference (local checkout)                                | What to take from it                                                                                                                                                                                             |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `~/github/Patina-Network/members-admin-dashboard/.github` | **Primary template.** Backend + frontend app with one image: `ci.yml`/`cd.yml` job graph, composite actions, `src/consts.ts`, `build-image`, `create-tag`, `promote-image`, `deploy`, `pretest`, `test` scripts. |
-| `~/github/Patina-Network/members-grpc-service/.github`    | Migration testing (`src/test/run-migration-tests.ts` with `LocalPostgresClient`), production migration step inside the deploy job (`composite/migrate`).                                                         |
-| `~/github/Patina-Network/codebloom/.github`               | Separate backend pre-test vs test, frontend pre-test (lint, typecheck, build; no tests).                                                                                                                         |
-| `~/github/tahminator/abclang/.github`                     | Personal-account variant: hardcoded Docker Hub username, `k8s-personal` deploy target.                                                                                                                           |
-| `~/github/tahminator/pipeline`                            | `DockerClient`, `GitHubClient`, `VersioningClient`, `LocalPostgresClient`, and the setup action. Use these APIs only: no Octokit, no `gh api`, no hand-rolled HTTP.                                              |
-
-```mermaid
-flowchart LR
-  subgraph CI[ci.yaml]
-    BT[backendTest] --> BI[buildImage]
-    FT[frontendTest] --> BI
-    TM[testMigrations] --> BI
-    BI -->|main only| CT[createTag]
-  end
-  BI -->|PR| PRC[PR comment with staging tags]
-  CT -->|tag push X.Y.Z| PI
-  subgraph CD[cd.yaml]
-    PI[promoteImage] --> DP[deployProduction: migrate, then GitOps PR]
-  end
-```
-
-- **PR:** checks → build image tagged `staging-<short-sha>` and `sha-<full-sha>` → PR comment listing the tags. Nothing is deployed; there is no staging infrastructure.
-- **main:** checks → build image tagged `<short-sha>` and `sha-<full-sha>` → `createTag` creates the next semver Git tag via `GitHubClient.createTag`, which pushes a tag event that starts CD.
-- **CD:** promote the image of the tag's parent commit to `<version>` and `latest` → apply production migrations → open and merge the image-tag PR in `tahminator/k8s-personal`. Flux reconciles; CI never touches the cluster.
-
-### 12.2 Layout
-
-```text
-.github/
-├── workflows/
-│   ├── ci.yaml
-│   └── cd.yaml
-├── composite/
-│   ├── pretest/action.yaml
-│   ├── frontend-pretest/action.yaml
-│   ├── test/action.yaml
-│   ├── build-image/action.yaml
-│   ├── create-tag/action.yaml
-│   ├── promote-image/action.yaml
-│   ├── migrate/action.yaml
-│   └── deploy/action.yaml
-└── scripts/
-    ├── .gitignore
-    ├── package.json
-    ├── bun.lock
-    ├── tsconfig.json
-    ├── oxlint.config.ts
-    ├── oxfmt.config.ts
-    └── src/
-        ├── lib/
-        │   ├── consts.ts
-        │   └── env.ts
-        ├── pretest/
-        │   ├── backend/index.ts
-        │   └── frontend/index.ts
-        ├── test/
-        │   ├── backend/index.ts
-        │   └── migrations/index.ts
-        ├── build-image/index.ts
-        ├── create-tag/index.ts
-        ├── promote-image/index.ts
-        └── deploy/index.ts
-```
-
-Every callable script is an `index.ts` under at least one grouping directory and is invoked by directory, as the references do: `bun run .github/scripts/src/<dir>`. Non-callable modules live only in `src/lib/`.
-
-### 12.3 Script conventions
-
-Copied from the references:
-
-- Scripts with arguments parse them at module level, before `main`, with static imports:
-  ```ts
-  const { releaseTag } = await yargs(hideBin(process.argv))
-    .option("releaseTag", { type: "string", describe: "…", demandOption: true })
-    .strict()
-    .parse();
-  ```
-  Scripts without arguments do not import yargs.
-- All work happens in `async function main()`. Each file ends with:
-  ```ts
-  main()
-    .then(() => {
-      process.exit(0);
-    })
-    .catch((e) => {
-      console.error(e);
-      process.exit(1);
-    });
-  ```
-- `main` starts with `parseCiEnv([...])` from `src/lib/env.ts` for every environment variable it reads (the helper returns a typed record and throws listing all missing names). It replaces the references' inline `requiredEnv` calls.
-- `src/lib/consts.ts`: `GITHUB_OWNER = "tahminator"`, `GITHUB_REPOSITORY = "fin"`, `K8S_MANIFESTS_REPOSITORY = "k8s-personal"`, `DOCKER_HUB_USERNAME = "tahminator"`, `DOCKER_REPOSITORY = "fin"`, `KUSTOMIZATION_FILE_PATH = "base/production/fin/kustomization.yaml"`, and `shortSha(sha)` exactly as in members-admin-dashboard (throws unless 40 lowercase hex characters; returns the first 7).
-- `package.json`: scripts `typecheck`, `test`, `fix`, `lint`, `lint:fix`, `fmt`, `fmt:fix` as in the references. Dependencies are `@tahminator/pipeline` (pinned `1.0.105`) and `yargs` only. Dev dependencies are `@types/bun`, `@types/yargs`, `oxfmt`, `oxlint` and `typescript`. Keep fin's existing `tsconfig.json`, `oxlint.config.ts` and `oxfmt.config.ts`, rather than the Patina-only `@Patina-Network/cicd-config`.
-- Repository style applies: no comments anywhere in `.github` (this also drops the references' `# vX` pin comments and `yaml-language-server` line), natural blank lines between logical blocks, and no extra validation beyond what the references do.
-
-### 12.4 Scripts
-
-| Script             | Args                                                                                                                  | Env                                                                                              | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pretest/backend`  | —                                                                                                                     | —                                                                                                | `just lint-go` (golangci-lint, no-comments check), then `golangci-lint fmt --diff ./...`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `pretest/frontend` | —                                                                                                                     | —                                                                                                | `pnpm --dir js install --frozen-lockfile`, `just gen`, `pnpm --dir js check`, `pnpm --dir js build`. No frontend tests.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `test/backend`     | —                                                                                                                     | —                                                                                                | `just test`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `test/migrations`  | —                                                                                                                     | —                                                                                                | Copy grpc `run-migration-tests.ts`: `await using pgClient = await LocalPostgresClient.create({ database: "fin" })`, build `DATABASE_URL` from `pgClient.state` (`sslmode=disable`), then via `$.env({...process.env, DATABASE_URL})` run `just migrate && just migrate && just migrate-down 1 && just migrate && just migrate-down -all && just migrate`.                                                                                                                                                                                                                           |
-| `build-image`      | `--environment staging\|production` (choices, `satisfies Environment[]`), `--sha` (required), `--prId` (default `""`) | `DOCKER_HUB_PAT`, `_GITHUB_APP_APP_ID`, `_GITHUB_APP_INSTALLATION_ID`, `_GITHUB_APP_PEM_CONTENT` | Copy members-admin-dashboard `build-image` with a single `linux/amd64` platform. Tags: staging `[staging-<short>, sha-<sha>]`, production `[<short>, sha-<sha>]`. `dockerFileLocation: "infra/Dockerfile"`, `dockerRepository: DOCKER_REPOSITORY`. Pass `buildArgs` `GO_VERSION` (from the `go` directive in `go.mod`), `NODE_VERSION` (`js/package.json` `devEngines.runtime.version`) and `PNPM_VERSION` (`packageManager` without the `pnpm@` prefix and `+hash` suffix), matching `just docker-build`. If `prId` is set, send the reference PR comment listing the pushed tags. |
-| `create-tag`       | —                                                                                                                     | GitHub App vars                                                                                  | Verbatim members-admin-dashboard `create-tag`: `VersioningClient(ghClient, VersionUpdatingStrategy.NONE)`, `ghClient.createTag({ nextTag: await versioningClient.next(), onPreTagCreate })`. Versions are plain `X.Y.Z`; the first is `1.0.0`.                                                                                                                                                                                                                                                                                                                                      |
-| `promote-image`    | `--releaseTag`, `--sha` (both required)                                                                               | `DOCKER_HUB_PAT`                                                                                 | `promoteDockerImage({ originalTag: shortSha(sha), newGithubTags: [releaseTag, "latest"], repository: DOCKER_REPOSITORY })`.                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `deploy`           | `--releaseTag` (required)                                                                                             | GitHub App vars                                                                                  | `updateK8sTagWithPR({ manifestRepo: [GITHUB_OWNER, K8S_MANIFESTS_REPOSITORY], originRepo: [GITHUB_OWNER, GITHUB_REPOSITORY], kustomizationFilePath: KUSTOMIZATION_FILE_PATH, imageName: \`${DOCKER_HUB_USERNAME}/${DOCKER_REPOSITORY}\`, newTag: releaseTag, environment: "production" })`. Production only, so there is no `--sha`or`--environment`.                                                                                                                                                                                                                               |
-
-Production migrations in CD have no script. As in grpc, the `migrate` composite runs the Justfile recipe: `just migrate` (which already reads `DATABASE_URL`). The `/try` slash command (§12.11) runs the same recipe from its script.
-
-### 12.5 Composite actions
-
-Same shape as members-admin-dashboard: `name`, `description`, UPPER_SNAKE `inputs` with descriptions, `runs.using: composite`, and one named step with `shell: bash` and `run: bun run .github/scripts/src/<dir> --flag "${{ inputs.X }}"`.
-
-| Composite          | Inputs                                       | Runs                                                              |
-| ------------------ | -------------------------------------------- | ----------------------------------------------------------------- |
-| `pretest`          | —                                            | `src/pretest/backend`                                             |
-| `frontend-pretest` | —                                            | `src/pretest/frontend`                                            |
-| `test`             | —                                            | `src/test/backend`                                                |
-| `build-image`      | `ENVIRONMENT`, `SHA`, `PR_ID` (default `""`) | `src/build-image`                                                 |
-| `create-tag`       | —                                            | `src/create-tag`                                                  |
-| `promote-image`    | `RELEASE_TAG`, `SHA`                         | `src/promote-image`                                               |
-| `migrate`          | —                                            | `just migrate`; caller supplies `DATABASE_URL` through step `env` |
-| `deploy`           | `RELEASE_TAG`                                | `src/deploy`                                                      |
-
-As in grpc, the workflow step runs `test/migrations` directly; it has no composite.
-
-### 12.6 `ci.yaml`
-
-Header as in members-admin-dashboard: `name: CI`, `run-name: Running continuous integration on ${{ github.actor }}'s commits`, top-level `permissions: contents: read`, `on: push: branches: [main]` and `pull_request`, `concurrency: group: ci-${{ github.ref }}`, `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
-
-Every job: camelCase id with a `name`, `runs-on: ubuntu-26.04`, step `Checkout Repository` using `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1`, then step `Setup Pipeline` calling `tahminator/pipeline/actions/setup@3fe33a6496cc37947213e96e6f03445afa2e2a9c` (1.0.105) directly with `SECRETS: ${{ toJSON(secrets) }}` and `LINT_CI: true`, plus the job's install inputs. There is no local setup wrapper.
-
-| Job                                                                                                  | Needs / condition                                                                   | Extra setup inputs                                                                                                                                                   | Steps                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backendTest` "Backend tests"                                                                        | —                                                                                   | `INSTALL_GO: true`, `GO_VERSION_FILE: go.mod`, `INSTALL_JUST: true`, `INSTALL_GOLANGCI_LINT: true`                                                                   | `pretest`, then `test` composites                                                                                                                                                                                                                                               |
-| `frontendTest` "Frontend tests"                                                                      | —                                                                                   | `INSTALL_GO: true`, `GO_VERSION_FILE: go.mod`, `INSTALL_JUST: true`, `INSTALL_NPM: true`, `NODE_VERSION: "26.13.1"`, `INSTALL_PNPM: true`, `PNPM_VERSION: "12.21.0"` | `frontend-pretest` composite                                                                                                                                                                                                                                                    |
-| `testMigrations` "Test database migrations"                                                          | `timeout-minutes: 10`                                                               | `INSTALL_JUST: true`, `INSTALL_MIGRATE: "true"`                                                                                                                      | `run: bun run .github/scripts/src/test/migrations`                                                                                                                                                                                                                              |
-| `buildImage` "Build ${{ github.event_name == 'pull_request' && 'staging' \|\| 'production' }} image" | needs all three checks; no `if` (PR and main)                                       | —                                                                                                                                                                    | Checkout with `ref: ${{ github.event.pull_request.head.sha \|\| github.sha }}`; `build-image` composite with `ENVIRONMENT` (staging on PR, else production), `SHA: ${{ github.event.pull_request.head.sha \|\| github.sha }}`, `PR_ID: ${{ github.event.pull_request.number }}` |
-| `createTag` "Create new tag"                                                                         | needs `buildImage`; `if: github.ref_name == 'main'`; `permissions: contents: write` | —                                                                                                                                                                    | `create-tag` composite                                                                                                                                                                                                                                                          |
-
-### 12.7 `cd.yaml`
-
-Header as in members-admin-dashboard: `name: CD`, `run-name: Running continuous deployment on ${{ github.actor }}'s commits`, `permissions: contents: read`, `on: push: tags: ["*"]`, `concurrency: group: cd`, `cancel-in-progress: false`.
-
-| Job                                                      | Details                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `promoteImage` "Promote image to ${{ github.ref_name }}" | Checkout with `fetch-depth: 2`; setup; step `Get parent SHA` (`id: parent`) runs `echo "sha=$(git rev-parse ${{ github.sha }}^1)" >> "$GITHUB_OUTPUT"`; `promote-image` composite with `RELEASE_TAG: ${{ github.ref_name }}`, `SHA: ${{ steps.parent.outputs.sha }}`.                                                                                                                                         |
-| `deployProduction` "Deploy to production"                | `needs: promoteImage`; job concurrency `deploy-production`, `cancel-in-progress: false`; `timeout-minutes: 20`; setup adds `INSTALL_JUST: true`, `INSTALL_MIGRATE: "true"`; step `Migrate production database` uses the `migrate` composite with `env: DATABASE_URL: ${{ secrets.PRODUCTION_MIGRATION_DATABASE_URL }}`; step `Deploy` uses the `deploy` composite with `RELEASE_TAG: ${{ github.ref_name }}`. |
-
-`GitHubClient.createTag` creates a release commit whose parent is the `main` head at tag time. With `VersionUpdatingStrategy.NONE`, its tree equals the parent's tree. That is why CD promotes the parent SHA's image, and why migrations from the tag checkout match that image. The first deploy replaces the `newTag: changeme` placeholder in `k8s-personal`.
-
-### 12.8 Secrets and prerequisites
-
-Repository-level Actions secrets only; no GitHub environments. `tahminator/omnis` fans out its shared secrets to every personal repository. `gh secret list --repo tahminator/fin` returned `[]` during planning, so confirm the names once IaC has been applied.
-
-| Secret                                                                                  | Use                                                                          |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `DOCKER_HUB_PAT` (shared)                                                               | `DockerClient` as `tahminator`: build, push, promote.                        |
-| `_GITHUB_APP_APP_ID`, `_GITHUB_APP_INSTALLATION_ID`, `_GITHUB_APP_PEM_CONTENT` (shared) | `GitHubClient.createWithGithubAppToken`: PR comment, release tag, GitOps PR. |
-| `PRODUCTION_MIGRATION_DATABASE_URL` (fin-specific)                                      | `DATABASE_URL` for `just migrate` in CD and `/try`; TLS, migration role.     |
-
-`SONAR_TOKEN` is also shared, but unused because fin has no Sonar project.
-
-Pipeline 1.0.105 provides the two capabilities fin needed beyond the references: the setup input `INSTALL_GOLANGCI_LINT` (used by `backendTest`), and `LocalPostgresClient.create({ database, version })`. `test/migrations` passes `version: 19` because fin's migrations use `uuidv7()`, which needs Postgres 18 or newer.
-
-Other prerequisites:
-
-- Install the GitHub App on `tahminator/fin` (Contents: write, Pull requests: write) and `tahminator/k8s-personal` (Contents: write, Pull requests: write).
-- Make GitHub-hosted runners able to reach the production database.
-- Keep the Docker Hub image publicly readable, or provision a pull secret.
-- Production nodes must support linux/amd64.
-- In `k8s-personal/base/production/fin/secrets.yaml`, fill `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY`, then SOPS-encrypt the file. Keep the 32-byte `SECRET_KEY` stable across deployments, or stored Plaid access tokens become unreadable.
-- Register `https://fin.tahmid.io/auth/google/callback` with Google and `https://fin.tahmid.io/connections/oauth` with Plaid; configure DNS. The server never migrates on startup.
-
-### 12.9 Deviations from the references
-
-- One `linux/amd64` image and Docker repository: no arch matrix and no `-arm` repository.
-- No Sonar or coverage upload and no staging deploy jobs. The `/try` and `/revert` slash commands (§12.11) are fin-specific.
-- No same-repository `if` guard on `buildImage`; it runs on every PR.
-- Docker Hub username is a constant (`abclang` style); there is no `DOCKER_HUB_USERNAME` secret.
-- `build-image` passes `GO_VERSION`, `NODE_VERSION` and `PNPM_VERSION` build args, which `infra/Dockerfile` requires.
-- Production migrations use one `DATABASE_URL` secret and fin's existing `just migrate` recipe, not grpc's `DATABASE_*` parts and `migrate-prod` recipe.
-- `parseCiEnv` in `src/lib/env.ts` replaces inline `requiredEnv`; constants live in `src/lib/consts.ts` instead of `src/consts.ts`; scripts have a second grouping level (`pretest/backend`, `test/migrations`, …).
-- Repository no-comments rule: no pin version comments.
-
-### 12.10 Acceptance
-
-1. `bun run --cwd .github/scripts test` passes (typecheck, oxfmt, oxlint), which is what `LINT_CI` runs.
-2. `actionlint .github/workflows/ci.yaml .github/workflows/cd.yaml` passes.
-3. Locally, `pretest/backend`, `pretest/frontend` and `test/backend` succeed.
-4. `test/migrations` passes against `LocalPostgresClient` Postgres 19.
-5. Scripts reject unknown arguments (strict yargs) and report missing environment variables.
-6. `just docker-build` still builds the image with the same build arguments `build-image` passes.
-7. Remote delivery is proven only by real runs once secrets exist:
-   - a PR run pushes `staging-<short>` and `sha-<sha>` and comments on the PR;
-   - a main run pushes `<short>` and `sha-<sha>` and creates the next tag;
-   - CD promotes that image, migrates and merges the `k8s-personal` PR.
-
-   Flux reconciliation and app health are checked separately.
-
-### 12.11 PR slash commands
-
-`slash.yaml` uses `tahminator/pipeline/actions/commands`, which checks that the commenter has write access and dispatches `try-command.yml` or `revert-command.yml` on the PR head ref. Both share the `deploy-production` concurrency group with CD and report through a PR comment and a status check on the PR head.
-
-- `/try` (`src/try`): waits for the PR's `staging-<short>` image, reads the production tag from `k8s-personal`, then applies pending migrations from the PR branch to production with `just migrate` (up only, never down), then deploys the staging image with the `deploy` mechanism. The workflow installs just and golang-migrate in setup (`INSTALL_JUST: true`, `INSTALL_MIGRATE: "true"`) and passes `DATABASE_URL: ${{ secrets.PRODUCTION_MIGRATION_DATABASE_URL }}` to the script step. Migrations run only once the image exists, so a missing image never migrates production. The script reads `migrate version` before and after and reports, for example, `Migrated production from version 8 to version 13` or `No pending migrations (version 8)`. A dirty database or a failed migration fails `/try` without deploying; the PR comment and status check point to the run logs and never include raw migrate output.
-- `/revert` (`src/revert`): restores the image and database state from before the PR's `/try`, as long as production still runs the tried image and the production database is still at the schema version recorded after `/try`. It first checks that the database is clean and has not advanced, rolls migrations down to the recorded pre-`/try` version, verifies the resulting version, then deploys the restored image. A dirty or changed database or a failed rollback fails without deploying.
+- Image `tahminator/fin`, manifest `base/production/fin/kustomization.yaml` in `k8s-personal`, migrations in `apps/fin/db`, production migration secret `FIN_PRODUCTION_MIGRATION_DATABASE_URL`.
+- Release tags are `fin-X.Y.Z`, continuing from fin's last standalone release, `1.0.97`.
+- `/try app=fin` and `/revert app=fin` deploy and roll back fin from a PR.
+- Register `https://fin.tahmid.io/auth/google/callback` with Google and `https://fin.tahmid.io/connections/oauth` with Plaid. Keep fin's `SECRET_KEY` stable across deployments, or stored Plaid access tokens and provider keys become unreadable.

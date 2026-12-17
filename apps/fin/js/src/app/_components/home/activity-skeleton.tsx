@@ -1,6 +1,8 @@
-import { LoadingRegion, RangePickerSkeleton } from "@/components/skeletons";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Card, CardContent, CardHeader, CardTitle } from "@forthepeople/ui/components/ui/card";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
+import { RangePickerSkeleton } from "@/components/skeletons";
 
 export function ActivityContentSkeleton() {
   return (

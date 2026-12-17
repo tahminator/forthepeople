@@ -13,6 +13,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
 )
 
 const testCooldown = 10 * time.Minute
@@ -22,28 +24,28 @@ type fakeSyncLimiter struct {
 	retryAfter time.Duration
 	err        error
 	calls      []string
-	limits     []domain.RateLimit
+	limits     []ratelimit.Limit
 }
 
-func (l *fakeSyncLimiter) Allow(_ context.Context, limit domain.RateLimit, key string) (domain.RateLimitDecision, error) {
+func (l *fakeSyncLimiter) Allow(_ context.Context, limit ratelimit.Limit, key string) (ratelimit.Decision, error) {
 	l.calls = append(l.calls, "allow:"+key)
 	l.limits = append(l.limits, limit)
 
 	if l.err != nil {
-		return domain.RateLimitDecision{}, l.err
+		return ratelimit.Decision{}, l.err
 	}
 
-	return domain.RateLimitDecision{Allowed: !l.refuse, RetryAfter: l.retryAfter}, nil
+	return ratelimit.Decision{Allowed: !l.refuse, RetryAfter: l.retryAfter}, nil
 }
 
-func (l *fakeSyncLimiter) Stamp(_ context.Context, limit domain.RateLimit, key string) error {
+func (l *fakeSyncLimiter) Stamp(_ context.Context, limit ratelimit.Limit, key string) error {
 	l.calls = append(l.calls, "stamp:"+key)
 	l.limits = append(l.limits, limit)
 
 	return l.err
 }
 
-func (l *fakeSyncLimiter) Release(_ context.Context, limit domain.RateLimit, key string) error {
+func (l *fakeSyncLimiter) Release(_ context.Context, limit ratelimit.Limit, key string) error {
 	l.calls = append(l.calls, "release:"+key)
 	l.limits = append(l.limits, limit)
 
@@ -71,8 +73,8 @@ func TestManualSyncInsideCooldownIsThrottledWithoutProviderCall(t *testing.T) {
 
 	_, err := f.service.SyncOne(t.Context(), f.userID, f.connection.ID)
 
-	var throttled *domain.ThrottledError
-	if !errors.As(err, &throttled) || !errors.Is(err, domain.ErrThrottled) {
+	var throttled *errs.ThrottledError
+	if !errors.As(err, &throttled) || !errors.Is(err, errs.ErrThrottled) {
 		t.Fatalf("SyncOne error = %v, want ThrottledError", err)
 	}
 
@@ -88,7 +90,7 @@ func TestManualSyncInsideCooldownIsThrottledWithoutProviderCall(t *testing.T) {
 		t.Errorf("limiter calls = %v", limiter.calls)
 	}
 
-	want := domain.RateLimit{Scope: domain.RateLimitScopeSync, Max: 1, Window: testCooldown}
+	want := ratelimit.Limit{Scope: domain.RateLimitScopeSync, Max: 1, Window: testCooldown}
 	if limiter.limits[0] != want {
 		t.Errorf("limit = %+v, want %+v", limiter.limits[0], want)
 	}
@@ -147,7 +149,7 @@ func TestFailedSyncReleasesCooldownButReauthDoesNot(t *testing.T) {
 		wantRelease bool
 	}{
 		{name: "provider failure", err: errProviderDown, wantRelease: true},
-		{name: "reauth required", err: fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", domain.ErrReauthRequired), wantRelease: false},
+		{name: "reauth required", err: fmt.Errorf("plaid ITEM_LOGIN_REQUIRED: %w", errs.ErrReauthRequired), wantRelease: false},
 	}
 
 	for _, tt := range tests {
@@ -205,8 +207,8 @@ func TestCooldownIsNotCheckedForAnotherUsersConnection(t *testing.T) {
 	limiter := withCooldown(f)
 
 	err := f.service.Sync(t.Context(), f.userID, f.accountID, metrics.SyncTriggerManual)
-	if !errors.Is(err, domain.ErrNotFound) {
-		t.Fatalf("Sync error = %v, want %v", err, domain.ErrNotFound)
+	if !errors.Is(err, errs.ErrNotFound) {
+		t.Fatalf("Sync error = %v, want %v", err, errs.ErrNotFound)
 	}
 
 	if len(limiter.calls) != 0 {

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 type EmptyInput struct{}
@@ -162,11 +163,11 @@ func (t *toolset) listEvents(ctx context.Context, input ListEventsInput) (ListEv
 	}
 
 	if !to.After(from) {
-		return ListEventsOutput{}, invalidParams("to must be after from")
+		return ListEventsOutput{}, mcpkit.InvalidParams("to must be after from")
 	}
 
 	if to.Sub(from) > maxRangeDays*24*time.Hour {
-		return ListEventsOutput{}, invalidParams("range must be at most %d days", maxRangeDays)
+		return ListEventsOutput{}, mcpkit.InvalidParams("range must be at most %d days", maxRangeDays)
 	}
 
 	accountID, err := parseOptionalID("account_id", input.AccountID)

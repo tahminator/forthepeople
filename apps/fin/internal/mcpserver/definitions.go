@@ -5,12 +5,13 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
-var Definitions = sync.OnceValue(func() map[metrics.MCPTool]ToolDefinition {
+var Definitions = sync.OnceValue(func() map[metrics.MCPTool]mcpkit.ToolDefinition {
 	read := domain.ScopeRead
 
-	return map[metrics.MCPTool]ToolDefinition{
+	return map[metrics.MCPTool]mcpkit.ToolDefinition{
 		metrics.ToolListConnections: define[ListConnectionsInput, ListConnectionsOutput](
 			metrics.ToolListConnections,
 			"List bank connections",

@@ -1,7 +1,8 @@
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+import { Separator } from "@forthepeople/ui/components/ui/separator";
+
 import { NetWorthTrend } from "@/app/_components/home/net-worth-trend";
 import { RangePicker } from "@/components/range-picker";
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { formatMoney } from "@/lib/format";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useNetWorthHistory } from "@/lib/queries/summary";

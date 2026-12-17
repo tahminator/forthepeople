@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type MetricsRepository struct {
@@ -42,7 +43,7 @@ ORDER BY u.email;
 `
 
 func (r *MetricsRepository) Snapshot(ctx context.Context) (domain.MetricsSnapshot, error) {
-	users, err := count(ctx, r.pool, countAllUsers)
+	users, err := pgkit.Count(ctx, r.pool, countAllUsers)
 	if err != nil {
 		return domain.MetricsSnapshot{}, err
 	}

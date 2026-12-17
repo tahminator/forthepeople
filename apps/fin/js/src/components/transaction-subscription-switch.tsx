@@ -1,9 +1,10 @@
 import { useId } from "react";
 import { toast } from "sonner";
 
-import { ListRow, ListRowLabel } from "@/components/list-section";
-import { Switch } from "@/components/ui/switch";
-import { errorMessage } from "@/lib/errors";
+import { ListRow, ListRowLabel } from "@forthepeople/ui/components/list-section";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { useSetTransactionSubscription } from "@/lib/queries/transactions";
 import type { TransactionDetail } from "@/lib/types/api";
 

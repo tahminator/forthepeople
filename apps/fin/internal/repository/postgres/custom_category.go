@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 const duplicateCustomCategory = "a category with this name already exists"
@@ -132,7 +134,7 @@ WHERE c.user_id = $1;
 `
 
 func (r *CustomCategoryRepository) Count(ctx context.Context, userID uuid.UUID) (int, error) {
-	return count(ctx, r.pool, countCustomCategories, userID)
+	return pgkit.Count(ctx, r.pool, countCustomCategories, userID)
 }
 
 const createCustomCategory = `
@@ -190,7 +192,7 @@ func (r *CustomCategoryRepository) Update(ctx context.Context, userID, id uuid.U
 	}
 
 	if _, err := r.pool.Exec(ctx, updateCustomCategoryBudgets, userID, id, input.Parent); err != nil {
-		return domain.CustomCategory{}, conflict(fmt.Errorf("move custom category budgets: %w", err), "a budget for this category, period and currency already exists")
+		return domain.CustomCategory{}, pgkit.Conflict(fmt.Errorf("move custom category budgets: %w", err), "a budget for this category, period and currency already exists")
 	}
 
 	return category, nil
@@ -209,7 +211,7 @@ func (r *CustomCategoryRepository) Delete(ctx context.Context, userID, id uuid.U
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return applyCustomCategoryRules(ctx, r.pool, userID)
@@ -240,7 +242,7 @@ func (r *CustomCategoryRepository) SetTransaction(ctx context.Context, userID, t
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return applyCustomCategoryRules(ctx, r.pool, userID)
@@ -262,12 +264,12 @@ func (r *CustomCategoryRepository) write(ctx context.Context, userID uuid.UUID, 
 func (r *CustomCategoryRepository) findOne(ctx context.Context, db *pgxpool.Pool, query string, args ...any) (domain.CustomCategory, error) {
 	rows, err := db.Query(ctx, query, args...)
 	if err != nil {
-		return domain.CustomCategory{}, conflict(fmt.Errorf("query custom category: %w", err), duplicateCustomCategory)
+		return domain.CustomCategory{}, pgkit.Conflict(fmt.Errorf("query custom category: %w", err), duplicateCustomCategory)
 	}
 
 	category, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.CustomCategory])
 	if err != nil {
-		return domain.CustomCategory{}, conflict(notFound(err), duplicateCustomCategory)
+		return domain.CustomCategory{}, pgkit.Conflict(pgkit.NotFound(err), duplicateCustomCategory)
 	}
 
 	return category, nil

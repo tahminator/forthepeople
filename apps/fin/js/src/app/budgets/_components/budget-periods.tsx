@@ -1,9 +1,10 @@
+import { useHorizontalSwipe } from "@forthepeople/ui/lib/hooks/use-horizontal-swipe";
+
 import { BudgetHistoryChart } from "@/app/budgets/_components/budget-history-chart";
 import { BudgetPeriodPicker } from "@/app/budgets/_components/budget-period-picker";
 import { BudgetSummary } from "@/app/budgets/_components/budget-summary";
 import { BudgetTransactions } from "@/app/budgets/_components/budget-transactions";
 import { useBudgetPeriod } from "@/lib/hooks/use-budget-period";
-import { useHorizontalSwipe } from "@/lib/hooks/use-horizontal-swipe";
 import type { Budget, BudgetPeriodSpending } from "@/lib/types/api";
 
 export function BudgetPeriods({

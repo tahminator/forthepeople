@@ -1,10 +1,11 @@
 import { CheckIcon } from "lucide-react";
 
-import { FormError } from "@/components/form-error";
-import { TextField } from "@/components/text-field";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { formText } from "@/lib/form-data";
+import { FormError } from "@forthepeople/ui/components/form-error";
+import { TextField } from "@forthepeople/ui/components/text-field";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { formText } from "@forthepeople/ui/lib/form-data";
+
 import { useSaveAlpacaKeys } from "@/lib/queries/provider-keys";
 import type { AlpacaKeyStatus } from "@/lib/types/api";
 

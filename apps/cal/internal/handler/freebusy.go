@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type BusyRange struct {
@@ -49,7 +51,7 @@ func (h *FreeBusyHandler) Register(api huma.API) {
 		Path:        "/freebusy",
 		Summary:     "Busy times for guests, as visible to the user's Google accounts",
 		Tags:        []string{"contacts"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.lookup)
 }
 
@@ -58,14 +60,14 @@ func newBusyRange(busy service.BusyRange) BusyRange {
 }
 
 func newGuestBusy(guest service.GuestBusy) GuestBusy {
-	return GuestBusy{Email: guest.Email, Busy: mapItems(guest.Busy, newBusyRange)}
+	return GuestBusy{Email: guest.Email, Busy: httpkit.MapItems(guest.Busy, newBusyRange)}
 }
 
 func (h *FreeBusyHandler) lookup(ctx context.Context, input *FreeBusyInput) (*FreeBusyOutput, error) {
-	guests, err := h.busy.Lookup(ctx, UserFrom(ctx), input.Email, input.From, input.To)
+	guests, err := h.busy.Lookup(ctx, users.Current(ctx), input.Email, input.From, input.To)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &FreeBusyOutput{Body: FreeBusyList{Items: mapItems(guests, newGuestBusy)}}, nil
+	return &FreeBusyOutput{Body: FreeBusyList{Items: httpkit.MapItems(guests, newGuestBusy)}}, nil
 }

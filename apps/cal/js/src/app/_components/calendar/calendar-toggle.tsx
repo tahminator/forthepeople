@@ -1,11 +1,11 @@
 import { useId } from "react";
 import { toast } from "sonner";
 
-import { sheetRowClass } from "@/app/_components/calendar/sheet-row";
-import { ListRow } from "@/components/list-section";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ListLabelRow } from "@forthepeople/ui/components/list-section";
+import { Checkbox } from "@forthepeople/ui/components/ui/checkbox";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { eventColorStyle } from "@/lib/calendar-colors";
-import { errorMessage } from "@/lib/errors";
 import { useUpdateCalendar } from "@/lib/queries/calendars";
 import type { Calendar } from "@/lib/types/api";
 
@@ -14,9 +14,10 @@ export function CalendarToggle({ calendar }: { calendar: Calendar }) {
   const checkId = useId();
 
   return (
-    <ListRow className="p-0 not-first:before:left-12">
-      <label htmlFor={checkId} className={sheetRowClass}>
-        <span className="flex w-7 shrink-0 justify-center">
+    <ListLabelRow
+      htmlFor={checkId}
+      leading={
+        <span className="flex w-7 justify-center">
           <Checkbox
             id={checkId}
             style={eventColorStyle(calendar.color)}
@@ -37,8 +38,8 @@ export function CalendarToggle({ calendar }: { calendar: Calendar }) {
             }}
           />
         </span>
-        <span className="min-w-0 flex-1 truncate type-body">{calendar.name}</span>
-      </label>
-    </ListRow>
+      }
+      title={calendar.name}
+    />
   );
 }

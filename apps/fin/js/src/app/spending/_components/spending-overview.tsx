@@ -1,8 +1,9 @@
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { slices, SpendingDonut } from "@/app/_components/home/spending-pie";
 import { RangePicker } from "@/components/range-picker";
-import { LoadingRegion } from "@/components/skeletons";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatMoney } from "@/lib/format";
 import { useSummaryRange } from "@/lib/hooks/use-summary-range";
 import { useCategorySpending } from "@/lib/queries/summary";

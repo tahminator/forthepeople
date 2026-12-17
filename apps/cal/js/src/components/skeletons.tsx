@@ -1,35 +1,17 @@
-import type { ReactNode } from "react";
-
-import { ListRow } from "@/components/list-section";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { ListRow } from "@forthepeople/ui/components/list-section";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 const titleWidths = ["w-44", "w-36", "w-52", "w-40", "w-48"];
 const subtitleWidths = ["w-28", "w-32", "w-24", "w-36", "w-20"];
-const fieldWidths = ["w-44", "w-56", "w-40", "w-48"];
+const scheduleGroups = [0, 1];
+const gridHours = [0, 1, 2, 3, 4, 5, 6, 7];
 const detailRows = ["w-16", "w-24", "w-20"];
 const detailValues = ["w-24", "w-32", "w-14"];
 const colorSwatches = [0, 1, 2, 3, 4];
-const scheduleGroups = [0, 1];
-const gridHours = [0, 1, 2, 3, 4, 5, 6, 7];
 const monthCells = Array.from({ length: 35 }, (_item, index) => index);
-
-export function LoadingRegion({
-  label = "Loading",
-  className,
-  children,
-}: {
-  label?: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <output aria-busy="true" aria-label={label} className={cn("contents", className)}>
-      {children}
-    </output>
-  );
-}
 
 function ScheduleRowSkeleton({ index }: { index: number }) {
   return (
@@ -133,7 +115,7 @@ export function SummaryCardSkeleton() {
   );
 }
 
-export function DetailListSkeleton() {
+export function CalendarDetailSkeleton() {
   return (
     <LoadingRegion label="Loading details">
       <div className="flex flex-col gap-6">
@@ -170,43 +152,6 @@ export function DetailListSkeleton() {
           </CardContent>
         </Card>
         <Skeleton className="h-11 w-full rounded-full" />
-      </div>
-    </LoadingRegion>
-  );
-}
-
-export function FormCardSkeleton({ fields = 3 }: { fields?: number }) {
-  return (
-    <LoadingRegion label="Loading draft">
-      <div className="flex flex-col gap-4">
-        <div className="overflow-hidden rounded-[26px] bg-card">
-          {fieldWidths.slice(0, fields).map((width) => (
-            <div
-              key={width}
-              className="relative flex min-h-12 items-center gap-3 px-4 py-2 not-first:before:absolute not-first:before:top-0 not-first:before:right-4 not-first:before:left-4 not-first:before:h-px not-first:before:bg-border"
-            >
-              <Skeleton className="h-3.5 w-12 shrink-0" />
-              <Skeleton className={cn("h-4", width)} />
-            </div>
-          ))}
-        </div>
-        <div className="flex min-h-72 flex-col gap-2.5 rounded-[26px] bg-card px-4 py-4">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
-      </div>
-    </LoadingRegion>
-  );
-}
-
-export function PageSkeleton() {
-  return (
-    <LoadingRegion label="Loading cal">
-      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-4 px-4 pt-[calc(env(safe-area-inset-top)+4rem)]">
-        <Skeleton className="mx-1 h-9 w-28" />
-        <Skeleton className="h-11 w-full rounded-full" />
-        <ScheduleSkeleton />
       </div>
     </LoadingRegion>
   );

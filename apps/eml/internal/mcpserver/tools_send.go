@@ -9,6 +9,8 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const sendTimeout = 30 * time.Second
@@ -94,7 +96,7 @@ func (t *toolset) sendDraft(ctx context.Context, input SendDraftInput) (SendOutp
 		}
 
 		if current.Draft.Version != *input.Version {
-			return SendOutput{}, fmt.Errorf("%w: the draft changed since version %d; reload it before sending", domain.ErrConflict, *input.Version)
+			return SendOutput{}, fmt.Errorf("%w: the draft changed since version %d; reload it before sending", errs.ErrConflict, *input.Version)
 		}
 	}
 
@@ -138,11 +140,11 @@ func parseSendEmailInput(input SendEmailInput) (parsedSendEmail, error) {
 	}
 
 	if mode == domain.DraftModeNew && len(to)+len(cc)+len(bcc) == 0 {
-		return parsedSendEmail{}, invalidParams("add at least one recipient in to, cc, or bcc")
+		return parsedSendEmail{}, mcpkit.InvalidParams("add at least one recipient in to, cc, or bcc")
 	}
 
 	if strings.TrimSpace(input.Body) == "" {
-		return parsedSendEmail{}, invalidParams("body is required")
+		return parsedSendEmail{}, mcpkit.InvalidParams("body is required")
 	}
 
 	if err := validateDraftText(&input.Subject, &input.Body); err != nil {
@@ -173,21 +175,21 @@ func parseSendMode(raw string, hasReplyTo bool) (domain.DraftMode, error) {
 	switch mode {
 	case domain.DraftModeNew:
 		if hasReplyTo {
-			return "", invalidParams("reply_to_message_id cannot be used with mode new")
+			return "", mcpkit.InvalidParams("reply_to_message_id cannot be used with mode new")
 		}
 
 		return mode, nil
 	case domain.DraftModeReply, domain.DraftModeReplyAll:
 		if !hasReplyTo {
-			return "", invalidParams("reply_to_message_id is required when mode is %s", raw)
+			return "", mcpkit.InvalidParams("reply_to_message_id is required when mode is %s", raw)
 		}
 
 		return mode, nil
 	case domain.DraftModeForward:
-		return "", invalidParams("mode must be new, reply, or reply_all")
+		return "", mcpkit.InvalidParams("mode must be new, reply, or reply_all")
 	}
 
-	return "", invalidParams("mode must be new, reply, or reply_all")
+	return "", mcpkit.InvalidParams("mode must be new, reply, or reply_all")
 }
 
 func buildSendContent(draft domain.Draft, parsed parsedSendEmail, subject, body string) domain.DraftContent {

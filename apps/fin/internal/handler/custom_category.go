@@ -10,6 +10,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type CustomCategory struct {
@@ -97,7 +99,7 @@ func (h *CustomCategoryHandler) Register(api huma.API) {
 		Path:        "/custom-categories",
 		Summary:     "Your own categories, by name",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
@@ -106,7 +108,7 @@ func (h *CustomCategoryHandler) Register(api huma.API) {
 		Path:          "/custom-categories",
 		Summary:       "Create a category under a Plaid category and apply its keyword rules",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusCreated,
 	}, h.create)
 
@@ -116,7 +118,7 @@ func (h *CustomCategoryHandler) Register(api huma.API) {
 		Path:        "/custom-categories/{categoryId}",
 		Summary:     "Rename a category, move it to another parent or change its keyword rules",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.update)
 
 	huma.Register(api, huma.Operation{
@@ -125,7 +127,7 @@ func (h *CustomCategoryHandler) Register(api huma.API) {
 		Path:          "/custom-categories/{categoryId}",
 		Summary:       "Delete a category and its budgets; its transactions keep their bank category",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
 
@@ -135,22 +137,22 @@ func (h *CustomCategoryHandler) Register(api huma.API) {
 		Path:          "/transactions/{transactionId}/custom-category",
 		Summary:       "Put a transaction in one of your categories, take it out, or hand it back to keyword rules",
 		Tags:          tags,
-		Security:      cookieAuth,
+		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.setTransaction)
 }
 
 func (h *CustomCategoryHandler) list(ctx context.Context, _ *struct{}) (*CustomCategoryListOutput, error) {
-	categories, err := h.categories.List(ctx, UserFrom(ctx).ID)
+	categories, err := h.categories.List(ctx, users.Current(ctx).ID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
-	return &CustomCategoryListOutput{Body: CustomCategoryList{Items: mapItems(categories, newCustomCategory)}}, nil
+	return &CustomCategoryListOutput{Body: CustomCategoryList{Items: httpkit.MapItems(categories, newCustomCategory)}}, nil
 }
 
 func (h *CustomCategoryHandler) create(ctx context.Context, input *CreateCustomCategoryInput) (*CustomCategoryOutput, error) {
-	category, err := h.categories.Create(ctx, UserFrom(ctx).ID, input.Body.input())
+	category, err := h.categories.Create(ctx, users.Current(ctx).ID, input.Body.input())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -159,12 +161,12 @@ func (h *CustomCategoryHandler) create(ctx context.Context, input *CreateCustomC
 }
 
 func (h *CustomCategoryHandler) update(ctx context.Context, input *UpdateCustomCategoryInput) (*CustomCategoryOutput, error) {
-	id, err := parseID(input.CategoryID)
+	id, err := httpkit.ParseID(input.CategoryID)
 	if err != nil {
 		return nil, err
 	}
 
-	category, err := h.categories.Update(ctx, UserFrom(ctx).ID, id, input.Body.input())
+	category, err := h.categories.Update(ctx, users.Current(ctx).ID, id, input.Body.input())
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -173,12 +175,12 @@ func (h *CustomCategoryHandler) update(ctx context.Context, input *UpdateCustomC
 }
 
 func (h *CustomCategoryHandler) remove(ctx context.Context, input *CustomCategoryPathInput) (*struct{}, error) {
-	id, err := parseID(input.CategoryID)
+	id, err := httpkit.ParseID(input.CategoryID)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.categories.Delete(ctx, UserFrom(ctx).ID, id); err != nil {
+	if err := h.categories.Delete(ctx, users.Current(ctx).ID, id); err != nil {
 		return nil, problem(ctx, err)
 	}
 
@@ -186,12 +188,12 @@ func (h *CustomCategoryHandler) remove(ctx context.Context, input *CustomCategor
 }
 
 func (h *CustomCategoryHandler) setTransaction(ctx context.Context, input *SetTransactionCustomCategoryInput) (*struct{}, error) {
-	transactionID, err := parseID(input.TransactionID)
+	transactionID, err := httpkit.ParseID(input.TransactionID)
 	if err != nil {
 		return nil, err
 	}
 
-	err = h.categories.SetTransaction(ctx, UserFrom(ctx).ID, transactionID, input.Body.CustomCategoryID, input.Body.Automatic)
+	err = h.categories.SetTransaction(ctx, users.Current(ctx).ID, transactionID, input.Body.CustomCategoryID, input.Body.Automatic)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

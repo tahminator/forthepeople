@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type TransactionQueryRepository struct {
@@ -68,7 +69,7 @@ func (r *TransactionQueryRepository) Search(
 		return nil, 0, fmt.Errorf("scan transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, "SELECT COUNT(*)"+transactionQueryFrom+"\n"+where+";", countArgs...)
+	total, err := pgkit.Count(ctx, r.pool, "SELECT COUNT(*)"+transactionQueryFrom+"\n"+where+";", countArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -86,7 +87,7 @@ func (r *TransactionQueryRepository) Get(ctx context.Context, userID, id uuid.UU
 
 	transaction, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[repository.TransactionDetail])
 	if err != nil {
-		return repository.TransactionDetail{}, notFound(err)
+		return repository.TransactionDetail{}, pgkit.NotFound(err)
 	}
 
 	return transaction, nil

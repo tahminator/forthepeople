@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type EventRepository struct {
@@ -61,7 +63,7 @@ func (r *EventRepository) Find(ctx context.Context, userID, id uuid.UUID) (domai
 
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[eventRow])
 	if err != nil {
-		return domain.Event{}, notFound(err)
+		return domain.Event{}, pgkit.NotFound(err)
 	}
 
 	return row.domain(), nil
@@ -244,7 +246,7 @@ func (r *EventRepository) Upsert(ctx context.Context, userID, accountID, calenda
 		if err != nil {
 			_ = results.Close()
 
-			return nil, notFound(err)
+			return nil, pgkit.NotFound(err)
 		}
 
 		stored = append(stored, row.domain())
@@ -315,7 +317,7 @@ func (r *EventRepository) Delete(ctx context.Context, userID, id uuid.UUID) erro
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

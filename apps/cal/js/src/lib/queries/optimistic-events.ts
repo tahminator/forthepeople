@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import { pendingPrefix } from "@/lib/queries/events";
 import type { Event, EventList } from "@/lib/types/api";
 

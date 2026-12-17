@@ -10,6 +10,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 )
 
 const (
@@ -30,7 +31,7 @@ func (NoopMailSyncListener) MailboxSynced(context.Context, uuid.UUID, uuid.UUID)
 
 type PushDispatcher interface {
 	Enabled() bool
-	SendToUser(ctx context.Context, userID uuid.UUID, message domain.PushMessage) error
+	SendToUser(ctx context.Context, userID uuid.UUID, message pushsub.Message) error
 }
 
 type NotificationService struct {
@@ -137,9 +138,9 @@ func (s *NotificationService) freshThreads(messages []domain.NewMail) []domain.N
 	return threads
 }
 
-func (s *NotificationService) compose(mailboxID uuid.UUID, claim domain.NewMailClaim, threads []domain.NewMail) []domain.PushMessage {
+func (s *NotificationService) compose(mailboxID uuid.UUID, claim domain.NewMailClaim, threads []domain.NewMail) []pushsub.Message {
 	if len(threads) > notifySummaryAbove {
-		return []domain.PushMessage{{
+		return []pushsub.Message{{
 			Title: notifyTitle,
 			Body:  fmt.Sprintf("%d new messages in %s", s.countMessages(claim.Messages, threads), claim.MailboxEmail),
 			Tag:   "mailbox-" + mailboxID.String(),
@@ -147,10 +148,10 @@ func (s *NotificationService) compose(mailboxID uuid.UUID, claim domain.NewMailC
 		}}
 	}
 
-	messages := make([]domain.PushMessage, 0, len(threads))
+	messages := make([]pushsub.Message, 0, len(threads))
 
 	for _, thread := range threads {
-		message := domain.PushMessage{
+		message := pushsub.Message{
 			Title: notifyHiddenTitle,
 			Body:  claim.MailboxEmail,
 			Tag:   thread.ThreadID.String(),

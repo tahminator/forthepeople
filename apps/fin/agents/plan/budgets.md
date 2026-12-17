@@ -134,7 +134,7 @@ Push: PushConfig{
 },
 ```
 
-`validate` requires all three or none, and `VAPID_SUBJECT` to start with `mailto:` or `https://`. `just vapid-keys` runs `pnpm dlx web-push generate-vapid-keys`. Keys are generated once per environment; rotating them invalidates every subscription, so users re-enable alerts.
+`validate` requires all three or none, and `VAPID_SUBJECT` to start with `mailto:` or `https://`. `just fin vapid-keys` runs `pnpm dlx web-push generate-vapid-keys`. Keys are generated once per environment; rotating them invalidates every subscription, so users re-enable alerts.
 
 ### 4.4 HTTP surface
 
@@ -211,12 +211,13 @@ type BudgetNotification struct {
 - `push` shows `showNotification(title, {body, tag, icon: "/pwa-192x192.png", badge, data: {url}})`. `notificationclick` focuses an open fin window and navigates it to `data.url`, or opens a new one. The memory router reads its initial entry from the URL, so `/budgets` opens the right page.
 - `lib/hooks/use-push-status.ts` exposes `unsupported | disabled | denied | off | on` via `useSyncExternalStore` over `Notification.permission` (a `permissions.query` change listener) and the registration's current subscription.
 - `lib/queries/push.ts`: `usePushConfig`, `useEnablePush` (on tap: `Notification.requestPermission()` → `pushManager.subscribe({userVisibleOnly: true, applicationServerKey})` → `PUT`), `useDisablePush` (`unsubscribe()` → `DELETE`), `useTestPush`.
+- Since the monorepo, the same switch and test send are also on **Settings → Notifications** (`/settings/notifications`, [settings.md](settings.md)); the alerts card on `/budgets` still exists.
 - The alerts card on `/budgets` shows a switch and **Send test**. Tapping **Send test** shows the toast "Test notification in 10 seconds. Lock your phone or switch apps to see it." and disables the button for 60 seconds; a 429 shows the remaining seconds from `Retry-After`. Delivery results are not returned to the client: the test is sent after the response, so outcomes appear only in `fin_push_deliveries_total` and the logs. `denied` explains how to re-allow notifications in system settings. On iOS outside standalone mode (only reachable with the dev install-gate escape hatch) it says alerts need the installed app.
 - When push is on, `AuthenticatedLayout` re-sends the current subscription once per app start, so rotated endpoints are picked up without handling `pushsubscriptionchange`. Sign out deletes this device's subscription before calling logout.
 
 ## 6. Operations
 
-- Generate VAPID keys once with `just vapid-keys` and add the three variables to the SOPS-managed manifest. `VAPID_SUBJECT` is `mailto:<operator email>`.
+- Generate VAPID keys once with `just fin vapid-keys` and add the three variables to the SOPS-managed manifest. `VAPID_SUBJECT` is `mailto:<operator email>`.
 - Run migrations before rollout. Existing users see no budgets and alerts off.
 - With a 15-minute `SYNC_CRON`, each active connection costs Plaid about 96 scheduled syncs a day instead of 4: `/accounts/get`, `/transactions/sync`, and for investment accounts `/investments/holdings/get` and `/investments/transactions/get`. The code calls `/accounts/get`, not the per-call-billed `/accounts/balance/get`. [INFERENCE] Transactions and Investments are billed per Item per month, so the extra calls should not change cost; confirm in each user's Plaid dashboard. Per-Item rate limits are per minute, far above one call per 15 minutes.
 - `SYNC_COOLDOWN` defaults to `2m`. Scheduled syncs stamp that window, so a manual **Refresh** is throttled for at most 2 minutes after each scheduled run. Refresh and MCP `refresh_data` can together trigger at most one sync per connection every 2 minutes, about 720 a day at worst; Plaid's per-Item limits are per minute and higher than that.

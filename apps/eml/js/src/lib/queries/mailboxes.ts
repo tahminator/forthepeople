@@ -4,8 +4,9 @@ import { useState } from "react";
 import type { DragEvent } from "react";
 import { toast } from "sonner";
 
-import { $api, fetchClient } from "@/lib/api/client";
-import { errorMessage, ProblemError } from "@/lib/errors";
+import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
+import { errorMessage, ProblemError } from "@forthepeople/ui/lib/errors";
+
 import { mailboxesKey, restore, snapshot } from "@/lib/queries/thread-cache";
 import type { Mailbox, MailboxList } from "@/lib/types/api";
 

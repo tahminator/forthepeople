@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.cal.json" },
+    { "path": "./tsconfig.eml.json" },
+    { "path": "./tsconfig.fin.json" },
+    { "path": "./tsconfig.sw.json" }
+  ]
+}

@@ -10,6 +10,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type TransactionRepository struct {
@@ -56,7 +58,7 @@ func (r *TransactionRepository) Get(ctx context.Context, userID, id uuid.UUID) (
 		pgx.RowToStructByName[domain.Transaction],
 	)
 	if err != nil {
-		return domain.Transaction{}, notFound(err)
+		return domain.Transaction{}, pgkit.NotFound(err)
 	}
 
 	return transaction, nil
@@ -155,7 +157,7 @@ func (r *TransactionRepository) ListByUser(
 		return nil, 0, fmt.Errorf("collect transactions: %w", err)
 	}
 
-	total, err := count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID, search, filter.SearchAmount, filter.From, filter.To, filter.MinAmount, filter.MaxAmount)
+	total, err := pgkit.Count(ctx, r.pool, countTransactionsByUser, userID, filter.AccountID, filter.ExcludeAccountID, excludeAccountTypes, filter.Category, filter.Uncategorized, filter.SubscriptionID, search, filter.SearchAmount, filter.From, filter.To, filter.MinAmount, filter.MaxAmount)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -268,7 +270,7 @@ func (r *TransactionRepository) SetExcluded(ctx context.Context, userID, id uuid
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -289,7 +291,7 @@ func (r *TransactionRepository) SetNote(ctx context.Context, userID, id uuid.UUI
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -302,7 +304,7 @@ func (r *TransactionRepository) SetCategory(ctx context.Context, userID, id uuid
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

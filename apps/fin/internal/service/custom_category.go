@@ -11,6 +11,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 const (
@@ -50,7 +51,7 @@ func (s *CustomCategoryService) Create(ctx context.Context, userID uuid.UUID, in
 	}
 
 	if count >= maxCustomCategories {
-		return domain.CustomCategory{}, fmt.Errorf("%w: you can have at most %d categories", domain.ErrConflict, maxCustomCategories)
+		return domain.CustomCategory{}, fmt.Errorf("%w: you can have at most %d categories", errs.ErrConflict, maxCustomCategories)
 	}
 
 	category, err := s.categories.Create(ctx, userID, input)

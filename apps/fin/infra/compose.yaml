@@ -1,3 +1,5 @@
+name: fin
+
 services:
   postgres:
     image: postgres:19

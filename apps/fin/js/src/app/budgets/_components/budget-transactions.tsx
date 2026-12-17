@@ -1,5 +1,6 @@
-import { EmptyState } from "@/components/empty-state";
-import { ErrorState } from "@/components/error-state";
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+
 import { TransactionListSkeleton } from "@/components/skeletons";
 import { TransactionList } from "@/components/transaction-list";
 import { useAllCashAccounts } from "@/lib/queries/accounts";
@@ -17,31 +18,28 @@ export function BudgetTransactions({ budget, periodsAgo }: { budget: Budget; per
   const accounts = useAllCashAccounts();
   const accountsById = new Map(accounts.data?.map((account) => [account.id, account] as const));
 
-  if (transactions.isPending) {
-    return <TransactionListSkeleton />;
-  }
-
-  if (transactions.isError) {
-    return <ErrorState error={transactions.error} onRetry={transactions.refetch} />;
-  }
-
-  if (transactions.data.length === 0) {
-    return (
-      <EmptyState
-        title={emptyTitle(budget, periodsAgo)}
-        description="Purchases that count toward this budget will show up here."
-      />
-    );
-  }
-
   return (
-    <TransactionList
-      transactions={transactions.data}
-      accountsById={accountsById}
-      basePath={`/budgets/${budget.id}`}
-      hasMore={transactions.hasNextPage}
-      loadingMore={transactions.isFetchingNextPage}
-      onLoadMore={transactions.fetchNextPage}
-    />
+    <QueryContent
+      query={transactions}
+      skeleton={<TransactionListSkeleton />}
+      isEmpty={(data) => data.length === 0}
+      empty={
+        <EmptyState
+          title={emptyTitle(budget, periodsAgo)}
+          description="Purchases that count toward this budget will show up here."
+        />
+      }
+    >
+      {(data) => (
+        <TransactionList
+          transactions={data}
+          accountsById={accountsById}
+          basePath={`/budgets/${budget.id}`}
+          hasMore={transactions.hasNextPage}
+          loadingMore={transactions.isFetchingNextPage}
+          onLoadMore={transactions.fetchNextPage}
+        />
+      )}
+    </QueryContent>
   );
 }

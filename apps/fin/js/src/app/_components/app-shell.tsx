@@ -1,12 +1,11 @@
-import { UNSAFE_LocationContext } from "react-router";
+import { usePushResync } from "@forthepeople/platform/lib/hooks/use-push-resync";
+import { AppShell as SharedAppShell } from "@forthepeople/ui/components/app-shell";
 
 import { ReauthBanner } from "@/app/_components/reauth-banner";
 import { TabBar } from "@/app/_components/tab-bar";
 import { Toolbar } from "@/app/_components/toolbar";
-import { useBackgroundOutlet } from "@/lib/hooks/use-background-outlet";
-import { usePushResync } from "@/lib/hooks/use-push-resync";
-
-const LocationProvider = UNSAFE_LocationContext.Provider;
+import { tabTitles } from "@/lib/back-label";
+import { useRefreshAll } from "@/lib/hooks/use-refresh-all";
 
 function isOverlay(pathname: string): boolean {
   return pathname === "/settings" || pathname.startsWith("/settings/");
@@ -15,19 +14,23 @@ function isOverlay(pathname: string): boolean {
 export function AppShell() {
   usePushResync();
 
-  const { background, overlay } = useBackgroundOutlet(isOverlay);
+  const { refreshing, refresh } = useRefreshAll();
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <Toolbar />
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
-        <ReauthBanner />
-        {background === null ? null : (
-          <LocationProvider value={background.context}>{background.outlet}</LocationProvider>
-        )}
-      </main>
-      <TabBar />
-      {overlay}
-    </div>
+    <SharedAppShell
+      isOverlay={isOverlay}
+      tabTitles={tabTitles}
+      toolbar={
+        <Toolbar
+          refreshing={refreshing}
+          onRefresh={() => {
+            void refresh();
+          }}
+        />
+      }
+      banner={<ReauthBanner />}
+      tabBar={<TabBar />}
+      onRefresh={refresh}
+    />
   );
 }

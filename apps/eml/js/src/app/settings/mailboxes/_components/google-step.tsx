@@ -1,5 +1,6 @@
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { AddressRow } from "@/app/settings/mailboxes/_components/address-row";
-import { Button } from "@/components/ui/button";
 import { googleAddHref } from "@/lib/mailbox-links";
 
 interface GoogleStepProps {

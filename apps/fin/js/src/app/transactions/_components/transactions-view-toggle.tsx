@@ -1,7 +1,7 @@
 import { ListIcon, MapIcon } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@forthepeople/ui/components/ui/button";
 
 export function TransactionsViewToggle({ view }: { view: "list" | "map" }) {
   const [searchParams] = useSearchParams();

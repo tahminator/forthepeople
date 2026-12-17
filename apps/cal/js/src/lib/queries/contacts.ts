@@ -1,7 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
-import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { $api } from "@forthepeople/platform/lib/api/client";
+import { useDebouncedValue } from "@forthepeople/ui/lib/hooks/use-debounced-value";
 
 const contactsDebounceMs = 200;
 

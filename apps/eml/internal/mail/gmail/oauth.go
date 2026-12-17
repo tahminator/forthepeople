@@ -15,7 +15,7 @@ import (
 	peopleapi "google.golang.org/api/people/v1"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
-	"github.com/tahminator/forthepeople/apps/eml/internal/secret"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 const (

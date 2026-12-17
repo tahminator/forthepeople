@@ -12,6 +12,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -42,7 +45,7 @@ type DraftDependencies struct {
 	Events    repository.EventRepository
 	Drafts    repository.EventDraftRepository
 	Syncer    AccountSyncStarter
-	Limiter   *RateLimiter
+	Limiter   *ratelimit.Limiter
 	Recorder  metrics.Recorder
 	Now       func() time.Time
 }
@@ -54,7 +57,7 @@ type DraftService struct {
 	events    repository.EventRepository
 	drafts    repository.EventDraftRepository
 	syncer    AccountSyncStarter
-	limiter   *RateLimiter
+	limiter   *ratelimit.Limiter
 	recorder  metrics.Recorder
 	now       func() time.Time
 }
@@ -78,7 +81,7 @@ func NewDraftService(deps DraftDependencies) *DraftService {
 	}
 }
 
-func (s *DraftService) List(ctx context.Context, user domain.User, cursor string) (EventDraftPage, error) {
+func (s *DraftService) List(ctx context.Context, user users.User, cursor string) (EventDraftPage, error) {
 	after, err := domain.ParseEventDraftCursor(cursor)
 	if err != nil {
 		return EventDraftPage{}, err
@@ -100,14 +103,14 @@ func (s *DraftService) List(ctx context.Context, user domain.User, cursor string
 	return EventDraftPage{Items: items, NextCursor: nextCursor}, nil
 }
 
-func (s *DraftService) Find(ctx context.Context, user domain.User, id uuid.UUID) (domain.EventDraft, error) {
+func (s *DraftService) Find(ctx context.Context, user users.User, id uuid.UUID) (domain.EventDraft, error) {
 	return s.drafts.Find(ctx, user.ID, id)
 }
 
-func (s *DraftService) Create(ctx context.Context, user domain.User, input EventDraftStart) (domain.EventDraft, error) {
+func (s *DraftService) Create(ctx context.Context, user users.User, input EventDraftStart) (domain.EventDraft, error) {
 	if input.EventID != nil || input.Mode == domain.EventDraftModeEdit {
 		if input.EventID == nil {
-			return domain.EventDraft{}, fmt.Errorf("%w: eventId is required for edit drafts", domain.ErrInvalid)
+			return domain.EventDraft{}, fmt.Errorf("%w: eventId is required for edit drafts", errs.ErrInvalid)
 		}
 
 		return s.createEdit(ctx, user, *input.EventID, input.Scope)
@@ -116,7 +119,7 @@ func (s *DraftService) Create(ctx context.Context, user domain.User, input Event
 	return s.createNew(ctx, user, input)
 }
 
-func (s *DraftService) createNew(ctx context.Context, user domain.User, input EventDraftStart) (domain.EventDraft, error) {
+func (s *DraftService) createNew(ctx context.Context, user users.User, input EventDraftStart) (domain.EventDraft, error) {
 	cal, err := s.resolveNewCalendar(ctx, user.ID, input.CalendarID)
 	if err != nil {
 		return domain.EventDraft{}, err
@@ -132,7 +135,7 @@ func (s *DraftService) createNew(ctx context.Context, user domain.User, input Ev
 	}
 
 	if _, err := time.LoadLocation(zone); err != nil {
-		return domain.EventDraft{}, fmt.Errorf("%w: unknown time zone", domain.ErrInvalid)
+		return domain.EventDraft{}, fmt.Errorf("%w: unknown time zone", errs.ErrInvalid)
 	}
 
 	start := nextHalfHour(s.now().UTC())
@@ -148,7 +151,7 @@ func (s *DraftService) createNew(ctx context.Context, user domain.User, input Ev
 	}
 
 	if !end.After(start) {
-		return domain.EventDraft{}, fmt.Errorf("%w: end must be after start", domain.ErrInvalid)
+		return domain.EventDraft{}, fmt.Errorf("%w: end must be after start", errs.ErrInvalid)
 	}
 
 	var calendarID *uuid.UUID
@@ -172,13 +175,13 @@ func (s *DraftService) createNew(ctx context.Context, user domain.User, input Ev
 	})
 }
 
-func (s *DraftService) createEdit(ctx context.Context, user domain.User, eventID uuid.UUID, scope domain.EditScope) (domain.EventDraft, error) {
+func (s *DraftService) createEdit(ctx context.Context, user users.User, eventID uuid.UUID, scope domain.EditScope) (domain.EventDraft, error) {
 	if scope == "" {
 		scope = domain.EditScopeInstance
 	}
 
 	if !scope.Valid() {
-		return domain.EventDraft{}, fmt.Errorf("%w: scope must be instance or series", domain.ErrInvalid)
+		return domain.EventDraft{}, fmt.Errorf("%w: scope must be instance or series", errs.ErrInvalid)
 	}
 
 	event, err := s.events.Find(ctx, user.ID, eventID)
@@ -192,7 +195,7 @@ func (s *DraftService) createEdit(ctx context.Context, user domain.User, eventID
 	}
 
 	if !cal.AccessRole.Writable() {
-		return domain.EventDraft{}, fmt.Errorf("%w: this calendar is read-only", domain.ErrNotAllowed)
+		return domain.EventDraft{}, fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
 	}
 
 	data := event.EventData
@@ -244,9 +247,9 @@ func (s *DraftService) createEdit(ctx context.Context, user domain.User, eventID
 	})
 }
 
-func (s *DraftService) Update(ctx context.Context, user domain.User, id uuid.UUID, version int, update domain.EventDraftUpdate) (domain.EventDraft, error) {
+func (s *DraftService) Update(ctx context.Context, user users.User, id uuid.UUID, version int, update domain.EventDraftUpdate) (domain.EventDraft, error) {
 	if !update.Scope.Valid() {
-		return domain.EventDraft{}, fmt.Errorf("%w: scope must be instance or series", domain.ErrInvalid)
+		return domain.EventDraft{}, fmt.Errorf("%w: scope must be instance or series", errs.ErrInvalid)
 	}
 
 	fields, err := validateEventFields(update.Fields)
@@ -259,18 +262,18 @@ func (s *DraftService) Update(ctx context.Context, user domain.User, id uuid.UUI
 	return s.drafts.Update(ctx, user.ID, id, version, update)
 }
 
-func (s *DraftService) Delete(ctx context.Context, user domain.User, id uuid.UUID) error {
+func (s *DraftService) Delete(ctx context.Context, user users.User, id uuid.UUID) error {
 	return s.drafts.Delete(ctx, user.ID, id)
 }
 
-func (s *DraftService) Save(ctx context.Context, user domain.User, id uuid.UUID) (domain.Event, error) {
+func (s *DraftService) Save(ctx context.Context, user users.User, id uuid.UUID) (domain.Event, error) {
 	draft, err := s.drafts.Find(ctx, user.ID, id)
 	if err != nil {
 		return domain.Event{}, err
 	}
 
 	if draft.CalendarID == nil {
-		return domain.Event{}, fmt.Errorf("%w: choose a calendar before saving", domain.ErrInvalid)
+		return domain.Event{}, fmt.Errorf("%w: choose a calendar before saving", errs.ErrInvalid)
 	}
 
 	fields, err := validateEventFields(draft.Fields)
@@ -284,7 +287,7 @@ func (s *DraftService) Save(ctx context.Context, user domain.User, id uuid.UUID)
 	}
 
 	if !cal.AccessRole.Writable() {
-		return domain.Event{}, fmt.Errorf("%w: this calendar is read-only", domain.ErrNotAllowed)
+		return domain.Event{}, fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
 	}
 
 	if err := allowEventWrite(ctx, s.limiter, user.ID); err != nil {
@@ -340,7 +343,7 @@ func (s *DraftService) Save(ctx context.Context, user domain.User, id uuid.UUID)
 	}
 
 	if len(stored) == 0 {
-		return domain.Event{}, domain.ErrNotFound
+		return domain.Event{}, errs.ErrNotFound
 	}
 
 	return stored[0], nil
@@ -354,7 +357,7 @@ func (s *DraftService) resolveNewCalendar(ctx context.Context, userID uuid.UUID,
 		}
 
 		if !cal.AccessRole.Writable() {
-			return nil, fmt.Errorf("%w: this calendar is read-only", domain.ErrNotAllowed)
+			return nil, fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
 		}
 
 		return &cal, nil
@@ -400,7 +403,7 @@ func (s *DraftService) resolveNewCalendar(ctx context.Context, userID uuid.UUID,
 
 func validateEventFields(fields domain.EventFields) (domain.EventFields, error) {
 	if !fields.End.After(fields.Start) {
-		return domain.EventFields{}, fmt.Errorf("%w: end must be after start", domain.ErrInvalid)
+		return domain.EventFields{}, fmt.Errorf("%w: end must be after start", errs.ErrInvalid)
 	}
 
 	zone := strings.TrimSpace(fields.TimeZone)
@@ -409,20 +412,20 @@ func validateEventFields(fields domain.EventFields) (domain.EventFields, error) 
 	}
 
 	if _, err := time.LoadLocation(zone); err != nil {
-		return domain.EventFields{}, fmt.Errorf("%w: unknown time zone", domain.ErrInvalid)
+		return domain.EventFields{}, fmt.Errorf("%w: unknown time zone", errs.ErrInvalid)
 	}
 
 	fields.TimeZone = zone
 
 	if len(fields.Guests) > maxGuests {
-		return domain.EventFields{}, fmt.Errorf("%w: at most %d guests are allowed", domain.ErrInvalid, maxGuests)
+		return domain.EventFields{}, fmt.Errorf("%w: at most %d guests are allowed", errs.ErrInvalid, maxGuests)
 	}
 
 	guests := make([]domain.Guest, 0, len(fields.Guests))
 	for _, guest := range fields.Guests {
 		parsed, err := netmail.ParseAddress(strings.TrimSpace(guest.Email))
 		if err != nil || parsed.Address == "" {
-			return domain.EventFields{}, fmt.Errorf("%w: invalid guest email address", domain.ErrInvalid)
+			return domain.EventFields{}, fmt.Errorf("%w: invalid guest email address", errs.ErrInvalid)
 		}
 
 		name := strings.TrimSpace(guest.Name)

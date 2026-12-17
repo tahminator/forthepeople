@@ -5,6 +5,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -63,7 +64,7 @@ func (t *toolset) searchTransactions(ctx context.Context, input SearchTransactio
 
 	sort, ok := sorts[input.Sort]
 	if !ok {
-		return SearchTransactionsOutput{}, invalidParams("sort must be date_desc, date_asc, amount_asc or amount_desc")
+		return SearchTransactionsOutput{}, mcpkit.InvalidParams("sort must be date_desc, date_asc, amount_asc or amount_desc")
 	}
 
 	page := max(input.Page, 1)
@@ -74,7 +75,7 @@ func (t *toolset) searchTransactions(ctx context.Context, input SearchTransactio
 	}
 
 	if pageSize < 1 || pageSize > maxPageSize {
-		return SearchTransactionsOutput{}, invalidParams("page_size must be between 1 and %d", maxPageSize)
+		return SearchTransactionsOutput{}, mcpkit.InvalidParams("page_size must be between 1 and %d", maxPageSize)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -107,7 +108,7 @@ type GetTransactionInput struct {
 func (t *toolset) getTransaction(ctx context.Context, input GetTransactionInput) (TransactionOutput, error) {
 	id, err := uuid.Parse(input.TransactionID)
 	if err != nil {
-		return TransactionOutput{}, invalidParams("transaction_id must be an ID returned by search_transactions")
+		return TransactionOutput{}, mcpkit.InvalidParams("transaction_id must be an ID returned by search_transactions")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -180,7 +181,7 @@ func (t *toolset) listFacets(ctx context.Context, input ListFacetsInput) (ListFa
 
 	facet, ok := facets[input.Facet]
 	if !ok {
-		return ListFacetsOutput{}, invalidParams("facet must be category, merchant, account or currency")
+		return ListFacetsOutput{}, mcpkit.InvalidParams("facet must be category, merchant, account or currency")
 	}
 
 	limit := input.Limit
@@ -189,7 +190,7 @@ func (t *toolset) listFacets(ctx context.Context, input ListFacetsInput) (ListFa
 	}
 
 	if limit < 1 || limit > maxFacetSize {
-		return ListFacetsOutput{}, invalidParams("limit must be between 1 and %d", maxFacetSize)
+		return ListFacetsOutput{}, mcpkit.InvalidParams("limit must be between 1 and %d", maxFacetSize)
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)

@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router";
 
-import { cn } from "@/lib/utils";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 interface RangeOption<Value extends string> {
   value: Value;

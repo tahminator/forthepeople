@@ -1,5 +1,3 @@
-import { monthKey, monthOptions } from "@/app/budgets/_components/budget-months";
-import { periodLabel } from "@/app/budgets/_components/budget-progress";
 import {
   Select,
   SelectContent,
@@ -8,7 +6,10 @@ import {
   SelectLabel,
   SelectSeparator,
   SelectTrigger,
-} from "@/components/ui/select";
+} from "@forthepeople/ui/components/ui/select";
+
+import { monthKey, monthOptions } from "@/app/budgets/_components/budget-months";
+import { periodLabel } from "@/app/budgets/_components/budget-progress";
 import type { Budget, BudgetPeriodSpending } from "@/lib/types/api";
 
 const current = "current";

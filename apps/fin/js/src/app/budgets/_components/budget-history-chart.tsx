@@ -1,8 +1,9 @@
 import { Bar, BarChart, Rectangle, ReferenceLine, XAxis, YAxis } from "recharts";
 import type { BarShapeProps } from "recharts";
 
+import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
+
 import { shortPeriodLabel } from "@/app/budgets/_components/budget-progress";
-import { Card, CardContent } from "@/components/ui/card";
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { formatMoney } from "@/lib/format";

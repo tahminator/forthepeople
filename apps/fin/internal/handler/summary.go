@@ -9,6 +9,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type CurrencyBalance struct {
@@ -187,7 +189,7 @@ func (h *SummaryHandler) Register(api huma.API) {
 		Path:        "/summary",
 		Summary:     "Per-currency balances and counts",
 		Tags:        []string{"summary"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.get)
 
 	huma.Register(api, huma.Operation{
@@ -196,7 +198,7 @@ func (h *SummaryHandler) Register(api huma.API) {
 		Path:        "/summary/cash-flow",
 		Summary:     "Per-currency daily money in and out, excluding transfers and loan payments",
 		Tags:        []string{"summary"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.cashFlow)
 
 	huma.Register(api, huma.Operation{
@@ -205,7 +207,7 @@ func (h *SummaryHandler) Register(api huma.API) {
 		Path:        "/summary/net-worth",
 		Summary:     "Per-currency daily net worth from recorded account balances, from days ago through today",
 		Tags:        []string{"summary"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.netWorth)
 
 	huma.Register(api, huma.Operation{
@@ -214,12 +216,12 @@ func (h *SummaryHandler) Register(api huma.API) {
 		Path:        "/summary/categories",
 		Summary:     "Per-currency net spending by category, excluding income, transfers and loans",
 		Tags:        []string{"summary"},
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.categories)
 }
 
 func (h *SummaryHandler) get(ctx context.Context, input *SummaryInput) (*SummaryOutput, error) {
-	userID := UserFrom(ctx).ID
+	userID := users.Current(ctx).ID
 
 	excludeAccountIDs, err := parseExcludeAccountIDs(input.ExcludeAccountID)
 	if err != nil {
@@ -237,7 +239,7 @@ func (h *SummaryHandler) get(ctx context.Context, input *SummaryInput) (*Summary
 	}
 
 	return &SummaryOutput{Body: Summary{
-		Balances:          mapItems(balances, newCurrencyBalance),
+		Balances:          httpkit.MapItems(balances, newCurrencyBalance),
 		ConnectionsLinked: counts.ConnectionsLinked,
 		AccountCount:      counts.Accounts,
 	}}, nil
@@ -249,7 +251,7 @@ func (h *SummaryHandler) cashFlow(ctx context.Context, input *SummaryWindowInput
 		return nil, err
 	}
 
-	flows, err := h.summary.CashFlow(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
+	flows, err := h.summary.CashFlow(ctx, users.Current(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -263,7 +265,7 @@ func (h *SummaryHandler) netWorth(ctx context.Context, input *SummaryWindowInput
 		return nil, err
 	}
 
-	points, err := h.summary.NetWorth(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
+	points, err := h.summary.NetWorth(ctx, users.Current(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -277,7 +279,7 @@ func (h *SummaryHandler) categories(ctx context.Context, input *SummaryWindowInp
 		return nil, err
 	}
 
-	rows, err := h.summary.SpendingByCategory(ctx, UserFrom(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
+	rows, err := h.summary.SpendingByCategory(ctx, users.Current(ctx).ID, input.window(), excludeAccountIDs, input.ExcludeAccountType)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

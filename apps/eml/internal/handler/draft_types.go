@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 type DraftAttachment struct {
@@ -92,7 +93,7 @@ func newDraft(detail domain.DraftDetail) Draft {
 		BodyText:         draft.BodyText,
 		Version:          draft.Version,
 		NeedsSync:        draft.NeedsSync,
-		Attachments:      mapItems(detail.Attachments, newDraftAttachment),
+		Attachments:      httpkit.MapItems(detail.Attachments, newDraftAttachment),
 		UpdatedAt:        draft.UpdatedAt,
 	}
 }

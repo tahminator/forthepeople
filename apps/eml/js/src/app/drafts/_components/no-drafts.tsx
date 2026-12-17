@@ -1,6 +1,6 @@
 import { FileTextIcon } from "lucide-react";
 
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@forthepeople/ui/components/empty-state";
 
 export function NoDrafts() {
   return (

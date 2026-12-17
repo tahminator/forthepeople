@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type EventDraftRepository struct {
@@ -104,7 +106,7 @@ func (r *EventDraftRepository) one(ctx context.Context, query string, args ...an
 
 	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[eventDraftRow])
 	if err != nil {
-		return domain.EventDraft{}, notFound(err)
+		return domain.EventDraft{}, pgkit.NotFound(err)
 	}
 
 	return row.domain(), nil
@@ -269,7 +271,7 @@ func (r *EventDraftRepository) Update(ctx context.Context, userID, id uuid.UUID,
 		fields.AddConference,
 		update.SendUpdates,
 	)
-	if !errors.Is(err, domain.ErrNotFound) {
+	if !errors.Is(err, errs.ErrNotFound) {
 		return draft, err
 	}
 
@@ -277,14 +279,14 @@ func (r *EventDraftRepository) Update(ctx context.Context, userID, id uuid.UUID,
 
 	err = r.pool.QueryRow(ctx, eventDraftVersion, userID, id).Scan(&current)
 	if err != nil {
-		return domain.EventDraft{}, notFound(err)
+		return domain.EventDraft{}, pgkit.NotFound(err)
 	}
 
 	if current != version {
-		return domain.EventDraft{}, fmt.Errorf("%w: this draft was changed on another device", domain.ErrConflict)
+		return domain.EventDraft{}, fmt.Errorf("%w: this draft was changed on another device", errs.ErrConflict)
 	}
 
-	return domain.EventDraft{}, domain.ErrNotFound
+	return domain.EventDraft{}, errs.ErrNotFound
 }
 
 const deleteEventDraft = `
@@ -300,7 +302,7 @@ func (r *EventDraftRepository) Delete(ctx context.Context, userID, id uuid.UUID)
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

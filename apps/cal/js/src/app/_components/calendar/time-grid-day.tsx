@@ -1,3 +1,5 @@
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { BusyBlocks } from "@/app/_components/calendar/busy-blocks";
 import type { BusyMinutes } from "@/app/_components/calendar/busy-blocks";
 import { DraftBlock } from "@/app/_components/calendar/time-grid-draft";
@@ -9,7 +11,6 @@ import { MINUTE_MS, formatDateParam } from "@/lib/calendar-time";
 import { useEventDrag } from "@/lib/hooks/use-event-drag";
 import type { DragTarget } from "@/lib/hooks/use-event-drag";
 import type { Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 const slotStepMinutes = 30;
 const slotsPerHour = 60 / slotStepMinutes;

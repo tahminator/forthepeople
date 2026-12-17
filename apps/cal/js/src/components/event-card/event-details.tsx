@@ -8,15 +8,16 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { descriptionPreview, mapsHref, safeHttpUrl } from "@/components/event-card/event-format";
 import { EventGuests } from "@/components/event-card/event-guests";
-import { Button } from "@/components/ui/button";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { eventWhenLabel } from "@/lib/calendar-format";
 import { eventKind } from "@/lib/event-status";
 import type { EventKind } from "@/lib/event-status";
 import type { CalendarSummary, Event } from "@/lib/types/calendar";
-import { cn } from "@/lib/utils";
 
 interface EventDetailsProps {
   event: Event;

@@ -9,9 +9,10 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@forthepeople/ui/components/ui/select";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { nonSpendingCategories, spendingCategories, toTransactionCategory } from "@/lib/categories";
-import { errorMessage } from "@/lib/errors";
 import { formatCategory } from "@/lib/format";
 import { useSetTransactionCategory } from "@/lib/queries/transactions";
 import type { TransactionDetail } from "@/lib/types/api";

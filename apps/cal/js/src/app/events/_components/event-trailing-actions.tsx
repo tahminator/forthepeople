@@ -1,7 +1,7 @@
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@forthepeople/ui/components/ui/popover";
 
 export function EventTrailingActions({
   disabled,

@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
-	"github.com/tahminator/forthepeople/apps/fin/internal/encryption"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository/postgres"
+	"github.com/tahminator/forthepeople/internal/encryption"
 )
 
 const testDatabaseURLEnv = "FIN_TEST_DATABASE_URL"

@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-import { ListRow, ListRowLabel, ListSection } from "@/components/list-section";
-import { Switch } from "@/components/ui/switch";
+import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
+import { Switch } from "@forthepeople/ui/components/ui/switch";
 
 export function DefaultMailboxField({ isDefault }: { isDefault: boolean }) {
   const id = useId();

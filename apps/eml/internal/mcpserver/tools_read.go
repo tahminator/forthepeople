@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"context"
+
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -104,7 +106,7 @@ func (t *toolset) searchMessages(ctx context.Context, input SearchMessagesInput)
 	}
 
 	if len(input.Cursor) > maxCursorBytes {
-		return SearchMessagesOutput{}, invalidParams("cursor is not valid; pass next_cursor back unchanged")
+		return SearchMessagesOutput{}, mcpkit.InvalidParams("cursor is not valid; pass next_cursor back unchanged")
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)

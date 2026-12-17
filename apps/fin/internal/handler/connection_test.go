@@ -16,11 +16,14 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const accessToken = "access-sandbox-123"
 
-func ownedConnection(t *testing.T, owner domain.User, status domain.ConnectionStatus) domain.Connection {
+func ownedConnection(t *testing.T, owner users.User, status domain.ConnectionStatus) domain.Connection {
 	t.Helper()
 
 	return domain.Connection{
@@ -122,7 +125,7 @@ func TestConnectionSentinelErrors(t *testing.T) {
 			connections: &fakeConnections{},
 			credentials: &fakeCredentials{
 				find: func(context.Context, uuid.UUID, domain.Provider) (domain.Credential, error) {
-					return domain.Credential{}, domain.ErrNotFound
+					return domain.Credential{}, errs.ErrNotFound
 				},
 			},
 			method: http.MethodPost,
@@ -266,15 +269,15 @@ func TestConnectionDeleteByOwner(t *testing.T) {
 
 type refusingLimiter struct{}
 
-func (refusingLimiter) Allow(context.Context, domain.RateLimit, string) (domain.RateLimitDecision, error) {
-	return domain.RateLimitDecision{Allowed: false, RetryAfter: 90 * time.Second}, nil
+func (refusingLimiter) Allow(context.Context, ratelimit.Limit, string) (ratelimit.Decision, error) {
+	return ratelimit.Decision{Allowed: false, RetryAfter: 90 * time.Second}, nil
 }
 
-func (refusingLimiter) Stamp(context.Context, domain.RateLimit, string) error {
+func (refusingLimiter) Stamp(context.Context, ratelimit.Limit, string) error {
 	return nil
 }
 
-func (refusingLimiter) Release(context.Context, domain.RateLimit, string) error {
+func (refusingLimiter) Release(context.Context, ratelimit.Limit, string) error {
 	return nil
 }
 

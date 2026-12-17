@@ -5,6 +5,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/httpkit"
 )
 
 type Address struct {
@@ -17,7 +18,7 @@ func newAddress(address domain.Address) Address {
 }
 
 func newAddresses(addresses []domain.Address) []Address {
-	return mapItems(addresses, newAddress)
+	return httpkit.MapItems(addresses, newAddress)
 }
 
 func (a Address) domain() domain.Address {
@@ -25,7 +26,7 @@ func (a Address) domain() domain.Address {
 }
 
 func domainAddresses(addresses []Address) []domain.Address {
-	return mapItems(addresses, Address.domain)
+	return httpkit.MapItems(addresses, Address.domain)
 }
 
 type ThreadSummary struct {
@@ -132,7 +133,7 @@ func newMessage(message domain.ThreadMessage) Message {
 		ReceivedAt:  message.ReceivedAt,
 		IsRead:      message.IsRead,
 		IsStarred:   message.IsStarred,
-		Attachments: mapItems(message.Attachments, newAttachment),
+		Attachments: httpkit.MapItems(message.Attachments, newAttachment),
 	}
 }
 
@@ -150,7 +151,7 @@ func newThread(thread domain.ThreadDetail) Thread {
 		MailboxID: thread.MailboxID,
 		Subject:   thread.Subject,
 		IsStarred: thread.IsStarred,
-		Messages:  mapItems(thread.Messages, newMessage),
+		Messages:  httpkit.MapItems(thread.Messages, newMessage),
 	}
 }
 
@@ -247,7 +248,7 @@ func newCalendarEvent(event *domain.CalendarEvent) *CalendarEvent {
 		IsRecurring:   event.IsRecurring,
 		Recurrence:    event.Recurrence,
 		Organizer:     organizer,
-		Attendees:     mapItems(event.Attendees, newCalendarAttendee),
+		Attendees:     httpkit.MapItems(event.Attendees, newCalendarAttendee),
 	}
 }
 
@@ -266,7 +267,7 @@ func newMessageBody(body domain.MessageBody) MessageBody {
 		Text:            body.Text,
 		HasRemoteImages: body.HasRemoteImages,
 		ImagesAllowed:   body.ImagesAllowed,
-		Attachments:     mapItems(body.Attachments, newAttachment),
+		Attachments:     httpkit.MapItems(body.Attachments, newAttachment),
 		CalendarEvent:   newCalendarEvent(body.CalendarEvent),
 	}
 }

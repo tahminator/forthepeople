@@ -8,6 +8,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type TransactionImportHandler struct {
@@ -27,7 +29,7 @@ func (h *TransactionImportHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}/import",
 		Summary:     "Whether an account's bank export can be imported, and what was imported",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.status)
 
 	huma.Register(api, huma.Operation{
@@ -36,7 +38,7 @@ func (h *TransactionImportHandler) Register(api huma.API) {
 		Path:         "/accounts/{accountId}/import",
 		Summary:      "Import transactions older than the bank sync's history from the bank's CSV export",
 		Tags:         tags,
-		Security:     cookieAuth,
+		Security:     httpkit.CookieAuth,
 		MaxBodyBytes: maxImportBytes * 2,
 	}, h.importFile)
 
@@ -46,17 +48,17 @@ func (h *TransactionImportHandler) Register(api huma.API) {
 		Path:        "/accounts/{accountId}/import",
 		Summary:     "Remove every imported transaction from an account",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 	}, h.clear)
 }
 
 func (h *TransactionImportHandler) status(ctx context.Context, input *GetAccountInput) (*AccountImportOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	status, err := h.service.Status(ctx, UserFrom(ctx).ID, id)
+	status, err := h.service.Status(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -65,12 +67,12 @@ func (h *TransactionImportHandler) status(ctx context.Context, input *GetAccount
 }
 
 func (h *TransactionImportHandler) importFile(ctx context.Context, input *ImportTransactionsInput) (*ImportResultOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := h.service.Import(ctx, UserFrom(ctx).ID, id, strings.NewReader(input.Body.CSV))
+	result, err := h.service.Import(ctx, users.Current(ctx).ID, id, strings.NewReader(input.Body.CSV))
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -84,12 +86,12 @@ func (h *TransactionImportHandler) importFile(ctx context.Context, input *Import
 }
 
 func (h *TransactionImportHandler) clear(ctx context.Context, input *GetAccountInput) (*ClearImportedOutput, error) {
-	id, err := parseID(input.AccountID)
+	id, err := httpkit.ParseID(input.AccountID)
 	if err != nil {
 		return nil, err
 	}
 
-	deleted, err := h.service.Clear(ctx, UserFrom(ctx).ID, id)
+	deleted, err := h.service.Clear(ctx, users.Current(ctx).ID, id)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

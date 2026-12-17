@@ -1,9 +1,3 @@
-import { KeyStatusBadge } from "@/app/_components/provider-keys/key-status-badge";
-import { PlaidInstructions } from "@/app/_components/provider-keys/plaid-instructions";
-import {
-  PlaidKeysForm,
-  plaidEnvironmentLabels,
-} from "@/app/_components/provider-keys/plaid-keys-form";
 import {
   Card,
   CardAction,
@@ -11,8 +5,15 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+} from "@forthepeople/ui/components/ui/card";
+import { Separator } from "@forthepeople/ui/components/ui/separator";
+
+import { KeyStatusBadge } from "@/app/_components/provider-keys/key-status-badge";
+import { PlaidInstructions } from "@/app/_components/provider-keys/plaid-instructions";
+import {
+  PlaidKeysForm,
+  plaidEnvironmentLabels,
+} from "@/app/_components/provider-keys/plaid-keys-form";
 import type { ProviderKeys } from "@/lib/types/api";
 
 export function PlaidKeysCard({ keys }: { keys: ProviderKeys }) {

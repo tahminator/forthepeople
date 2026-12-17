@@ -1,10 +1,10 @@
 import { Navigate, useParams } from "react-router";
 
+import { PanelPage } from "@forthepeople/ui/components/page";
+import { useBackLabel } from "@forthepeople/ui/lib/hooks/use-back-label";
+
 import { ThreadDetail, ThreadDetailToolbar } from "@/app/threads/_components/thread-detail";
-import { DetailPanel } from "@/components/detail-panel";
-import { ErrorState } from "@/components/error-state";
 import { ThreadDetailSkeleton } from "@/components/skeletons";
-import { useBackLabel } from "@/lib/hooks/use-back-label";
 import { useThread } from "@/lib/queries/threads";
 
 function ThreadView({ threadId }: { threadId: string }) {
@@ -12,21 +12,16 @@ function ThreadView({ threadId }: { threadId: string }) {
   const thread = useThread(threadId);
 
   return (
-    <DetailPanel
+    <PanelPage
       backLabel={backLabel}
       backTo="/"
       trailing={thread.isSuccess ? <ThreadDetailToolbar thread={thread.data} /> : null}
+      query={thread}
+      skeleton={<ThreadDetailSkeleton />}
+      errorTitle="Couldn’t load this conversation"
     >
-      {thread.isSuccess ? <ThreadDetail thread={thread.data} /> : null}
-      {thread.isError ? (
-        <ErrorState
-          title="Couldn’t load this conversation"
-          error={thread.error}
-          onRetry={thread.refetch}
-        />
-      ) : null}
-      {thread.isPending ? <ThreadDetailSkeleton /> : null}
-    </DetailPanel>
+      {(data) => <ThreadDetail thread={data} />}
+    </PanelPage>
   );
 }
 

@@ -2,7 +2,6 @@ package metrics
 
 import (
 	"os"
-	"slices"
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -25,19 +24,13 @@ func TestMain(m *testing.M) {
 func snapshotSeries() map[string]seriesSnapshot {
 	r := prometheus.NewRegistry()
 	r.MustRegister(
-		httpRequestsTotal,
-		httpRequestDuration,
-		loginsTotal,
-		pushDeliveriesTotal,
 		syncsTotal,
 		mailProviderRequestsTotal,
 		scheduledSyncLastRun,
 		scheduledSyncMailboxes,
 		scheduledSyncFailures,
 		scheduledSyncDuration,
-		oauthTokenRequestsTotal,
-		oauthClientRegistrationsTotal,
-		oauthConsentsTotal,
+		messagesSentTotal,
 		mcpToolCallsTotal,
 		mcpToolDuration,
 	)
@@ -69,19 +62,13 @@ var expectedSeries = []struct {
 	collector prometheus.Collector
 	count     int
 }{
-	{name: "eml_http_requests_total", collector: httpRequestsTotal, count: 180},
-	{name: "eml_http_request_duration_seconds", collector: httpRequestDuration, count: 36},
-	{name: "eml_logins_total", collector: loginsTotal, count: 4},
-	{name: "eml_push_deliveries_total", collector: pushDeliveriesTotal, count: 3},
 	{name: "eml_syncs_total", collector: syncsTotal, count: 10},
 	{name: "eml_mail_provider_requests_total", collector: mailProviderRequestsTotal, count: 16},
 	{name: "eml_scheduled_sync_last_run_timestamp_seconds", collector: scheduledSyncLastRun, count: 1},
 	{name: "eml_scheduled_sync_last_run_mailboxes", collector: scheduledSyncMailboxes, count: 1},
 	{name: "eml_scheduled_sync_last_run_failures", collector: scheduledSyncFailures, count: 1},
 	{name: "eml_scheduled_sync_last_run_duration_seconds", collector: scheduledSyncDuration, count: 1},
-	{name: "eml_oauth_token_requests_total", collector: oauthTokenRequestsTotal, count: 12},
-	{name: "eml_oauth_client_registrations_total", collector: oauthClientRegistrationsTotal, count: 12},
-	{name: "eml_oauth_consents_total", collector: oauthConsentsTotal, count: 2},
+	{name: "eml_messages_sent_total", collector: messagesSentTotal, count: 8},
 	{name: "eml_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 32},
 	{name: "eml_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 8},
 }
@@ -116,14 +103,5 @@ func TestSeriesCountsMatchLabelCombinations(t *testing.T) {
 				t.Fatalf("got %d series, want %d", got, tt.count)
 			}
 		})
-	}
-}
-
-func TestCombinationsIsCartesianProduct(t *testing.T) {
-	got := combinations([]string{"a", "b"}, []string{"x", "y", "z"})
-	want := [][]string{{"a", "x"}, {"a", "y"}, {"a", "z"}, {"b", "x"}, {"b", "y"}, {"b", "z"}}
-
-	if !slices.EqualFunc(got, want, slices.Equal[[]string]) {
-		t.Fatalf("got %v, want %v", got, want)
 	}
 }

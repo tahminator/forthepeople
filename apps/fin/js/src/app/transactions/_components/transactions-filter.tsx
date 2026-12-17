@@ -1,9 +1,10 @@
 import { ListFilterIcon } from "lucide-react";
 import { useSearchParams } from "react-router";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Checkbox } from "@forthepeople/ui/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@forthepeople/ui/components/ui/popover";
+
 import { useAllCashAccounts } from "@/lib/queries/accounts";
 import type { Account } from "@/lib/types/api";
 

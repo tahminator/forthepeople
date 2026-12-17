@@ -1,9 +1,10 @@
 import { Link, Outlet, useParams } from "react-router";
 
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { accountEditPath } from "@/app/connections/_components/account-links";
 import { AccountView } from "@/app/connections/_components/account-view";
-import { DetailPanel } from "@/components/detail-panel";
-import { Button } from "@/components/ui/button";
 
 export function AccountPage() {
   const { accountId = "" } = useParams();

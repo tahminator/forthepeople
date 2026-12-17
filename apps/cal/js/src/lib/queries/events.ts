@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import type { Event, EventList } from "@/lib/types/api";
 
 export interface EventsRangeParams {

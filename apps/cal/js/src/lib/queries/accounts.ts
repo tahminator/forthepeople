@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
 
 const accountsKey = $api.queryOptions("get", "/api/accounts").queryKey;
 const notificationSettingsKey = $api.queryOptions("get", "/api/notifications/settings").queryKey;

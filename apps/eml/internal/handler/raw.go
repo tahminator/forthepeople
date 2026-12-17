@@ -11,6 +11,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/service"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -27,7 +29,7 @@ func (h *ThreadHandler) registerRaw(api huma.API, tags []string) {
 		Path:        "/messages/{messageId}/attachments/{attachmentId}",
 		Summary:     "An attachment's bytes, fetched from the mail server; downloaded unless requested inline and its content is an image, PDF, audio, video or text",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 		Responses: map[string]*huma.Response{
 			"200": {Description: "The attachment", Content: map[string]*huma.MediaType{"application/octet-stream": {}}},
 		},
@@ -39,7 +41,7 @@ func (h *ThreadHandler) registerRaw(api huma.API, tags []string) {
 		Path:        "/image-proxy",
 		Summary:     "A remote image referenced by one of the user's messages, fetched by the server so the sender never sees the user's address",
 		Tags:        tags,
-		Security:    cookieAuth,
+		Security:    httpkit.CookieAuth,
 		Responses: map[string]*huma.Response{
 			"200": {Description: "The image", Content: map[string]*huma.MediaType{"image/*": {}}},
 		},
@@ -47,17 +49,17 @@ func (h *ThreadHandler) registerRaw(api huma.API, tags []string) {
 }
 
 func (h *ThreadHandler) attachment(ctx context.Context, input *AttachmentInput) (*RawOutput, error) {
-	messageID, err := parseID(input.MessageID)
+	messageID, err := httpkit.ParseID(input.MessageID)
 	if err != nil {
 		return nil, err
 	}
 
-	attachmentID, err := parseID(input.AttachmentID)
+	attachmentID, err := httpkit.ParseID(input.AttachmentID)
 	if err != nil {
 		return nil, err
 	}
 
-	content, err := h.messages.Attachment(ctx, UserFrom(ctx), messageID, attachmentID)
+	content, err := h.messages.Attachment(ctx, users.Current(ctx), messageID, attachmentID)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
@@ -86,12 +88,12 @@ func (h *ThreadHandler) attachment(ctx context.Context, input *AttachmentInput) 
 }
 
 func (h *ThreadHandler) imageProxy(ctx context.Context, input *ImageProxyInput) (*RawOutput, error) {
-	messageID, err := parseID(input.Message)
+	messageID, err := httpkit.ParseID(input.Message)
 	if err != nil {
 		return nil, err
 	}
 
-	image, err := h.messages.ProxyImage(ctx, UserFrom(ctx), messageID, input.URL)
+	image, err := h.messages.ProxyImage(ctx, users.Current(ctx), messageID, input.URL)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

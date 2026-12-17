@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+
 import { initialFields, isBlank } from "@/app/compose/_hooks/draft-fields";
 import type { DraftFields } from "@/app/compose/_hooks/draft-fields";
 import { useDraftSaver } from "@/app/compose/_hooks/use-draft-saver";
-import { errorMessage } from "@/lib/errors";
 import { useSignatures } from "@/lib/hooks/use-signatures";
 import { useLatestDraft } from "@/lib/queries/drafts";
 import { applyInitialSignature, htmlPlainText, swapSignature } from "@/lib/signatures";

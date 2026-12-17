@@ -2,94 +2,54 @@ package metrics
 
 import (
 	"context"
-	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
+	"github.com/tahminator/forthepeople/internal/telemetry"
 )
-
-const snapshotTimeout = 3 * time.Second
 
 var (
-	usersDesc             = newDesc("cal_users", "Allow-listed users.")
-	accountsDesc          = newDesc("cal_accounts", "Connected Google accounts per user.", "user")
-	eventsDesc            = newDesc("cal_events", "Stored calendar events per user.", "user")
-	activeSessionsDesc    = newDesc("cal_active_sessions", "Unexpired sessions per user.", "user")
-	pushSubscriptionsDesc = newDesc("cal_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
-	poolAcquiredDesc      = newDesc("cal_db_pool_acquired_conns", "Database connections currently in use.")
-	poolIdleDesc          = newDesc("cal_db_pool_idle_conns", "Idle database connections.")
-	poolTotalDesc         = newDesc("cal_db_pool_total_conns", "Total database connections.")
-	snapshotUpDesc        = newDesc("cal_metrics_snapshot_up", "Whether the last database snapshot succeeded.")
+	usersDesc             = telemetry.NewDesc("cal_users", "Allow-listed users.")
+	accountsDesc          = telemetry.NewDesc("cal_accounts", "Connected Google accounts per user.", "user")
+	eventsDesc            = telemetry.NewDesc("cal_events", "Stored calendar events per user.", "user")
+	activeSessionsDesc    = telemetry.NewDesc("cal_active_sessions", "Unexpired sessions per user.", "user")
+	pushSubscriptionsDesc = telemetry.NewDesc("cal_push_subscriptions", "Devices with push notifications enabled, per user.", "user")
 )
 
-type poolStater interface {
-	Stat() *pgxpool.Stat
-}
-
-type databaseCollector struct {
+type snapshotCollector struct {
 	repo repository.MetricsRepository
-	pool poolStater
 }
 
-func WatchDatabase(repo repository.MetricsRepository, pool poolStater) {
-	registry.MustRegister(databaseCollector{repo: repo, pool: pool})
+func WatchDatabase(repo repository.MetricsRepository, pool telemetry.PoolStater) {
+	telemetry.WatchDatabase(namespace, pool, snapshotCollector{repo: repo})
 }
 
-func (c databaseCollector) Describe(descs chan<- *prometheus.Desc) {
-	for _, desc := range []*prometheus.Desc{
-		usersDesc,
-		accountsDesc,
-		eventsDesc,
-		activeSessionsDesc,
-		pushSubscriptionsDesc,
-		poolAcquiredDesc,
-		poolIdleDesc,
-		poolTotalDesc,
-		snapshotUpDesc,
-	} {
+func (c snapshotCollector) Describe(descs chan<- *prometheus.Desc) {
+	for _, desc := range []*prometheus.Desc{usersDesc, accountsDesc, eventsDesc, activeSessionsDesc, pushSubscriptionsDesc} {
 		descs <- desc
 	}
 }
 
-func (c databaseCollector) Collect(metrics chan<- prometheus.Metric) {
-	stat := c.pool.Stat()
-
-	metrics <- gauge(poolAcquiredDesc, float64(stat.AcquiredConns()))
-	metrics <- gauge(poolIdleDesc, float64(stat.IdleConns()))
-	metrics <- gauge(poolTotalDesc, float64(stat.TotalConns()))
-
-	ctx, cancel := context.WithTimeout(context.Background(), snapshotTimeout)
-	defer cancel()
-
+func (c snapshotCollector) CollectSnapshot(ctx context.Context, metrics chan<- prometheus.Metric) error {
 	snapshot, err := c.repo.Snapshot(ctx)
 	if err != nil {
-		metrics <- gauge(snapshotUpDesc, 0)
-
-		return
+		return err
 	}
 
-	metrics <- gauge(snapshotUpDesc, 1)
-	metrics <- gauge(usersDesc, float64(snapshot.Users))
+	metrics <- telemetry.Gauge(usersDesc, float64(snapshot.Users))
 
 	for _, user := range snapshot.PerUser {
 		collectUser(metrics, user)
 	}
+
+	return nil
 }
 
 func collectUser(metrics chan<- prometheus.Metric, user domain.UserSnapshot) {
-	metrics <- gauge(accountsDesc, float64(user.Accounts), user.Email)
-	metrics <- gauge(eventsDesc, float64(user.Events), user.Email)
-	metrics <- gauge(activeSessionsDesc, float64(user.ActiveSessions), user.Email)
-	metrics <- gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
-}
-
-func newDesc(name, help string, labels ...string) *prometheus.Desc {
-	return prometheus.NewDesc(name, help, labels, nil)
-}
-
-func gauge(desc *prometheus.Desc, value float64, labels ...string) prometheus.Metric {
-	return prometheus.MustNewConstMetric(desc, prometheus.GaugeValue, value, labels...)
+	metrics <- telemetry.Gauge(accountsDesc, float64(user.Accounts), user.Email)
+	metrics <- telemetry.Gauge(eventsDesc, float64(user.Events), user.Email)
+	metrics <- telemetry.Gauge(activeSessionsDesc, float64(user.ActiveSessions), user.Email)
+	metrics <- telemetry.Gauge(pushSubscriptionsDesc, float64(user.PushSubscriptions), user.Email)
 }

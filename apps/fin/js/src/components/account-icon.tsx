@@ -8,9 +8,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import { isCardAccount } from "@/lib/card-art";
 import type { Account } from "@/lib/types/api";
-import { cn } from "@/lib/utils";
 
 type AccountIconAccount = Pick<Account, "cardArtUrl" | "subtype" | "type">;
 

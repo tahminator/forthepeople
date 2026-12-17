@@ -1,4 +1,5 @@
-import { $api } from "@/lib/api/client";
+import { $api } from "@forthepeople/platform/lib/api/client";
+
 import type { Event } from "@/lib/types/api";
 
 export interface EventSearchOptions {

@@ -15,6 +15,10 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/oauth"
+	"github.com/tahminator/forthepeople/internal/session"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type fakeHandlerAccounts struct {
@@ -45,11 +49,11 @@ func (f *fakeHandlerEvents) FindByICalUID(ctx context.Context, userID uuid.UUID,
 }
 
 type fakeEmbedOAuth struct {
-	grant domain.AccessGrant
+	grant oauth.AccessGrant
 	err   error
 }
 
-func (f fakeEmbedOAuth) VerifyAccessTokenFor(context.Context, string, string) (domain.AccessGrant, error) {
+func (f fakeEmbedOAuth) VerifyAccessTokenFor(context.Context, string, string) (oauth.AccessGrant, error) {
 	return f.grant, f.err
 }
 
@@ -73,7 +77,7 @@ func TestAccountsHandlerHidesSecrets(t *testing.T) {
 		nil,
 	)
 
-	api := newAPI(t, user, handler.NewAccountHandler(accSvc, nil, handler.CookieConfig{}))
+	api := newAPI(t, user, handler.NewAccountHandler(accSvc, nil, session.CookieConfig{}))
 	rec := api.Get("/api/accounts")
 
 	if rec.Code != http.StatusOK {
@@ -94,7 +98,7 @@ func TestCalendarsHandlerNotFoundAcrossTenants(t *testing.T) {
 	user := newUser()
 	calSvc := service.NewCalendarService(&fakeHandlerCalendars{
 		update: func(context.Context, uuid.UUID, uuid.UUID, domain.CalendarUpdate) (domain.Calendar, error) {
-			return domain.Calendar{}, domain.ErrNotFound
+			return domain.Calendar{}, errs.ErrNotFound
 		},
 	})
 
@@ -117,7 +121,7 @@ func TestEmbedHandlerDisabledScopeAndExpiredResponses(t *testing.T) {
 
 	accepted := domain.TermsUpdatedAt.Add(time.Hour)
 	now := time.Date(2026, time.March, 14, 12, 0, 0, 0, time.UTC)
-	user := domain.User{ID: uuid.New(), TermsAcceptedAt: &accepted}
+	user := users.User{ID: uuid.New(), TermsAcceptedAt: &accepted}
 	embeds := service.NewEmbedService(service.EmbedDependencies{
 		SecretKey:      []byte("0123456789abcdef0123456789abcdef"),
 		PublicURL:      "https://cal.example.test",
@@ -133,14 +137,14 @@ func TestEmbedHandlerDisabledScopeAndExpiredResponses(t *testing.T) {
 	})
 
 	_, apiForbidden := humatest.New(t)
-	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: domain.AccessGrant{User: user, Scopes: []domain.Scope{domain.ScopeRead}}}, "https://cal.example.test/api/embeds", nil).Register(apiForbidden)
+	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeRead}}}, "https://cal.example.test/api/embeds", nil).Register(apiForbidden)
 
 	if rec := apiForbidden.Post("/api/embeds", "Authorization: Bearer tok", map[string]any{"icalUid": "uid-1", "origin": "https://eml.example.test"}); rec.Code != http.StatusForbidden {
 		t.Errorf("missing scope status = %d, want 403", rec.Code)
 	}
 
 	_, apiEnabled := humatest.New(t)
-	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: domain.AccessGrant{User: user, Scopes: []domain.Scope{domain.ScopeEmbed}}}, "https://cal.example.test/api/embeds", nil).Register(apiEnabled)
+	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeEmbed}}}, "https://cal.example.test/api/embeds", nil).Register(apiEnabled)
 
 	mintRec := apiEnabled.Post("/api/embeds", "Authorization: Bearer tok", map[string]any{"icalUid": "uid-1", "origin": "https://eml.example.test"})
 	if mintRec.Code != http.StatusCreated {

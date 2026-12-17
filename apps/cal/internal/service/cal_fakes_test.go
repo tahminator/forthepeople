@@ -9,7 +9,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository"
-	"github.com/tahminator/forthepeople/apps/cal/internal/secret"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 type fakeSealer struct{}
@@ -21,7 +22,7 @@ func (fakeSealer) EncryptBound(plaintext, context string) string {
 func (fakeSealer) DecryptBound(encoded, context string) (string, error) {
 	prefix := context + "|"
 	if !strings.HasPrefix(encoded, prefix) {
-		return "", domain.ErrInvalid
+		return "", errs.ErrInvalid
 	}
 
 	return strings.TrimPrefix(encoded, prefix), nil
@@ -156,7 +157,7 @@ func (f *fakeAccounts) FindByEmail(ctx context.Context, userID uuid.UUID, email 
 		return f.findByEmail(ctx, userID, email)
 	}
 
-	return domain.Account{}, domain.ErrNotFound
+	return domain.Account{}, errs.ErrNotFound
 }
 
 func (f *fakeAccounts) Create(ctx context.Context, userID uuid.UUID, account domain.NewAccount, limit int) (domain.Account, error) {

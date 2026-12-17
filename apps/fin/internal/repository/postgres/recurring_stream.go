@@ -12,6 +12,8 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
 type RecurringStreamRepository struct {
@@ -231,7 +233,7 @@ func (r *RecurringStreamRepository) GetSubscription(ctx context.Context, userID,
 
 	subscription, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.RecurringStream])
 	if err != nil {
-		return domain.RecurringStream{}, notFound(err)
+		return domain.RecurringStream{}, pgkit.NotFound(err)
 	}
 
 	return subscription, nil
@@ -258,13 +260,13 @@ SELECT (SELECT COUNT(*) FROM removed) + (SELECT COUNT(*) FROM dismissed) AS coun
 `
 
 func (r *RecurringStreamRepository) Dismiss(ctx context.Context, userID, id uuid.UUID) error {
-	changed, err := count(ctx, r.pool, dismissRecurringStream, userID, id)
+	changed, err := pgkit.Count(ctx, r.pool, dismissRecurringStream, userID, id)
 	if err != nil {
 		return fmt.Errorf("dismiss recurring stream: %w", err)
 	}
 
 	if changed == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil
@@ -286,7 +288,7 @@ func (r *RecurringStreamRepository) Restore(ctx context.Context, userID, id uuid
 	}
 
 	if tag.RowsAffected() == 0 {
-		return domain.ErrNotFound
+		return errs.ErrNotFound
 	}
 
 	return nil

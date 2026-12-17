@@ -14,6 +14,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
 	"github.com/tahminator/forthepeople/apps/eml/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/eml/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
+	"github.com/tahminator/forthepeople/internal/ratelimit"
+	"github.com/tahminator/forthepeople/internal/users"
 )
 
 const (
@@ -50,7 +53,7 @@ type SyncService struct {
 	states    repository.SyncStateRepository
 	threads   repository.ThreadRepository
 	messages  repository.MessageRepository
-	limiter   *RateLimiter
+	limiter   *ratelimit.Limiter
 	recorder  metrics.Recorder
 	settings  SyncSettings
 	now       func() time.Time
@@ -66,7 +69,7 @@ func NewSyncService(
 	states repository.SyncStateRepository,
 	threads repository.ThreadRepository,
 	messages repository.MessageRepository,
-	limiter *RateLimiter,
+	limiter *ratelimit.Limiter,
 	recorder metrics.Recorder,
 	settings SyncSettings,
 	now func() time.Time,
@@ -88,7 +91,7 @@ func NewSyncService(
 	}
 }
 
-func (s *SyncService) SyncNow(ctx context.Context, user domain.User, mailboxID *uuid.UUID) ([]MailboxSyncResult, error) {
+func (s *SyncService) SyncNow(ctx context.Context, user users.User, mailboxID *uuid.UUID) ([]MailboxSyncResult, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -124,7 +127,7 @@ func (s *SyncService) SyncNow(ctx context.Context, user domain.User, mailboxID *
 	return results, nil
 }
 
-func (s *SyncService) SyncMailbox(ctx context.Context, user domain.User, mailboxID uuid.UUID) error {
+func (s *SyncService) SyncMailbox(ctx context.Context, user users.User, mailboxID uuid.UUID) error {
 	mailbox, err := s.mailboxes.Find(ctx, user.ID, mailboxID)
 	if err != nil {
 		return err
@@ -189,8 +192,8 @@ func (s *SyncService) syncOne(ctx context.Context, mailbox domain.Mailbox, trigg
 	return result
 }
 
-func (s *SyncService) limit() domain.RateLimit {
-	return domain.RateLimit{Scope: domain.RateLimitScopeSync, Max: 1, Window: s.settings.Cooldown}
+func (s *SyncService) limit() ratelimit.Limit {
+	return ratelimit.Limit{Scope: domain.RateLimitScopeSync, Max: 1, Window: s.settings.Cooldown}
 }
 
 func (s *SyncService) begin(id uuid.UUID) bool {
@@ -270,7 +273,7 @@ func (s *SyncService) sync(ctx context.Context, open OpenMailbox) error {
 	userID, mailboxID := open.Mailbox.UserID, open.Mailbox.ID
 
 	state, err := s.states.Find(ctx, userID, mailboxID)
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
 		return fmt.Errorf("load sync state: %w", err)
 	}
 

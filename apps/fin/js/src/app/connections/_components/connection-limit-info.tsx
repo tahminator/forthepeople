@@ -9,8 +9,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+} from "@forthepeople/ui/components/ui/alert-dialog";
+import { Button } from "@forthepeople/ui/components/ui/button";
+
 import { connectionLimit } from "@/lib/connection-limit";
 
 export function ConnectionLimitInfo() {

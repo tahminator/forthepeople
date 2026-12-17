@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const (
@@ -41,7 +42,7 @@ func folderRoleNames() []any {
 func parseID(field, raw string) (uuid.UUID, error) {
 	id, err := uuid.Parse(raw)
 	if err != nil {
-		return uuid.UUID{}, invalidParams("%s must be an ID returned by eml", field)
+		return uuid.UUID{}, mcpkit.InvalidParams("%s must be an ID returned by eml", field)
 	}
 
 	return id, nil
@@ -68,7 +69,7 @@ func parseRole(raw string) (domain.FolderRole, error) {
 	role := domain.FolderRole(raw)
 
 	if !slices.Contains(folderRoles, role) {
-		return "", invalidParams("role must be one of inbox, sent, drafts, archive, trash, spam, starred or other")
+		return "", mcpkit.InvalidParams("role must be one of inbox, sent, drafts, archive, trash, spam, starred or other")
 	}
 
 	return role, nil
@@ -81,7 +82,7 @@ func parseDate(field, raw string) (string, error) {
 
 	parsed, err := time.Parse(dateLayout, raw)
 	if err != nil {
-		return "", invalidParams("%s must be a date like 2026-01-31", field)
+		return "", mcpkit.InvalidParams("%s must be a date like 2026-01-31", field)
 	}
 
 	return parsed.Format(dateLayout), nil
@@ -91,7 +92,7 @@ func quoteTerm(raw string) (string, error) {
 	cleaned := strings.Join(strings.Fields(strings.ReplaceAll(raw, `"`, " ")), " ")
 
 	if utf8.RuneCountInString(cleaned) > maxFilterText {
-		return "", invalidParams("search text is too long")
+		return "", mcpkit.InvalidParams("search text is too long")
 	}
 
 	if cleaned == "" {
@@ -126,7 +127,7 @@ func buildQuery(sender, subject, text, after, before string) (string, error) {
 	}
 
 	if after != "" && before != "" && after > before {
-		return "", invalidParams("after must not be later than before")
+		return "", mcpkit.InvalidParams("after must not be later than before")
 	}
 
 	if after != "" {
@@ -142,7 +143,7 @@ func buildQuery(sender, subject, text, after, before string) (string, error) {
 
 func parseAddresses(field string, raw []string) ([]domain.Address, error) {
 	if len(raw) > domain.MaxRecipients {
-		return nil, invalidParams("%s may hold at most %d addresses", field, domain.MaxRecipients)
+		return nil, mcpkit.InvalidParams("%s may hold at most %d addresses", field, domain.MaxRecipients)
 	}
 
 	addresses := make([]domain.Address, 0, len(raw))
@@ -150,7 +151,7 @@ func parseAddresses(field string, raw []string) ([]domain.Address, error) {
 	for _, value := range raw {
 		parsed, err := mail.ParseAddress(value)
 		if err != nil {
-			return nil, invalidParams("%s contains an invalid address %q; use name@example.com or Name <name@example.com>", field, value)
+			return nil, mcpkit.InvalidParams("%s contains an invalid address %q; use name@example.com or Name <name@example.com>", field, value)
 		}
 
 		addresses = append(addresses, domain.Address{Name: parsed.Name, Email: parsed.Address})

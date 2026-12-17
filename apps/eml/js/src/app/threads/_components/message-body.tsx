@@ -1,12 +1,13 @@
 import { ImageIcon } from "lucide-react";
 import { useState } from "react";
 
+import { QueryContent } from "@forthepeople/ui/components/query-content";
+import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
+
 import { CalEventEmbed } from "@/app/threads/_components/cal-event-embed";
-import { ErrorState } from "@/components/error-state";
 import { MessageFrame } from "@/components/message-frame";
-import { LoadingRegion } from "@/components/skeletons";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAllowImages, useMessageBody } from "@/lib/queries/threads";
 import type { MessageBody as MessageBodyData, ThreadMessage } from "@/lib/types/api";
 
@@ -58,35 +59,31 @@ export function MessageBody({ message, mailboxId }: { message: ThreadMessage; ma
   const body = useMessageBody(message.id, images);
   const allow = useAllowImages();
 
-  if (body.isPending) {
-    return <BodySkeleton />;
-  }
-
-  if (body.isError) {
-    return <ErrorState error={body.error} onRetry={body.refetch} />;
-  }
-
   return (
-    <div className="flex flex-col gap-3">
-      {body.data.calendarEvent === undefined ? null : (
-        <CalEventEmbed
-          event={body.data.calendarEvent}
-          subject={message.subject}
-          mailboxId={mailboxId}
-        />
+    <QueryContent query={body} skeleton={<BodySkeleton />}>
+      {(data) => (
+        <div className="flex flex-col gap-3">
+          {data.calendarEvent === undefined ? null : (
+            <CalEventEmbed
+              event={data.calendarEvent}
+              subject={message.subject}
+              mailboxId={mailboxId}
+            />
+          )}
+          {data.hasRemoteImages && !data.imagesAllowed ? (
+            <ImagesBar
+              pending={allow.isPending || body.isFetching}
+              onLoad={() => {
+                setImages(true);
+              }}
+              onAlways={() => {
+                allow.mutate({ body: { email: message.from.email } });
+              }}
+            />
+          ) : null}
+          <LoadedBody message={message} body={data} />
+        </div>
       )}
-      {body.data.hasRemoteImages && !body.data.imagesAllowed ? (
-        <ImagesBar
-          pending={allow.isPending || body.isFetching}
-          onLoad={() => {
-            setImages(true);
-          }}
-          onAlways={() => {
-            allow.mutate({ body: { email: message.from.email } });
-          }}
-        />
-      ) : null}
-      <LoadedBody message={message} body={body.data} />
-    </div>
+    </QueryContent>
   );
 }
