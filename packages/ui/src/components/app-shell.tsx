@@ -76,13 +76,6 @@ export function AppShell({
               ? "pb-[calc(env(safe-area-inset-bottom)+2rem)]"
               : "pb-[calc(env(safe-area-inset-bottom)+6.5rem)]",
           )}
-          style={{
-            transform: pull.distance > 0 ? `translateY(${pull.distance}px)` : undefined,
-            transition:
-              pull.settling && !pull.reducedMotion
-                ? "transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)"
-                : undefined,
-          }}
         >
           {banner}
           {background === null ? null : (
