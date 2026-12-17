@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import type { TouchEvent, TransitionEvent } from "react";
+import type { RefObject, TouchEvent, TransitionEvent } from "react";
+
+import { useWheelSwipe } from "@forthepeople/ui/lib/hooks/use-wheel-swipe";
 
 const edgeWidth = 32;
 const lockDistance = 8;
@@ -122,12 +124,48 @@ function advanceSwipeDrag(
   return { active: true, neighbor: canSwipe ? dir : 0 };
 }
 
+function newWheelDrag(): DragState {
+  return { startX: 0, startY: 0, startTime: Date.now(), dx: 0, active: true };
+}
+
+interface PagerMotion {
+  follow: (current: DragState, point: { clientX: number; clientY: number }) => boolean;
+  settle: (current: DragState) => void;
+}
+
+function usePagerWheel(
+  trackRef: RefObject<HTMLDivElement | null>,
+  settling: RefObject<boolean>,
+  { follow, settle }: PagerMotion,
+) {
+  const wheelDrag = useRef<DragState | null>(null);
+
+  useWheelSwipe(trackRef, {
+    isSettling: () => settling.current,
+    move: (dx) => {
+      wheelDrag.current ??= newWheelDrag();
+      follow(wheelDrag.current, { clientX: dx, clientY: 0 });
+    },
+    release: (elapsedMs) => {
+      const { current } = wheelDrag;
+
+      wheelDrag.current = null;
+
+      if (current !== null) {
+        current.startTime = Date.now() - elapsedMs;
+        settle(current);
+      }
+    },
+  });
+}
+
 export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => void) | undefined) {
   const trackRef = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
   const pending = useRef<SwipeNeighbor>(0);
   const settling = useRef(false);
   const [neighbor, setNeighbor] = useState<SwipeNeighbor>(0);
+  const bounds = { hasNext: onNext !== undefined, hasPrev: onPrev !== undefined };
 
   function resetTrack() {
     applyTrackOffset(trackRef.current, 0, false);
@@ -136,29 +174,11 @@ export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => v
     setNeighbor(0);
   }
 
-  function onTouchStart(event: TouchEvent<HTMLDivElement>) {
-    drag.current = createTouchStart(event, settling.current);
-  }
-
-  function onTouchMove(event: TouchEvent<HTMLDivElement>) {
-    const { current } = drag;
-    const touch = event.touches.item(0);
-
-    if (current === null || event.touches.length !== 1 || touch === null) {
-      return;
-    }
-
-    const step = advanceSwipeDrag(current, touch, {
-      hasNext: onNext !== undefined,
-      hasPrev: onPrev !== undefined,
-    });
+  function follow(current: DragState, point: { clientX: number; clientY: number }): boolean {
+    const step = advanceSwipeDrag(current, point, bounds);
 
     if (!step.active) {
-      if (step.reset) {
-        drag.current = null;
-      }
-
-      return;
+      return step.reset;
     }
 
     setNeighbor(step.neighbor);
@@ -166,19 +186,13 @@ export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => v
     if (!prefersReducedMotion()) {
       applyTrackOffset(trackRef.current, current.dx, false);
     }
+
+    return false;
   }
 
-  function onTouchEnd() {
-    const { current } = drag;
-
-    drag.current = null;
-
-    if (current === null || !current.active) {
-      return;
-    }
-
+  function settle(current: DragState) {
     const { current: track } = trackRef;
-    const canSwipe = current.dx < 0 ? onNext !== undefined : onPrev !== undefined;
+    const canSwipe = current.dx < 0 ? bounds.hasNext : bounds.hasPrev;
     const { commitDir, targetOffset } = resolveSwipeEnd(
       current,
       track?.offsetWidth ?? 390,
@@ -195,6 +209,35 @@ export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => v
     pending.current = commitDir;
     settling.current = true;
     applyTrackOffset(track, targetOffset, true);
+  }
+
+  usePagerWheel(trackRef, settling, { follow, settle });
+
+  function onTouchStart(event: TouchEvent<HTMLDivElement>) {
+    drag.current = createTouchStart(event, settling.current);
+  }
+
+  function onTouchMove(event: TouchEvent<HTMLDivElement>) {
+    const { current } = drag;
+    const touch = event.touches.item(0);
+
+    if (current === null || event.touches.length !== 1 || touch === null) {
+      return;
+    }
+
+    if (follow(current, touch)) {
+      drag.current = null;
+    }
+  }
+
+  function onTouchEnd() {
+    const { current } = drag;
+
+    drag.current = null;
+
+    if (current?.active === true) {
+      settle(current);
+    }
   }
 
   function onTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
