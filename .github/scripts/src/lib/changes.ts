@@ -14,23 +14,16 @@ type PackageManifest = {
   optionalDependencies?: Record<string, string>;
 };
 
-/** `fromMergeBase` compares HEAD against its merge base with `base`, like `base...HEAD`. */
-export async function changedFiles(base: string, { fromMergeBase = false } = {}) {
-  const flags = fromMergeBase ? ["--merge-base"] : [];
-  const output = await $`git diff --name-only --no-renames ${flags} ${base} HEAD`.text();
-
-  return output.split("\n").filter((file) => file.length > 0);
-}
-
 /**
  * A path affects the apps that own it: the app whose `apps/<app>/` holds it, the apps whose Go
  * dependencies (tests included) contain its nearest Go package, and the apps whose JS workspace
  * dependency closure contains its nearest workspace package. A path no app owns, such as `.github/`,
  * `go.mod`, the root Justfile, `tools/` or a shared package no app uses, affects every app so it
- * still gets checked. Markdown at the repo root affects none.
+ * still gets checked. Markdown anywhere and agent skills under `.agents/` affect none, since no
+ * image ships them.
  */
 export async function affectedApps(paths: string[]): Promise<App[]> {
-  const relevant = paths.filter((file) => file.includes("/") || !file.endsWith(".md"));
+  const relevant = paths.filter((file) => !file.endsWith(".md") && !file.startsWith(".agents/"));
   if (relevant.length === 0) {
     return [];
   }

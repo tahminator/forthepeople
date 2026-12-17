@@ -29,18 +29,14 @@ async function main() {
     version: 19,
   });
 
-  const { database, host, port, password, user } = pgClient.state;
-  const databaseUrl = new URL(`postgresql://${host}:${port}/${database}`);
-  databaseUrl.username = user;
-  databaseUrl.password = password;
-  databaseUrl.searchParams.set("sslmode", "disable");
+  const { url } = pgClient.state;
 
   await $.env({
     ...process.env,
-    DATABASE_URL: databaseUrl.toString(),
+    DATABASE_URL: url,
   })`just ${app} migrate && just ${app} migrate && just ${app} migrate-down 1 && just ${app} migrate && just ${app} migrate-down -all && just ${app} migrate`;
 
-  const actual = await readSharedSchema(databaseUrl.toString());
+  const actual = await readSharedSchema(url);
   if (updateSharedSchema) {
     await Bun.write(SHARED_SCHEMA_PATH, `${JSON.stringify(actual, null, 2)}\n`);
     console.log(`Wrote ${app}'s shared tables to ${SHARED_SCHEMA_PATH}.`);

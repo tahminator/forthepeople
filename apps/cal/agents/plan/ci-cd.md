@@ -6,5 +6,5 @@ For cal specifically:
 
 - Image `tahminator/cal`, manifest `base/production/cal/kustomization.yaml` in `k8s-personal`, migrations in `apps/cal/db`, production database `cal` on the shared `PRODUCTION_MIGRATION_DATABASE_*` server.
 - Release tags are `cal/X.Y.Z`, starting at `cal/2.0.0` (the standalone repository ended at `1.0.12`).
-- `/try app=cal` and `/revert app=cal` deploy and roll back cal from a PR; the `/try` state marker is `cal-try-state`.
+- `/try app=cal` and `/revert app=cal` deploy and roll back cal from a PR; the `/try` state lives in the PR comment keyed `cal-production-try`.
 - Register `https://cal.tahmid.io/auth/google/callback` (sign-in) and `https://cal.tahmid.io/accounts/google/callback` (adding a Google account, [accounts.md](accounts.md)) with Google. Keep cal's `SECRET_KEY` stable across deployments, or stored refresh tokens become unreadable and every embed token becomes invalid.

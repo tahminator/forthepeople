@@ -8,7 +8,7 @@ cal is a prettier calendar skin on eml's engine. It was started from a copy of e
 >
 > - Go module `github.com/tahminator/forthepeople`. Sign-in, sessions, users and admin, the OAuth server and MCP plumbing (`mcpkit`), push, rate limits, encryption, secrets, identity, paging, SPA serving and metrics plumbing live in the root `internal/`; `cmd/seed`, `tools/` (nocomments, secretguard, bccguard) and `.golangci.yml` live at the repository root. cal's embed OAuth resource is declared in `apps/cal/internal/server/oauth.go`. Layout and the shared/app split: [AGENTS.md](../../../../AGENTS.md).
 > - The app frame, shared components and skeletons, and the theme (`packages/ui/src/theme.css`, imported by cal's `index.css`) come from `packages/ui`; the API client, settings, account, admin, MCP apps, consent, terms and install pages, the offline query cache and the service worker factory from `packages/platform`; the `ftp` oxlint plugin, tsconfig, oxfmt and Vite config from `packages/config`. Conventions: [STYLEGUIDE.md](../../../../STYLEGUIDE.md).
-> - Commands run from the repository root: `just cal <recipe>`, `just lint cal`, `just test cal`. CI/CD is the shared pipeline in the root `.github/` ([ci-cd.md](ci-cd.md)); the `/try` state marker is still `cal-try-state`, and `/try` and `/revert` take `app=cal`.
+> - Commands run from the repository root: `just cal <recipe>`, `just lint cal`, `just test cal`. CI/CD is the shared pipeline in the root `.github/` ([ci-cd.md](ci-cd.md)); the `/try` state lives in the PR comment keyed `cal-production-try`, and `/try` and `/revert` take `app=cal`.
 > - The toolbar pill uses the 44px `icon-lg` buttons with 20px icons that eml and fin use, and the reconnect banner is the shared linked card.
 
 ## 1. Kept from eml
@@ -34,7 +34,7 @@ Kept means the code or config was copied and works the same way, with `eml` rena
 Kept whole: `ci.yaml`, `cd.yaml`, `slash.yaml`, `try-command.yml`, `revert-command.yml`, every composite action and every script under `.github/scripts`. The contract is [ci-cd.md](ci-cd.md). Renamed for cal:
 
 - `src/lib/consts.ts`: `GITHUB_REPOSITORY`, `DOCKER_REPOSITORY` = `cal`, `KUSTOMIZATION_FILE_PATH` = `base/production/cal/kustomization.yaml`.
-- `test/migrations` creates a `cal` database. The `/try` state marker is `cal-try-state`.
+- `test/migrations` creates a `cal` database. The `/try` state lives in the PR comment keyed `cal-production-try`.
 - Composite descriptions, the image upload comment, `package.json` description and the `pr-slash-commands` skill say cal.
 
 The migration check keeps eml's bootstrap rule: it skips the DB-only rule when the base branch has no migrations yet, which is only true for the PR that bootstraps cal. Every later migration PR is DB-only.

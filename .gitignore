@@ -4,6 +4,7 @@
 node_modules/
 dist/
 bin/
+/seed
 coverage.out
 
 apps/*/openapi.json

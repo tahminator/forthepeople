@@ -1,16 +1,21 @@
-import { GitHubClient, Utils } from "@tahminator/pipeline";
+import {
+  DockerClient,
+  type GitHubCheckRun,
+  GitHubClient,
+  MigrateClient,
+} from "@tahminator/pipeline";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import {
   appConfig,
   appOption,
+  DOCKER_HUB_USERNAME,
   IMAGE_WAIT_ATTEMPTS,
   IMAGE_WAIT_INTERVAL_MS,
   stagingTag,
 } from "../lib/consts";
-import { imageTagExists } from "../lib/docker-hub";
-import { parseCiEnv, productionDatabaseUrl } from "../lib/env";
+import { productionDatabaseUrl } from "../lib/env";
 import { describeSchemaVersion, migrateUp, readSchemaVersion } from "../lib/migrations";
 import {
   deployToProduction,
@@ -19,7 +24,6 @@ import {
   reportToPr,
   type TryState,
 } from "../lib/production";
-import { completeStatusCheck, startStatusCheck, updateStatusCheck } from "../lib/status-check";
 
 const { app, prId, sha, author, runUrl } = await yargs(hideBin(process.argv))
   .option("app", appOption)
@@ -48,27 +52,18 @@ const { app, prId, sha, author, runUrl } = await yargs(hideBin(process.argv))
 
 async function main() {
   const config = appConfig(app);
-  const { _GITHUB_APP_APP_ID, _GITHUB_APP_INSTALLATION_ID, _GITHUB_APP_PEM_CONTENT } = parseCiEnv([
-    "_GITHUB_APP_APP_ID",
-    "_GITHUB_APP_INSTALLATION_ID",
-    "_GITHUB_APP_PEM_CONTENT",
-  ]);
   const databaseUrl = productionDatabaseUrl(app);
-
-  const ghClient = await GitHubClient.createWithGithubAppToken({
-    appId: _GITHUB_APP_APP_ID,
-    installationId: _GITHUB_APP_INSTALLATION_ID,
-    privateKey: _GITHUB_APP_PEM_CONTENT,
-  });
+  const migrate = await MigrateClient.create({ path: config.migrationsDir, databaseUrl });
+  const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
 
   const tag = stagingTag(sha);
   const image = `${config.dockerImage}:${tag}`;
-  let state: TryState | undefined;
-  let checkRunId: number | undefined;
+  let state: TryState | null = null;
+  let checkRun: GitHubCheckRun | undefined;
   let migration: string | undefined;
 
   try {
-    checkRunId = await startStatusCheck(ghClient, {
+    checkRun = await ghClient.startCheckRun({
       name: `Try ${app} in production`,
       sha,
       detailsUrl: runUrl,
@@ -80,29 +75,23 @@ async function main() {
 
     state = await readTryState(ghClient, config, prId);
 
-    const pushed = await Utils.waitUntil({
-      attempts: IMAGE_WAIT_ATTEMPTS,
-      intervalMs: IMAGE_WAIT_INTERVAL_MS,
-      predicate: async (attempt) => {
-        try {
-          if (await imageTagExists(config, tag)) {
-            return true;
-          }
-          console.log(`Waiting for ${image} (${attempt}/${IMAGE_WAIT_ATTEMPTS})`);
-        } catch (e) {
-          console.warn(e);
-        }
-        return false;
-      },
-    });
-    if (!pushed) {
+    try {
+      await DockerClient.waitForImageTag({
+        namespace: DOCKER_HUB_USERNAME,
+        repository: config.dockerRepository,
+        tag,
+        attempts: IMAGE_WAIT_ATTEMPTS,
+        intervalMs: IMAGE_WAIT_INTERVAL_MS,
+      });
+    } catch (cause) {
       throw new Error(
         `${image} was never pushed; check CI's "Build ${app} staging image" job on ${sha}, then comment \`/try app=${app}\` again.`,
+        { cause },
       );
     }
 
-    const current = await readProductionTag(config);
-    const before = await readSchemaVersion(config, databaseUrl);
+    const current = await readProductionTag(ghClient, config);
+    const before = await readSchemaVersion(migrate);
     if (before.dirty) {
       throw new Error(
         `The ${app} production database is dirty at ${describeSchemaVersion(before)}, so nothing was migrated or deployed. Fix it manually, then comment \`/try app=${app}\` again.`,
@@ -111,21 +100,23 @@ async function main() {
 
     const revertTo = state?.tried === current ? state.revertTo : current;
     const revertSchemaVersion =
-      state?.tried === current ? state.revertSchemaVersion : (before.version ?? null);
+      state?.tried === current ? state.revertSchemaVersion : before.version;
     if (revertTo === tag) {
       throw new Error(
         `Production already runs \`${tag}\`, but this PR has no recorded image to revert to.`,
       );
     }
 
-    await updateStatusCheck(ghClient, checkRunId, {
-      title: "Migrating production database",
-      summary: `Applying pending ${app} migrations from this PR to the production database, currently at ${describeSchemaVersion(before)}.`,
+    await checkRun.update({
+      output: {
+        title: "Migrating production database",
+        summary: `Applying pending ${app} migrations from this PR to the production database, currently at ${describeSchemaVersion(before)}.`,
+      },
     });
 
     await migrateUp(config, databaseUrl);
 
-    const after = await readSchemaVersion(config, databaseUrl);
+    const after = await readSchemaVersion(migrate);
     migration =
       before.version === after.version
         ? `No pending migrations (${describeSchemaVersion(after)}).`
@@ -135,12 +126,14 @@ async function main() {
       tried: tag,
       revertTo,
       revertSchemaVersion,
-      triedSchemaVersion: after.version ?? null,
+      triedSchemaVersion: after.version,
     };
 
-    await updateStatusCheck(ghClient, checkRunId, {
-      title: "Deploying to production",
-      summary: `${migration} Deploying \`${image}\` to production, replacing \`${current}\`.`,
+    await checkRun.update({
+      output: {
+        title: "Deploying to production",
+        summary: `${migration} Deploying \`${image}\` to production, replacing \`${current}\`.`,
+      },
     });
 
     if (current !== tag) {
@@ -158,9 +151,9 @@ ${migration} Comment \`/revert app=${app}\` to restore \`${revertTo}\` and roll 
       `### ${app} production is running this PR\n\n${summary}`,
       state,
     );
-    await completeStatusCheck(ghClient, checkRunId, "success", {
-      title: `${app} production is running this PR`,
-      summary,
+    await checkRun.complete({
+      conclusion: "success",
+      output: { title: `${app} production is running this PR`, summary },
     });
   } catch (error) {
     const summary = `${error instanceof Error ? error.message : String(error)}
@@ -176,12 +169,10 @@ See the [run](${runUrl}) for details.${migration ? `\n\n${migration}` : ""}${sta
     ).catch((reportError: unknown) => {
       console.error("Failed to report /try failure:", reportError);
     });
-    if (checkRunId !== undefined) {
-      await completeStatusCheck(ghClient, checkRunId, "failure", {
-        title: `/try app=${app} failed`,
-        summary,
-      });
-    }
+    await checkRun?.complete({
+      conclusion: "failure",
+      output: { title: `/try app=${app} failed`, summary },
+    });
 
     throw error;
   }
