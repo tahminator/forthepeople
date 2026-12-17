@@ -19,11 +19,11 @@ type PackageManifest = {
  * dependencies (tests included) contain its nearest Go package, and the apps whose JS workspace
  * dependency closure contains its nearest workspace package. A path no app owns, such as `.github/`,
  * `go.mod`, the root Justfile, `tools/` or a shared package no app uses, affects every app so it
- * still gets checked. Markdown anywhere and agent skills under `.agents/` affect none, since no
- * image ships them.
+ * still gets checked. Markdown anywhere, agent skills under `.agents/` and README screenshots under
+ * `apps/<app>/screenshots/` affect none, since no image ships them.
  */
 export async function affectedApps(paths: string[]): Promise<App[]> {
-  const relevant = paths.filter((file) => !file.endsWith(".md") && !file.startsWith(".agents/"));
+  const relevant = paths.filter((file) => !isDocumentation(file));
   if (relevant.length === 0) {
     return [];
   }
@@ -47,6 +47,14 @@ export async function affectedApps(paths: string[]): Promise<App[]> {
   }
 
   return APPS.filter((app) => affected.has(app));
+}
+
+function isDocumentation(file: string): boolean {
+  return (
+    file.endsWith(".md") ||
+    file.startsWith(".agents/") ||
+    APPS.some((app) => file.startsWith(`${appConfig(app).dir}/screenshots/`))
+  );
 }
 
 function nearestOwners(owners: Owners, file: string): Set<App> {
