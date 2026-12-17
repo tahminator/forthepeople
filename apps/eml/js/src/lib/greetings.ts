@@ -5,9 +5,9 @@ interface NamedAddress {
   email: string;
 }
 
-const fallbackName = "team";
-
 const placeholderPattern = /\{\s*(?:name|team)\s*\}/giu;
+
+const unnamedPlaceholderPattern = /\s*\{\s*(?:name|team)\s*\}/giu;
 
 const teamWords = new Set([
   "accounts",
@@ -132,14 +132,14 @@ export function firstName(address: NamedAddress): string | null {
   return capitalize(first);
 }
 
-export function greetingName(to: NamedAddress[]): string {
+export function greetingName(to: NamedAddress[]): string | null {
   const [only] = to;
 
   if (only === undefined || to.length > 1) {
-    return fallbackName;
+    return null;
   }
 
-  return firstName(only) ?? fallbackName;
+  return firstName(only);
 }
 
 export function renderGreeting(template: string, to: NamedAddress[]): string {
@@ -149,7 +149,16 @@ export function renderGreeting(template: string, to: NamedAddress[]): string {
     return "";
   }
 
-  return trimmed.replaceAll(placeholderPattern, greetingName(to));
+  const name = greetingName(to);
+
+  if (name !== null) {
+    return trimmed.replaceAll(placeholderPattern, name);
+  }
+
+  return trimmed
+    .replaceAll(unnamedPlaceholderPattern, "")
+    .replace(/^[\s,;:.!-]+/u, "")
+    .trim();
 }
 
 function isBlankParagraph(node: Element | null): boolean {
@@ -236,4 +245,4 @@ export function swapGreeting(html: string, prevGreeting: string, nextGreeting: s
 export const greetingPlaceholder = "Hello {name},";
 
 export const greetingFooter =
-  "Starts replies and new messages on this device. {name} becomes the recipient’s first name, or “team” for a team, a company, several people or anyone eml isn’t sure about.";
+  "Starts replies and new messages on this device. {name} becomes the recipient’s first name. For a team, a company, several people or anyone eml isn’t sure about, the name is left out, so “Hello {name},” becomes “Hello,”.";
