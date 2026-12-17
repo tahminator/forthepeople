@@ -1,0 +1,70 @@
+name: CI
+run-name: Running continuous integration on ${{ github.actor }}'s commits
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+# each push to main gets its own group: a cancelled queued push would never tag its apps, since a later push only runs the apps it changes
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changed apps
+    runs-on: ubuntu-26.04
+
+    outputs:
+      apps: ${{ steps.changes.outputs.apps }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@b836ad044d16be9a90689f7da93d4b86d5b5d6d9 # 1.0.110
+        with:
+          LINT_CI: true
+          # change detection lists each app's Go dependencies
+          INSTALL_GO: true
+          GO_VERSION_FILE: go.mod
+
+      - name: Detect changed apps
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: bun run .github/scripts/src/changes --base "$BASE"
+
+  app:
+    name: ${{ matrix.app }}
+    needs: [changes]
+    if: needs.changes.outputs.apps != '[]'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+
+    uses: ./.github/workflows/app-ci.yaml
+    with:
+      APP: ${{ matrix.app }}
+    secrets: inherit
+
+  result:
+    name: CI result
+    runs-on: ubuntu-26.04
+    needs: [changes, app]
+    if: always()
+
+    steps:
+      - name: Fail if any app failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

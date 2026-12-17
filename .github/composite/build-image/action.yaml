@@ -1,0 +1,34 @@
+name: Build image
+description: Builds an app's image and pushes it to Docker Hub
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+  ENVIRONMENT:
+    description: "'staging' or 'production'"
+    required: true
+  SHA:
+    description: "Full commit SHA the image is built from"
+    required: true
+  PR_ID:
+    description: "Pull request to comment the pushed tags on"
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Build and push image
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+        ENVIRONMENT: ${{ inputs.ENVIRONMENT }}
+        SHA: ${{ inputs.SHA }}
+        PR_ID: ${{ inputs.PR_ID }}
+      run: |
+        bun run .github/scripts/src/build-image \
+          --app "$APP" \
+          --environment "$ENVIRONMENT" \
+          --sha "$SHA" \
+          --prId "$PR_ID"

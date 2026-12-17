@@ -1,0 +1,11 @@
+.env
+.env.tmp
+.env.production
+node_modules/
+dist/
+bin/
+coverage.out
+
+apps/*/openapi.json
+apps/*/js/.env.local
+apps/*/js/src/lib/api/schema.gen.ts

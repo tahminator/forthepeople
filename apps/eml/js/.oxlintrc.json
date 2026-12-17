@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../../packages/config/oxlintrc.json"],
+  "ignorePatterns": ["src/lib/api/schema.gen.ts"],
+  "rules": {
+    "ftp/safe-iframe": [
+      "error",
+      {
+        "files": ["src/components/message-frame.tsx"]
+      }
+    ],
+    "ftp/no-contenteditable": [
+      "error",
+      {
+        "files": ["src/components/compose-editor.tsx"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/components/recipient-field.tsx", "src/components/compose-editor.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": ["src/app/threads/_components/attachment-preview.tsx"],
+      "rules": {
+        "jsx-a11y/media-has-caption": "off"
+      }
+    },
+    {
+      "files": ["src/app/threads/_components/cal-event-embed.tsx"],
+      "rules": {
+        "ftp/safe-iframe": "off",
+        "react/iframe-missing-sandbox": "off"
+      }
+    },
+    {
+      "files": ["src/lib/hooks/use-editor-commands.ts"],
+      "rules": {
+        "typescript/no-deprecated": "off"
+      }
+    }
+  ]
+}

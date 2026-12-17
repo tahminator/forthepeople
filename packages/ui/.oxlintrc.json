@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../config/oxlintrc.json"],
+  "rules": {
+    "ftp/alias-imports": ["error", { "prefix": "@forthepeople/ui/" }]
+  },
+  "overrides": [
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@forthepeople/platform/lib/api/client",
+                "message": "Use a query hook from a lib/queries module."
+              },
+              {
+                "name": "openapi-react-query",
+                "message": "Use a query hook from a lib/queries module."
+              },
+              {
+                "name": "openapi-fetch",
+                "message": "Use a query hook from a lib/queries module."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "importNames": [
+                  "useQuery",
+                  "useMutation",
+                  "useInfiniteQuery",
+                  "useSuspenseQuery",
+                  "useQueryClient"
+                ],
+                "message": "Use a query hook from a lib/queries module."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@app/api-schema",
+                  "@forthepeople/platform",
+                  "@forthepeople/platform/*",
+                  "@tanstack/*",
+                  "openapi-*"
+                ],
+                "message": "ui stays API-agnostic: no API schema, platform, React Query or OpenAPI imports."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

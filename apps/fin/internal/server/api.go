@@ -1,0 +1,20 @@
+package server
+
+import (
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
+	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
+	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/session"
+)
+
+func NewAPI(mux *http.ServeMux) huma.API {
+	return httpkit.NewAPI(mux, domain.App, map[string]*huma.SecurityScheme{
+		httpkit.CookieAuthScheme:       session.SecurityScheme(domain.App),
+		oauthserver.SecuritySchemeName: oauthserver.SecurityScheme(handler.ScopeDescriptions()),
+	})
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../config/oxlintrc.json"],
+  "rules": {
+    "ftp/alias-imports": ["error", { "prefix": "@forthepeople/platform/" }]
+  }
+}

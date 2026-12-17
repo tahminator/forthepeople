@@ -1,0 +1,16 @@
+name: Pre-test
+description: Run backend lint and format checks for an app and shared code (no tests)
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run pre-test checks
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+      run: bun run .github/scripts/src/pretest/backend --app "$APP"

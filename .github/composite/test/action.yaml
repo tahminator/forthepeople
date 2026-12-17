@@ -1,0 +1,16 @@
+name: Test
+description: Run backend tests for an app and shared code
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run tests
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+      run: bun run .github/scripts/src/test/backend --app "$APP"

@@ -1,0 +1,20 @@
+name: Create new tag
+description: Tags the commit with the app's next <app>-<semver> release, which triggers continuous deployment.
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+  SHA:
+    description: "Full commit SHA to tag; CI builds the app's production image from it"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Create new tag
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+        SHA: ${{ inputs.SHA }}
+      run: bun run .github/scripts/src/create-tag --app "$APP" --sha "$SHA"

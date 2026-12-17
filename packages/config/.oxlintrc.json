@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./oxlintrc.json"],
+  "rules": {
+    "ftp/alias-imports": "off",
+    "import/no-nodejs-modules": "off",
+    "new-cap": [
+      "error",
+      {
+        "capIsNewExceptions": ["VitePWA"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["lint/plugin.ts"],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    }
+  ]
+}

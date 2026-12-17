@@ -1,0 +1,39 @@
+{
+  "name": "@forthepeople/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./vite": "./vite.ts",
+    "./tsconfig.app.json": "./tsconfig.app.json",
+    "./tsconfig.sw.json": "./tsconfig.sw.json",
+    "./tsconfig.node.json": "./tsconfig.node.json",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "oxlint -c .oxlintrc.json --type-aware --deny-warnings vite.ts lint",
+    "lint:fix": "oxlint -c .oxlintrc.json --type-aware --fix vite.ts lint",
+    "fmt": "oxfmt -c oxfmtrc.json --ignore-path ../../.gitignore",
+    "fmt:check": "oxfmt -c oxfmtrc.json --ignore-path ../../.gitignore --check",
+    "check": "pnpm typecheck && pnpm lint && pnpm fmt:check"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "^1.94.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2007",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  },
+  "peerDependencies": {
+    "vite": "^8.3.8"
+  }
+}

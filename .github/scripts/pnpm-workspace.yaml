@@ -1,0 +1,4 @@
+allowBuilds:
+  protobufjs: true
+minimumReleaseAgeExclude:
+  - "@tahminator/pipeline@1.0.106"

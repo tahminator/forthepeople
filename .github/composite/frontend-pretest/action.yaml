@@ -1,0 +1,16 @@
+name: Frontend pre-test
+description: Run an app's frontend codegen, lint, typecheck, and build (no tests)
+
+inputs:
+  APP:
+    description: "App in apps/<app>, for example eml"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run frontend pre-test checks
+      shell: bash
+      env:
+        APP: ${{ inputs.APP }}
+      run: bun run .github/scripts/src/pretest/frontend --app "$APP"

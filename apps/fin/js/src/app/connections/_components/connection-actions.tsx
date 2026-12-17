@@ -1,0 +1,126 @@
+import { Pencil, RefreshCwIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@forthepeople/ui/components/ui/button";
+import { Spinner } from "@forthepeople/ui/components/ui/spinner";
+import { errorMessage } from "@forthepeople/ui/lib/errors";
+import { useOnceWhen } from "@forthepeople/ui/lib/hooks/use-once-when";
+
+import { usePlaidLauncher } from "@/app/connections/_hooks/use-plaid-launcher";
+import { useCreateAccountSelectionLinkToken, useSyncConnection } from "@/lib/queries/connections";
+import { useReauthLinkToken } from "@/lib/queries/notifications";
+
+export function ReconnectButton({ connectionId }: { connectionId: string }) {
+  const linkToken = useReauthLinkToken(connectionId);
+  const launcher = usePlaidLauncher({
+    linkToken: linkToken.data?.linkToken,
+    flow: { kind: "reauth", connectionId },
+  });
+
+  return (
+    <Button disabled={!launcher.ready || launcher.busy} onClick={launcher.launch}>
+      {launcher.busy ? <Spinner /> : null}
+      Reconnect
+    </Button>
+  );
+}
+
+export function SyncButton({ connectionId }: { connectionId: string }) {
+  const sync = useSyncConnection();
+
+  return (
+    <Button
+      size="icon"
+      variant="outline"
+      aria-label="Sync now"
+      disabled={sync.isPending}
+      onClick={() => {
+        sync.mutate(
+          { params: { path: { connectionId } } },
+          {
+            onError: (error) => {
+              toast.error(errorMessage(error));
+            },
+          },
+        );
+      }}
+    >
+      {sync.isPending ? <Spinner /> : <RefreshCwIcon />}
+    </Button>
+  );
+}
+
+interface AccountSelectionLauncherProps {
+  connectionId: string;
+  linkToken: string;
+  onClose: () => void;
+}
+
+function AccountSelectionLauncher({
+  connectionId,
+  linkToken,
+  onClose,
+}: AccountSelectionLauncherProps) {
+  const launcher = usePlaidLauncher({
+    linkToken,
+    flow: { kind: "account-selection", connectionId },
+    onDone: onClose,
+    onExit: onClose,
+  });
+
+  useOnceWhen(launcher.ready, launcher.launch);
+
+  return (
+    <Button
+      size="icon"
+      variant="outline"
+      aria-label="Choose shared accounts"
+      disabled={!launcher.ready || launcher.busy}
+      onClick={launcher.launch}
+    >
+      {launcher.ready && !launcher.busy ? <Pencil /> : <Spinner />}
+    </Button>
+  );
+}
+
+export function EditAccountsButton({ connectionId }: { connectionId: string }) {
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const createLinkToken = useCreateAccountSelectionLinkToken();
+
+  const requestLinkToken = async () => {
+    try {
+      const created = await createLinkToken.mutateAsync({ params: { path: { connectionId } } });
+
+      setLinkToken(created.linkToken);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error));
+    }
+  };
+
+  if (linkToken !== null) {
+    return (
+      <AccountSelectionLauncher
+        connectionId={connectionId}
+        linkToken={linkToken}
+        onClose={() => {
+          setLinkToken(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <Button
+      size="icon"
+      variant="outline"
+      aria-label="Choose shared accounts"
+      disabled={createLinkToken.isPending}
+      onClick={() => {
+        void requestLinkToken();
+      }}
+    >
+      {createLinkToken.isPending ? <Spinner /> : <Pencil />}
+    </Button>
+  );
+}

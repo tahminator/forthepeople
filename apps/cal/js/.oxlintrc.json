@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../../packages/config/oxlintrc.json"],
+  "ignorePatterns": ["src/lib/api/schema.gen.ts"],
+  "overrides": [
+    {
+      "files": ["src/components/guest-field.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{
+  "extends": "@forthepeople/config/tsconfig.app.json"
+}
