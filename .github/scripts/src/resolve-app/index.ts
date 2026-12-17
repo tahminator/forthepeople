@@ -1,10 +1,9 @@
-import { GitHubClient } from "@tahminator/pipeline";
+import { GitClient, GitHubClient, Utils } from "@tahminator/pipeline";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { affectedApps, changedFiles } from "../lib/changes";
-import { type App, APPS, GITHUB_OWNER, GITHUB_REPOSITORY } from "../lib/consts";
-import { parseCiEnv } from "../lib/env";
+import { affectedApps } from "../lib/changes";
+import { type App, APPS } from "../lib/consts";
 
 const PR_MESSAGE_KEY = "slash-command-app";
 
@@ -46,7 +45,8 @@ async function resolveApp(): Promise<App> {
     return named;
   }
 
-  const apps = await affectedApps(await changedFiles(base, { fromMergeBase: true }));
+  const changed = await GitClient.create().changedFiles({ base, mergeBase: true });
+  const apps = await affectedApps(Utils.required(changed));
   if (apps.length !== 1) {
     throw new Error(
       `This PR affects ${apps.length === 0 ? "no app" : apps.join(", ")}, so \`/${command}\` cannot tell which app it targets. Comment \`/${command} app=<app>\` with one of ${APPS.join(", ")}.`,
@@ -56,17 +56,7 @@ async function resolveApp(): Promise<App> {
 }
 
 async function main() {
-  const { _GITHUB_APP_APP_ID, _GITHUB_APP_INSTALLATION_ID, _GITHUB_APP_PEM_CONTENT } = parseCiEnv([
-    "_GITHUB_APP_APP_ID",
-    "_GITHUB_APP_INSTALLATION_ID",
-    "_GITHUB_APP_PEM_CONTENT",
-  ]);
-
-  const ghClient = await GitHubClient.createWithGithubAppToken({
-    appId: _GITHUB_APP_APP_ID,
-    installationId: _GITHUB_APP_INSTALLATION_ID,
-    privateKey: _GITHUB_APP_PEM_CONTENT,
-  });
+  const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
 
   try {
     const resolved = await resolveApp();
@@ -76,8 +66,6 @@ async function main() {
     await ghClient
       .sendPrMessage({
         prId,
-        owner: GITHUB_OWNER,
-        repository: GITHUB_REPOSITORY,
         message: `### \`/${command}\` failed\n\n${error instanceof Error ? error.message : String(error)}\n\nSee the [run](${runUrl}) for details.`,
         key: PR_MESSAGE_KEY,
       })

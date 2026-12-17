@@ -1,13 +1,9 @@
+import { type GitChangedFile, GitClient, Utils } from "@tahminator/pipeline";
 import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { APPS, appConfig, appOption } from "../../lib/consts";
-
-type Change = {
-  status: string;
-  path: string;
-};
 
 const { app, base } = await yargs(hideBin(process.argv))
   .option("app", appOption)
@@ -32,17 +28,12 @@ function isDatabaseFile(path: string) {
   return APPS.some((other) => path.startsWith(`${appConfig(other).migrationsDir}/`));
 }
 
-async function readChanges(): Promise<Change[]> {
-  const output = await $`git diff --name-status --no-renames ${base} HEAD`.text();
+function changedPaths({ path, oldPath }: GitChangedFile) {
+  return oldPath === undefined ? [path] : [oldPath, path];
+}
 
-  return output
-    .split("\n")
-    .filter((line) => line.length > 0)
-    .map((line) => {
-      const [status = "", path = ""] = line.split("\t");
-
-      return { status, path };
-    });
+function describeChange(change: GitChangedFile) {
+  return changedPaths(change).join(" -> ");
 }
 
 async function listMigrations(ref: string) {
@@ -51,25 +42,25 @@ async function listMigrations(ref: string) {
   return output.split("\n").filter((path) => path.length > 0 && path !== SEED_DIR);
 }
 
-function checkSeparation(changes: Change[], baseMigrations: string[]) {
+function checkSeparation(changes: GitChangedFile[], baseMigrations: string[]) {
   const errors: string[] = [];
-  const migrations = changes.filter(({ path }) => isMigration(path));
+  const migrations = changes.filter((change) => changedPaths(change).some(isMigration));
 
   if (migrations.length === 0 || baseMigrations.length === 0) {
     return errors;
   }
 
-  const others = changes.filter(({ path }) => !isDatabaseFile(path));
+  const others = changes.filter((change) => !changedPaths(change).every(isDatabaseFile));
   if (others.length > 0) {
     errors.push(
-      `This PR changes ${app} migrations, so it must be a DB-only PR. Move these files to a separate PR:\n${others.map(({ path }) => `  - ${path}`).join("\n")}`,
+      `This PR changes ${app} migrations, so it must be a DB-only PR. Move these files to a separate PR:\n${others.map((change) => `  - ${describeChange(change)}`).join("\n")}`,
     );
   }
 
   const rewritten = migrations.filter(({ status }) => status !== "A");
   if (rewritten.length > 0) {
     errors.push(
-      `Migrations on main may already be applied in production and must not change. Add a new migration instead of changing:\n${rewritten.map(({ status, path }) => `  - ${status} ${path}`).join("\n")}`,
+      `Migrations on main may already be applied in production and must not change. Add a new migration instead of changing:\n${rewritten.map((change) => `  - ${change.status} ${describeChange(change)}`).join("\n")}`,
     );
   }
 
@@ -124,7 +115,7 @@ function checkNumbering(paths: string[]) {
 }
 
 async function main() {
-  const changes = await readChanges();
+  const changes = Utils.required(await GitClient.create().changedFilesWithStatus({ base }));
   const baseMigrations = await listMigrations(base);
   const errors = [
     ...checkSeparation(changes, baseMigrations),

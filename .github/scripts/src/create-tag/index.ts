@@ -1,16 +1,8 @@
-import { createAppAuth } from "@octokit/auth-app";
-import { Octokit } from "@octokit/rest";
+import { GitHubClient, VersioningClient, VersionUpdatingStrategy } from "@tahminator/pipeline";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import {
-  appOption,
-  FIRST_VERSION,
-  GITHUB_OWNER,
-  GITHUB_REPOSITORY,
-  releaseTag,
-} from "../lib/consts";
-import { parseCiEnv } from "../lib/env";
+import { appOption, FIRST_VERSION, releaseTag } from "../lib/consts";
 
 const { app, sha } = await yargs(hideBin(process.argv))
   .option("app", appOption)
@@ -23,50 +15,16 @@ const { app, sha } = await yargs(hideBin(process.argv))
   .parse();
 
 async function main() {
-  const { _GITHUB_APP_APP_ID, _GITHUB_APP_INSTALLATION_ID, _GITHUB_APP_PEM_CONTENT } = parseCiEnv([
-    "_GITHUB_APP_APP_ID",
-    "_GITHUB_APP_INSTALLATION_ID",
-    "_GITHUB_APP_PEM_CONTENT",
-  ]);
+  const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
+  const versioning = new VersioningClient(ghClient, VersionUpdatingStrategy.NONE);
 
-  // a GitHub App token, unlike the default CI token, lets the tag push trigger CD
-  const octokit = new Octokit({
-    authStrategy: createAppAuth,
-    auth: {
-      appId: _GITHUB_APP_APP_ID,
-      installationId: _GITHUB_APP_INSTALLATION_ID,
-      privateKey: _GITHUB_APP_PEM_CONTENT,
-    },
+  const version = await versioning.next(undefined, {
+    prefix: releaseTag(app, ""),
+    initialVersion: FIRST_VERSION,
   });
+  const tag = releaseTag(app, version);
 
-  const prefix = `tags/${releaseTag(app, "")}`;
-  const refs = await octokit.paginate(octokit.rest.git.listMatchingRefs, {
-    owner: GITHUB_OWNER,
-    repo: GITHUB_REPOSITORY,
-    ref: prefix,
-  });
-
-  const latest = refs
-    .map(({ ref }) => ref.slice(`refs/${prefix}`.length))
-    .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
-    .reduce<string | undefined>(
-      (newest, version) =>
-        newest === undefined || Bun.semver.order(version, newest) > 0 ? version : newest,
-      undefined,
-    );
-
-  const [major, minor, patch] = latest?.split(".").map(Number) ?? [];
-  const tag = releaseTag(
-    app,
-    latest === undefined ? FIRST_VERSION : `${major}.${minor}.${patch! + 1}`,
-  );
-
-  await octokit.rest.git.createRef({
-    owner: GITHUB_OWNER,
-    repo: GITHUB_REPOSITORY,
-    ref: `refs/tags/${tag}`,
-    sha,
-  });
+  await ghClient.createTag({ nextTag: tag, sha });
 
   console.log(`Tagged ${sha} as ${tag}.`);
 }

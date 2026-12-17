@@ -14,14 +14,6 @@ type PackageManifest = {
   optionalDependencies?: Record<string, string>;
 };
 
-/** `fromMergeBase` compares HEAD against its merge base with `base`, like `base...HEAD`. */
-export async function changedFiles(base: string, { fromMergeBase = false } = {}) {
-  const flags = fromMergeBase ? ["--merge-base"] : [];
-  const output = await $`git diff --name-only --no-renames ${flags} ${base} HEAD`.text();
-
-  return output.split("\n").filter((file) => file.length > 0);
-}
-
 /**
  * A path affects the apps that own it: the app whose `apps/<app>/` holds it, the apps whose Go
  * dependencies (tests included) contain its nearest Go package, and the apps whose JS workspace
