@@ -14,6 +14,15 @@
 [![REACT](https://img.shields.io/badge/React-19-61dafb?style=flat&logo=react&logoColor=black)](https://react.dev/)
 [![POSTGRES 18+](https://img.shields.io/badge/Postgres-18%2B-4169e1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
+<div align="center">
+  <img src="screenshots/inbox.png" alt="All inboxes: mail from every mailbox in one list" width="24%">
+  <img src="screenshots/thread.png" alt="A conversation in the thread view" width="24%">
+  <img src="screenshots/mailboxes.png" alt="The mailbox and folder switcher" width="24%">
+  <img src="screenshots/compose.png" alt="Writing a new email in the compose sheet" width="24%">
+</div>
+
+<p align="center"><sub>Screenshots use demo data.</sub></p>
+
 Email for the people. eml is a self-hosted, installable mobile-first PWA email client. Sign in with Google, add your Gmail, Google Workspace and custom-domain mailboxes, and read and send from one of them or from all of them at once.
 
 eml started as a copy of [fin](../fin) and keeps its stack, tooling, CI/CD and design language. It now lives in the [forthepeople](../../README.md) monorepo with fin and [cal](../cal), sharing their Go and frontend code. [`agents/plan/init.md`](./agents/plan/init.md) lists what came from fin and what is new.
@@ -77,6 +86,7 @@ apps/eml
 │       ├── server-paths.ts         # paths the Go server answers
 │       └── sw.ts                   # service worker
 ├── infra                           # Dockerfile and local Postgres compose file
+├── screenshots                     # README screenshots with demo data
 ├── agents/plan                     # feature plans
 └── Justfile                        # eml's recipes: just eml <recipe>
 ```

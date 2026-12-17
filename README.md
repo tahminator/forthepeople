@@ -10,6 +10,28 @@ Self-hosted, installable, mobile-first PWAs for a small allow-list of people. Th
 
 They share their sign-in, admin allow-list, operator terms, account deletion, push notifications, MCP OAuth server, settings pages and design language. Each app keeps its own database, migrations, image and release.
 
+## Screenshots
+
+<table>
+  <tr>
+    <th>fin</th>
+    <th>eml</th>
+    <th>cal</th>
+  </tr>
+  <tr>
+    <td><img src="apps/fin/screenshots/home.png" alt="fin: net worth, cash flow and spending on Home"></td>
+    <td><img src="apps/eml/screenshots/inbox.png" alt="eml: All inboxes"></td>
+    <td><img src="apps/cal/screenshots/schedule.png" alt="cal: Schedule with the Up next card"></td>
+  </tr>
+  <tr>
+    <td><img src="apps/fin/screenshots/investments.png" alt="fin: portfolio chart and holdings"></td>
+    <td><img src="apps/eml/screenshots/thread.png" alt="eml: a conversation in the thread view"></td>
+    <td><img src="apps/cal/screenshots/event.png" alt="cal: an event with guests and responses"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Screenshots use demo data. Each app's README has more.</sub></p>
+
 ## Layout
 
 ```
