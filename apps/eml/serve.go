@@ -217,6 +217,7 @@ func serve() error {
 		oauthserver.NewMetadataDocumentFetcher(oauthserver.PublicAddressesOnly),
 		recorder,
 	)
+	senderLogos := service.NewSenderLogoService(net.DefaultResolver, service.NewHTTPLogoFetcher(addressPolicy, imageTimeout), time.Now)
 	cookies := session.CookieConfig{App: domain.App, Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	mux := http.NewServeMux()
@@ -234,6 +235,7 @@ func serve() error {
 		Cal:            handler.NewCalHandler(calService, authService, cookies),
 		Threads:        handler.NewThreadHandler(messageService, syncService),
 		Drafts:         handler.NewDraftHandler(draftService),
+		SenderLogos:    handler.NewSenderLogoHandler(senderLogos),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}

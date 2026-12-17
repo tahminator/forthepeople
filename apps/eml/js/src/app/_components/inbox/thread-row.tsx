@@ -78,7 +78,7 @@ export function ThreadRow({
   return (
     <ListRow
       ref={frameRef}
-      className="group/row touch-pan-y overflow-hidden p-0 not-first:before:left-8 not-first:before:z-10 not-first:before:scale-y-100 not-first:before:bg-foreground/10"
+      className="group/row touch-pan-y overflow-hidden p-0 not-first:before:right-4 not-first:before:left-4 not-first:before:z-10 not-first:before:scale-y-100 not-first:before:bg-foreground/10"
     >
       <SwipeBackdrop onRun={run} />
       <EmailContextMenu

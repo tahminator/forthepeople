@@ -17,7 +17,7 @@ export function DraftList({ scope }: { scope: string }) {
   return (
     <QueryContent
       query={drafts}
-      skeleton={<MessageListSkeleton />}
+      skeleton={<MessageListSkeleton avatars={false} />}
       errorTitle="Couldn’t load drafts"
       isEmpty={(data) => data.length === 0}
       empty={<NoDrafts />}
