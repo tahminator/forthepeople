@@ -234,7 +234,7 @@ export function TimeGrid({
 
   return (
     <div className="flex flex-col" style={{ "--hour-height": hourHeightValue() }}>
-      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b bg-background">
+      <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-background">
         <DayHeaders days={days} today={today} onSelectDay={onSelectDay} />
         <AllDayStrip
           days={days}
