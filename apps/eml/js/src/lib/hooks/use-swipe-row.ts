@@ -1,158 +1,169 @@
-import { useRef } from "react";
-import type { MouseEvent, RefObject, TouchEvent, TransitionEvent } from "react";
+import { useEffect, useRef } from "react";
+import type { MouseEvent, RefObject, TouchEvent } from "react";
 
-const lockDistance = 10;
-const revealWidth = 74;
-const fullSwipeRatio = 0.6;
-const overscrollResistance = 6;
-const settle = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+import { isFull, moveDrag, startDrag } from "@/lib/swipe-drag";
+import type { Drag, SwipeSide } from "@/lib/swipe-drag";
+import {
+  afterTransition,
+  collapseRow,
+  place,
+  prefersReducedMotion,
+  resist,
+  restoreRow,
+  rubberBand,
+  settleTime,
+  swallowNextClick,
+} from "@/lib/swipe-motion";
+import type { SwipeDirection, SwipeRowElements } from "@/lib/swipe-motion";
 
-export type SwipeDirection = "right" | "left";
+export type { SwipeDirection } from "@/lib/swipe-motion";
+export type { SwipeSide } from "@/lib/swipe-drag";
 
-interface Drag {
-  startX: number;
-  startY: number;
-  base: number;
-  active: boolean;
-  offset: number;
+const flickVelocity = 0.35;
+const projection = 160;
+
+export interface SwipeActions {
+  right: SwipeSide | null;
+  left: SwipeSide | null;
 }
 
-interface SwipeActions {
-  onRight: (() => void) | undefined;
-  onLeft: (() => void) | undefined;
-  leftReveal: number;
-}
-
-interface SwipeState {
-  row: RefObject<HTMLDivElement | null>;
-  frame: RefObject<HTMLLIElement | null>;
+interface SwipeState extends SwipeRowElements {
   drag: Drag | null;
   resting: number;
-  committed: SwipeDirection | null;
+  busy: boolean;
 }
 
-interface Placement {
-  animate: boolean;
-  full?: boolean;
+interface Move {
+  direction: SwipeDirection;
+  velocity: number;
 }
 
 let openRow: SwipeState | null = null;
 
-function prefersReducedMotion(): boolean {
-  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sideFor(actions: SwipeActions, direction: SwipeDirection): SwipeSide | null {
+  return direction === "right" ? actions.right : actions.left;
 }
 
-function directionOf(offset: number): SwipeDirection | "" {
-  if (offset === 0) {
-    return "";
-  }
-
-  return offset > 0 ? "right" : "left";
+function rowWidth(state: SwipeState): number {
+  return state.row.current?.offsetWidth ?? 0;
 }
 
-function place(state: SwipeState, offset: number, { animate, full = false }: Placement) {
-  const row = state.row.current;
-  const frame = state.frame.current;
+function currentOffset(state: SwipeState): number {
+  return state.drag?.offset ?? state.resting;
+}
 
-  if (row === null || frame === null) {
+function closeOnOutsideTouch(event: globalThis.TouchEvent) {
+  if (openRow === null) {
     return;
   }
 
-  row.style.transition = animate ? settle : "none";
-  row.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
-  frame.style.setProperty("--swipe-left", `${Math.max(-offset, 0)}px`);
-  frame.style.setProperty("--swipe-right", `${Math.max(offset, 0)}px`);
-  frame.dataset["swipe"] = directionOf(offset);
-  frame.dataset["full"] = full ? "true" : "";
-  frame.dataset["dragging"] = animate ? "" : "true";
-}
+  const frame = openRow.frame.current;
+  const inside = event.target instanceof Node && frame !== null && frame.contains(event.target);
 
-function rubberBand(offset: number, limit: number): number {
-  const distance = Math.abs(offset);
-
-  if (distance <= limit) {
-    return offset;
+  if (!inside) {
+    close(openRow, 0);
+    swallowNextClick();
   }
-
-  return Math.sign(offset) * (limit + (distance - limit) / overscrollResistance);
 }
 
-function close(state: SwipeState) {
-  state.resting = 0;
-  place(state, 0, { animate: true });
-
+function forget(state: SwipeState) {
   if (openRow === state) {
     openRow = null;
+    document.removeEventListener("touchstart", closeOnOutsideTouch, true);
   }
 }
 
-function revealFor(actions: SwipeActions, direction: SwipeDirection): number {
-  return direction === "right" ? revealWidth : actions.leftReveal;
+function close(state: SwipeState, velocity: number) {
+  place(state, 0, { duration: settleTime({ from: currentOffset(state), to: 0, velocity }) });
+  state.resting = 0;
+  forget(state);
 }
 
-function canReveal(actions: SwipeActions, direction: SwipeDirection): boolean {
-  return direction === "right" ? actions.onRight !== undefined : actions.leftReveal > 0;
-}
-
-function open(state: SwipeState, actions: SwipeActions, direction: SwipeDirection) {
+function open(state: SwipeState, side: SwipeSide, { direction, velocity }: Move) {
   if (openRow !== null && openRow !== state) {
-    close(openRow);
+    close(openRow, 0);
   }
 
-  openRow = state;
-  state.resting = direction === "right" ? revealWidth : -actions.leftReveal;
-  place(state, state.resting, { animate: true });
+  const target = direction === "right" ? side.reveal : -side.reveal;
+
+  place(state, target, {
+    duration: settleTime({ from: currentOffset(state), to: target, velocity }),
+  });
+  state.resting = target;
+
+  if (openRow !== state) {
+    openRow = state;
+    document.addEventListener("touchstart", closeOnOutsideTouch, true);
+  }
 }
 
-function actionFor(actions: SwipeActions, direction: SwipeDirection) {
-  return direction === "right" ? actions.onRight : actions.onLeft;
-}
-
-function finish(state: SwipeState, actions: SwipeActions, direction: SwipeDirection) {
-  state.committed = null;
+function release(state: SwipeState) {
+  state.busy = false;
   state.resting = 0;
-  place(state, 0, { animate: false });
-  actionFor(actions, direction)?.();
+  restoreRow(state);
 }
 
-function commit(state: SwipeState, actions: SwipeActions, direction: SwipeDirection) {
-  const width = state.row.current?.offsetWidth ?? 0;
+function dismiss(state: SwipeState, action: () => void, { direction, velocity }: Move) {
+  const row = state.row.current;
+  const width = rowWidth(state);
+  const target = direction === "right" ? width : -width;
 
-  if (openRow === state) {
-    openRow = null;
-  }
+  forget(state);
+  state.busy = true;
 
-  if (prefersReducedMotion()) {
-    finish(state, actions, direction);
+  if (row === null || prefersReducedMotion()) {
+    action();
+    release(state);
 
     return;
   }
 
-  state.committed = direction;
-  place(state, direction === "right" ? width : -width, { animate: true, full: true });
+  const duration = settleTime({ from: currentOffset(state), to: target, velocity });
+
+  place(state, target, { duration, full: true });
+  state.resting = target;
+  afterTransition({ element: row, property: "transform", ms: duration }, () => {
+    collapseRow(state, action, () => {
+      release(state);
+    });
+  });
 }
 
-function startDrag(event: TouchEvent<HTMLElement>, base: number): Drag | null {
-  const touch = event.touches.item(0);
+function runFull(state: SwipeState, side: SwipeSide, move: Move) {
+  const action = side.full;
 
-  return event.touches.length === 1 && touch !== null
-    ? { startX: touch.clientX, startY: touch.clientY, base, active: false, offset: base }
-    : null;
+  if (action === undefined) {
+    return;
+  }
+
+  if (side.removes) {
+    dismiss(state, action, move);
+  } else {
+    close(state, move.velocity);
+    action();
+  }
 }
 
-function moveDrag(current: Drag, touch: { clientX: number; clientY: number }): Drag | null {
-  const dx = touch.clientX - current.startX;
-  const dy = touch.clientY - current.startY;
-
-  if (current.active) {
-    return { ...current, offset: current.base + dx };
+function follow(state: SwipeState, actions: SwipeActions, drag: Drag) {
+  if (openRow !== null && openRow !== state) {
+    close(openRow, 0);
   }
 
-  if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > lockDistance) {
-    return null;
+  const side = sideFor(actions, drag.offset > 0 ? "right" : "left");
+
+  if (side === null) {
+    place(state, resist(drag.offset), { duration: 0 });
+
+    return;
   }
 
-  return { ...current, active: Math.abs(dx) > lockDistance };
+  const width = rowWidth(state);
+
+  drag.full = isFull(drag, side, width);
+  place(state, rubberBand(drag.offset, side.full === undefined ? side.reveal : width), {
+    duration: 0,
+    full: drag.full,
+  });
 }
 
 function onTouchMove(state: SwipeState, actions: SwipeActions, event: TouchEvent<HTMLElement>) {
@@ -162,96 +173,114 @@ function onTouchMove(state: SwipeState, actions: SwipeActions, event: TouchEvent
     return;
   }
 
-  const next = moveDrag(state.drag, touch);
+  const next = moveDrag(state.drag, {
+    clientX: touch.clientX,
+    clientY: touch.clientY,
+    time: event.timeStamp,
+  });
 
   state.drag = next;
 
   if (next?.active === true) {
-    const direction = next.offset > 0 ? "right" : "left";
-    const width = state.row.current?.offsetWidth ?? 0;
+    follow(state, actions, next);
+  }
+}
 
-    if (!canReveal(actions, direction)) {
-      place(state, next.offset / overscrollResistance, { animate: false });
+function settle(state: SwipeState, actions: SwipeActions, current: Drag) {
+  const { offset, velocity } = current;
+  const move: Move = { direction: offset > 0 ? "right" : "left", velocity };
+  const side = sideFor(actions, move.direction);
+  const projected = Math.abs(offset + velocity * projection);
+  const flickedBack =
+    Math.sign(velocity) !== Math.sign(offset) && Math.abs(velocity) > flickVelocity;
 
-      return;
-    }
-
-    const canFull = actionFor(actions, direction) !== undefined;
-    const limit = canFull ? width : revealFor(actions, direction);
-
-    place(state, rubberBand(next.offset, limit), {
-      animate: false,
-      full: canFull && Math.abs(next.offset) > width * fullSwipeRatio,
-    });
+  if (side === null || offset === 0) {
+    close(state, velocity);
+  } else if (current.full) {
+    runFull(state, side, move);
+  } else if (flickedBack || projected < side.reveal / 2) {
+    close(state, velocity);
+  } else {
+    open(state, side, move);
   }
 }
 
 function onTouchEnd(state: SwipeState, actions: SwipeActions) {
   const current = state.drag;
-  const width = state.row.current?.offsetWidth ?? 0;
+
+  if (current?.active === true) {
+    settle(state, actions, current);
+  }
 
   state.drag = null;
-
-  if (current?.active !== true) {
-    return;
-  }
-
-  const direction = current.offset > 0 ? "right" : "left";
-  const distance = Math.abs(current.offset);
-
-  if (!canReveal(actions, direction) || distance < revealFor(actions, direction) / 2) {
-    close(state);
-  } else if (distance > width * fullSwipeRatio && actionFor(actions, direction) !== undefined) {
-    commit(state, actions, direction);
-  } else {
-    open(state, actions, direction);
-  }
 }
 
 export function useSwipeRow(actions: SwipeActions) {
   const rowRef: RefObject<HTMLDivElement | null> = useRef(null);
   const frameRef: RefObject<HTMLLIElement | null> = useRef(null);
-  const { current: state } = useRef<SwipeState>({
+  const stateRef = useRef<SwipeState>({
     row: rowRef,
     frame: frameRef,
     drag: null,
     resting: 0,
-    committed: null,
+    busy: false,
   });
+
+  useEffect(() => {
+    const state = stateRef.current;
+    const row = rowRef.current;
+    const holdScroll = (event: globalThis.TouchEvent) => {
+      if (state.drag?.active === true && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+
+    row?.addEventListener("touchmove", holdScroll, { passive: false });
+
+    return () => {
+      row?.removeEventListener("touchmove", holdScroll);
+      forget(state);
+    };
+  }, []);
 
   return {
     rowRef,
     frameRef,
     closeRow: () => {
-      close(state);
+      close(stateRef.current, 0);
     },
-    run: (direction: SwipeDirection) => {
-      close(state);
-      actionFor(actions, direction)?.();
+    closeThen: (action: () => void) => {
+      close(stateRef.current, 0);
+      action();
+    },
+    dismiss: (direction: SwipeDirection, action: () => void) => {
+      dismiss(stateRef.current, action, { direction, velocity: 0 });
     },
     handlers: {
       onTouchStart: (event: TouchEvent<HTMLElement>) => {
-        state.drag = state.committed === null ? startDrag(event, state.resting) : null;
+        const state = stateRef.current;
+
+        state.drag = state.busy ? null : startDrag(event, state.resting);
       },
       onTouchMove: (event: TouchEvent<HTMLElement>) => {
-        onTouchMove(state, actions, event);
+        onTouchMove(stateRef.current, actions, event);
       },
       onTouchEnd: () => {
-        onTouchEnd(state, actions);
+        onTouchEnd(stateRef.current, actions);
       },
       onTouchCancel: () => {
-        onTouchEnd(state, actions);
+        onTouchEnd(stateRef.current, actions);
       },
       onClickCapture: (event: MouseEvent<HTMLElement>) => {
-        if (state.resting !== 0) {
+        const state = stateRef.current;
+
+        if (state.resting !== 0 || state.busy) {
           event.preventDefault();
           event.stopPropagation();
-          close(state);
-        }
-      },
-      onTransitionEnd: (event: TransitionEvent<HTMLElement>) => {
-        if (event.target === rowRef.current && state.committed !== null) {
-          finish(state, actions, state.committed);
+
+          if (!state.busy) {
+            close(state, 0);
+          }
         }
       },
     },
