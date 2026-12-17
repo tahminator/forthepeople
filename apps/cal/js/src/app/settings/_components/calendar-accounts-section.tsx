@@ -53,7 +53,6 @@ export function CalendarAccountsSection() {
           icon={items.length === 0 ? <CalendarIcon /> : <PlusIcon />}
           iconClassName="bg-primary/15 text-primary"
           title="Add Google account"
-          subtitle="Personal Gmail or Google Workspace"
         />
       ) : null}
     </ListSection>

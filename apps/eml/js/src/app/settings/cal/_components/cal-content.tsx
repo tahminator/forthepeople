@@ -57,10 +57,7 @@ export function CalContent({ status }: { status: CalStatus }) {
   const disconnect = useDisconnectCal();
 
   return (
-    <ListSection
-      header="Live calendar cards"
-      footer="Invitations in your inbox show live status, edits, and RSVP controls from cal."
-    >
+    <ListSection header="Live calendar cards">
       <ListRow className="justify-between gap-3 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">

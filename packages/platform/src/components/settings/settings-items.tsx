@@ -93,7 +93,6 @@ function NotificationsRow() {
       icon={<BellIcon />}
       iconClassName="bg-destructive/15 text-destructive"
       title="Notifications"
-      subtitle="Push alerts and previews"
       value={pushStatus === null ? undefined : pushLabels[pushStatus]}
     />
   );
@@ -109,7 +108,6 @@ function AppearanceRow() {
       icon={<PaletteIcon />}
       iconClassName="bg-primary/15 text-primary"
       title="Appearance & Text"
-      subtitle="Theme and text size"
       value={appearanceSummary(theme.preference, textSize.preference)}
     />
   );
@@ -124,7 +122,6 @@ function AccountRow() {
       icon={<UserRoundIcon />}
       iconClassName="bg-chart-4/15 text-chart-4"
       title="Account"
-      subtitle={me.data?.email ?? "Profile, sign out & delete"}
       value={me.data?.isAdmin === true ? "Admin" : undefined}
     />
   );
@@ -144,7 +141,7 @@ export function useSettingsItems() {
       terms: appearanceTerms,
       row: <AppearanceRow />,
     } satisfies SettingsItem,
-    storage: (subtitle: string): SettingsItem => ({
+    storage: {
       key: "storage",
       terms: storageTerms,
       row: (
@@ -153,11 +150,10 @@ export function useSettingsItems() {
           icon={<HardDriveIcon />}
           iconClassName="bg-chart-3/15 text-chart-3"
           title="Storage & Cache"
-          subtitle={subtitle}
           value="On device"
         />
       ),
-    }),
+    } satisfies SettingsItem,
     mcp: {
       key: "mcp",
       terms: mcpTerms,
@@ -167,7 +163,6 @@ export function useSettingsItems() {
           icon={<BotIcon />}
           iconClassName="bg-warning/15 text-warning"
           title="MCP"
-          subtitle="Connected AI apps"
         />
       ),
     } satisfies SettingsItem,
@@ -181,7 +176,6 @@ export function useSettingsItems() {
           icon={<ShieldIcon />}
           iconClassName="bg-chart-5/15 text-chart-5"
           title="Admin"
-          subtitle="Allowed users"
         />
       ),
     } satisfies SettingsItem,

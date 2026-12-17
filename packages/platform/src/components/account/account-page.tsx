@@ -52,7 +52,6 @@ export function AccountPage() {
               icon={<FileTextIcon />}
               iconClassName="bg-muted text-muted-foreground"
               title="Terms"
-              subtitle="Terms you accepted"
             />
           </ListSection>
           <ListSection>

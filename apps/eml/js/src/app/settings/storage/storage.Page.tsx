@@ -6,12 +6,7 @@ import { mailCache } from "@/lib/mail-cache";
 export function StoragePage() {
   return (
     <SharedStoragePage>
-      <OfflineCacheSection
-        cache={mailCache}
-        name="mail cache"
-        header="Offline mail"
-        footer="Cached email lists, threads, and message bodies stored on this device."
-      />
+      <OfflineCacheSection cache={mailCache} name="mail cache" header="Offline mail" />
     </SharedStoragePage>
   );
 }

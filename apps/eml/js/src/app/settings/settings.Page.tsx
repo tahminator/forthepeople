@@ -64,11 +64,10 @@ export function SettingsPage() {
                 icon={<PenLineIcon />}
                 iconClassName="bg-chart-2/15 text-chart-2"
                 title="Greetings & Signatures"
-                subtitle="Per-mailbox greetings and signatures"
               />
             ),
           },
-          settings.storage("On-device mail cache"),
+          settings.storage,
         ]),
         settings.workspace([settings.mcp, calItem, settings.admin]),
         settings.account,

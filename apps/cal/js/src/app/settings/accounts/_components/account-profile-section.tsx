@@ -71,7 +71,7 @@ export function AccountProfileSection({ account }: { account: Account }) {
       </ListRow>
 
       <ListRow className="justify-between py-2.5">
-        <ListRowLabel title="Default account" subtitle="Used first when creating new events" />
+        <ListRowLabel title="Default account" />
         <Button
           size="sm"
           variant={account.isDefault ? "secondary" : "outline"}

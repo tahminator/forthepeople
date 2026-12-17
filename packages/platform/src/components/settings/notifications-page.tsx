@@ -19,7 +19,7 @@ interface PreviewsSetting {
 
 interface NotificationsPageProps {
   pushTitle: string;
-  footer: string;
+  footer?: string;
   previews?: PreviewsSetting | undefined;
   pushRows?: ((on: boolean) => ReactNode) | undefined;
   rows?: ReactNode;

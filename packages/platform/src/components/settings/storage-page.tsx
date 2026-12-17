@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { useAppConfig } from "@forthepeople/platform/lib/app-config";
 import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
 import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
 import { Button } from "@forthepeople/ui/components/ui/button";
@@ -35,7 +34,7 @@ async function readStorageEstimate(): Promise<StorageState> {
   }
 }
 
-function formatStorageSummary(state: StorageState, appName: string): string {
+function formatStorageSummary(state: StorageState): string | undefined {
   if (state.status === "error") {
     return "Storage estimate unavailable in this browser";
   }
@@ -52,11 +51,10 @@ function formatStorageSummary(state: StorageState, appName: string): string {
     return "No usage details reported";
   }
 
-  return `Check how much browser space ${appName} uses`;
+  return undefined;
 }
 
 export function StoragePage({ children }: { children?: ReactNode }) {
-  const { name } = useAppConfig();
   const standalone = useIsStandalone();
   const [storage, setStorage] = useState<StorageState>(initialState);
 
@@ -67,9 +65,9 @@ export function StoragePage({ children }: { children?: ReactNode }) {
 
   return (
     <DetailPanel title="Storage & Cache" backLabel="Settings" backTo="/settings">
-      <ListSection header="On-device cache" footer="App assets are cached for fast launch.">
+      <ListSection header="On-device cache">
         <ListRow className="not-first:before:left-4">
-          <ListRowLabel title="App shell" subtitle="Static assets and offline fallback" />
+          <ListRowLabel title="App shell" />
           <span className="shrink-0 type-subheadline text-muted-foreground">
             {standalone ? "Installed" : "Browser"}
           </span>
@@ -78,7 +76,7 @@ export function StoragePage({ children }: { children?: ReactNode }) {
       {children}
       <ListSection header="Device storage">
         <ListRow className="not-first:before:left-4">
-          <ListRowLabel title="Browser storage" subtitle={formatStorageSummary(storage, name)} />
+          <ListRowLabel title="Browser storage" subtitle={formatStorageSummary(storage)} />
           <Button
             variant="secondary"
             size="sm"

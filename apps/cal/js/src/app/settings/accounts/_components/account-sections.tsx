@@ -67,10 +67,7 @@ export function AccountSyncSection({ account }: { account: Account }) {
         </Button>
       </ListRow>
       <ListRow className="justify-between py-2.5">
-        <ListRowLabel
-          title="Google sign-in"
-          subtitle="Re-authorize access if calendars stopped syncing"
-        />
+        <ListRowLabel title="Google sign-in" />
         <Button
           size="sm"
           variant={account.status === "needs_reauth" ? "default" : "outline"}

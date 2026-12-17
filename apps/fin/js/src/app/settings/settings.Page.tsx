@@ -36,7 +36,6 @@ export function SettingsPage() {
                   to="/settings/keys"
                   icon={<KeyRoundIcon />}
                   title="Provider keys"
-                  subtitle="Plaid and Alpaca"
                 />
               ),
             },

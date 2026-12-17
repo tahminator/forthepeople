@@ -72,14 +72,12 @@ interface OfflineCacheSectionProps<Kind extends string> {
   cache: OfflineQueryCache<Kind>;
   name: string;
   header: string;
-  footer: string;
 }
 
 export function OfflineCacheSection<Kind extends string>({
   cache,
   name,
   header,
-  footer,
 }: OfflineCacheSectionProps<Kind>) {
   const cacheStats = useQueryCacheStats(cache);
 
@@ -104,7 +102,7 @@ export function OfflineCacheSection<Kind extends string>({
   );
 
   return (
-    <ListSection header={header} footer={footer}>
+    <ListSection header={header}>
       {cacheStats.stats === null ? (
         <output aria-busy="true" aria-label={`Loading ${name}`} className="contents">
           {rows}

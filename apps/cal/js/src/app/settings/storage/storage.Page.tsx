@@ -6,12 +6,7 @@ import { eventCache } from "@/lib/event-cache";
 export function StoragePage() {
   return (
     <SharedStoragePage>
-      <OfflineCacheSection
-        cache={eventCache}
-        name="event cache"
-        header="Offline events"
-        footer="Cached date ranges, events, and calendar lists stored on this device."
-      />
+      <OfflineCacheSection cache={eventCache} name="event cache" header="Offline events" />
     </SharedStoragePage>
   );
 }

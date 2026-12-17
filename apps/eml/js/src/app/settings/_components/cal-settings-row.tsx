@@ -20,7 +20,6 @@ export function useCalSettingsItem(): SettingsItem {
         icon={<CalendarIcon />}
         iconClassName="bg-primary/15 text-primary"
         title="cal"
-        subtitle="Live calendar cards and RSVP"
         value={cal.data?.connected === true ? "Connected" : "Off"}
       />
     ),

@@ -25,11 +25,7 @@ export function SettingsPage() {
           terms: [...calendarAccountsTerms, ...accountTerms],
           section: <CalendarAccountsSection />,
         },
-        settings.preferences([
-          settings.notifications,
-          settings.appearance,
-          settings.storage("On-device event cache"),
-        ]),
+        settings.preferences([settings.notifications, settings.appearance, settings.storage]),
         settings.workspace([settings.mcp, settings.admin]),
         settings.account,
       ]}
