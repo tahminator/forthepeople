@@ -62,6 +62,10 @@ cover:
     go test -race -coverprofile=coverage.out ./...
     go tool cover -func=coverage.out
 
+[doc("Build the seed command into bin/seed")]
+build-seed:
+    go build -o bin/seed ./cmd/seed
+
 [doc("Show outdated Go and JS dependencies")]
 outdated:
     go list -u -m all
