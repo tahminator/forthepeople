@@ -14,7 +14,6 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -183,25 +182,10 @@ function ClipboardItems({
 
 export function EmailContextMenu({ target, children }: EmailContextMenuProps) {
   const actions = useEmailContextActions(target);
-  const lastPointer = useRef("mouse");
 
   return (
     <ContextMenu onOpenChange={actions.onOpenChange}>
-      <ContextMenuTrigger
-        asChild
-        onPointerDown={(event) => {
-          lastPointer.current = event.pointerType;
-
-          if (event.pointerType !== "mouse") {
-            event.preventDefault();
-          }
-        }}
-        onContextMenu={(event) => {
-          if (event.isTrusted && lastPointer.current !== "mouse") {
-            event.preventDefault();
-          }
-        }}
-      >
+      <ContextMenuTrigger asChild mouseOnly>
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent>

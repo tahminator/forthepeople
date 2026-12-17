@@ -187,6 +187,12 @@ export function useEventDrag(
   }
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) {
+      session.current = null;
+
+      return;
+    }
+
     session.current = startSession(event, range);
   };
 
