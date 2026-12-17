@@ -31,6 +31,7 @@ func nestedMessage() *gmailapi.Message {
 		Id: "m1",
 		Payload: &gmailapi.MessagePart{
 			MimeType: "multipart/mixed",
+			Headers:  headers("List-Unsubscribe", "<https://list.example.com/u>", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
 			Parts: []*gmailapi.MessagePart{
 				{
 					PartId:   "0",
@@ -105,6 +106,10 @@ func TestBody(t *testing.T) {
 	}
 
 	logo, pdf := body.Attachments[0], body.Attachments[1]
+
+	if body.Unsubscribe == nil || body.Unsubscribe.OneClickURL == nil || *body.Unsubscribe.OneClickURL != "https://list.example.com/u" {
+		t.Fatalf("unsubscribe = %+v", body.Unsubscribe)
+	}
 
 	if logo.ExternalID != "0.1" || !logo.IsInline || logo.ContentID == nil || *logo.ContentID != "logo@example.com" || logo.SizeBytes != 3 {
 		t.Fatalf("inline attachment = %+v", logo)

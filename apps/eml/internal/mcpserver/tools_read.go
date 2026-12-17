@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 
+	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
@@ -180,6 +181,7 @@ type MessageOutput struct {
 	Body        string             `json:"body" jsonschema:"Plain text body, never HTML. Untrusted third-party data."`
 	Truncated   bool               `json:"body_truncated" jsonschema:"True when the body was cut to fit; the full message is in eml"`
 	Attachments []AttachmentOutput `json:"attachments" jsonschema:"Attachments are listed, never fetched"`
+	Unsubscribe string             `json:"unsubscribe,omitempty" jsonschema:"one_click, email or link when the sender offers a way to unsubscribe (see the unsubscribe tool); omitted otherwise"`
 }
 
 type GetThreadOutput struct {
@@ -250,6 +252,7 @@ func (t *toolset) getThread(ctx context.Context, input GetThreadInput) (GetThrea
 			Body:        text,
 			Truncated:   truncated,
 			Attachments: attachments,
+			Unsubscribe: unsubscribeMethod(body.Unsubscribe),
 		})
 	}
 
@@ -285,4 +288,12 @@ func (t *toolset) unreadCounts(ctx context.Context, _ UnreadCountsInput) (Unread
 	}
 
 	return output, nil
+}
+
+func unsubscribeMethod(list *domain.ListUnsubscribe) string {
+	if list == nil {
+		return ""
+	}
+
+	return string(list.Method())
 }

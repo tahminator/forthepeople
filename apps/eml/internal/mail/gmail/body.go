@@ -64,6 +64,7 @@ func (p *Provider) Body(ctx context.Context, account mail.Account, message mail.
 	}
 
 	body.Attachments = attachments(full.Payload)
+	body.Unsubscribe = mail.ParseListUnsubscribe(header(full.Payload, "List-Unsubscribe"), header(full.Payload, "List-Unsubscribe-Post"))
 
 	return body, nil
 }

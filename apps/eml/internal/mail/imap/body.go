@@ -1,6 +1,7 @@
 package imap
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -9,6 +10,7 @@ import (
 
 	imapv2 "github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-message"
+	"github.com/emersion/go-message/textproto"
 
 	"github.com/tahminator/forthepeople/apps/eml/internal/domain"
 	"github.com/tahminator/forthepeople/apps/eml/internal/mail"
@@ -167,6 +169,8 @@ func attachmentSize(item leaf, captureCalendar bool) (int64, *string, error) {
 func parseBody(raw []byte) (mail.RemoteBody, error) {
 	var body mail.RemoteBody
 
+	body.Unsubscribe = listUnsubscribe(raw)
+
 	err := walkLeaves(raw, func(item leaf) error {
 		if isAttachmentPart(item.mediaType, item.disposition, item.filename) {
 			size, ics, err := attachmentSize(item, body.CalendarICS == nil && isCalendarLeaf(item))
@@ -214,6 +218,15 @@ func parseBody(raw []byte) (mail.RemoteBody, error) {
 	})
 
 	return body, err
+}
+
+func listUnsubscribe(raw []byte) *domain.ListUnsubscribe {
+	header, err := textproto.ReadHeader(bufio.NewReader(bytes.NewReader(raw)))
+	if err != nil {
+		return nil
+	}
+
+	return mail.ParseListUnsubscribe(header.Get("List-Unsubscribe"), header.Get("List-Unsubscribe-Post"))
 }
 
 func walkLeaves(raw []byte, visit func(leaf) error) error {

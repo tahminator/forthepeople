@@ -32,7 +32,7 @@ const (
 
 var (
 	draftTools = []string{"create_draft", "update_draft"}
-	sendTools  = []string{"send_email", "send_draft"}
+	sendTools  = []string{"send_email", "send_draft", "unsubscribe"}
 )
 
 type fakeVerifier struct {
@@ -66,6 +66,15 @@ type fakeData struct {
 	sent       []uuid.UUID
 	sendErr    error
 	deleted    []uuid.UUID
+	unsubs     []uuid.UUID
+	unsubErr   error
+	unsubbed   domain.UnsubscribeResult
+}
+
+func (f *fakeData) Unsubscribe(_ context.Context, _ users.User, messageID uuid.UUID) (domain.UnsubscribeResult, error) {
+	f.unsubs = append(f.unsubs, messageID)
+
+	return f.unsubbed, f.unsubErr
 }
 
 type draftStart struct {
@@ -188,16 +197,17 @@ func newServerFor(t *testing.T, user users.User, scopes []oauth.Scope, data *fak
 	grant := oauth.AccessGrant{User: user, GrantID: uuid.New(), Scopes: scopes, ExpiresAt: time.Now().Add(time.Hour)}
 
 	handler := mcpserver.NewHandler(mcpserver.Deps{
-		Verifier:  fakeVerifier{grant: grant},
-		Mailboxes: data,
-		Searcher:  data,
-		Threads:   data,
-		Bodies:    data,
-		Unread:    data,
-		Drafts:    data,
-		Sender:    data,
-		Limiter:   limiter,
-		Recorder:  metrics.Noop{},
+		Verifier:     fakeVerifier{grant: grant},
+		Mailboxes:    data,
+		Searcher:     data,
+		Threads:      data,
+		Bodies:       data,
+		Unread:       data,
+		Drafts:       data,
+		Sender:       data,
+		Unsubscriber: data,
+		Limiter:      limiter,
+		Recorder:     metrics.Noop{},
 		Config: mcpserver.Config{
 			ResourceMetadataURL: publicURL + "/.well-known/oauth-protected-resource/mcp",
 			PublicURL:           publicURL,
@@ -453,7 +463,7 @@ func TestSendToolsNeedTheSendScope(t *testing.T) {
 func TestSendToolsAreNotReadOnlyOrIdempotent(t *testing.T) {
 	definitions := mcpserver.Definitions()
 
-	for _, name := range []metrics.MCPTool{metrics.ToolSendEmail, metrics.ToolSendDraft} {
+	for _, name := range []metrics.MCPTool{metrics.ToolSendEmail, metrics.ToolSendDraft, metrics.ToolUnsubscribe} {
 		annotations := definitions[name].Tool.Annotations
 
 		if definitions[name].Scope != domain.ScopeSend || annotations.ReadOnlyHint || annotations.IdempotentHint || annotations.OpenWorldHint == nil || !*annotations.OpenWorldHint {
@@ -601,7 +611,7 @@ func TestGetThreadReturnsPlainTextOnly(t *testing.T) {
 		},
 		bodies: map[uuid.UUID]domain.MessageBody{
 			htmlOnly:    {HTML: &htmlBody, HasRemoteImages: true},
-			textAndHTML: {Text: &plain, HTML: &otherHTML},
+			textAndHTML: {Text: &plain, HTML: &otherHTML, Unsubscribe: &domain.ListUnsubscribe{Mail: &domain.UnsubscribeMail{Address: "leave@example.test"}}},
 		},
 	}
 	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead}, data, refusingLimiter{})
@@ -614,6 +624,10 @@ func TestGetThreadReturnsPlainTextOnly(t *testing.T) {
 
 	if first["body"] != "Hello there\n\nLine two" {
 		t.Errorf("html-only body = %q", first["body"])
+	}
+
+	if _, ok := first["unsubscribe"]; ok || second["unsubscribe"] != "email" {
+		t.Errorf("unsubscribe = %v, %v", first["unsubscribe"], second["unsubscribe"])
 	}
 
 	if second["body"] != plain {
@@ -940,6 +954,46 @@ func TestSendDraftChecksTheVersion(t *testing.T) {
 	}
 
 	if result := callTool(t, server, "send_draft", map[string]any{"draft_id": "nope"}); result["isError"] != true {
+		t.Errorf("bad id = %v", result)
+	}
+}
+
+func TestUnsubscribe(t *testing.T) {
+	messageID := uuid.New()
+	link := "https://example.test/leave"
+	data := &fakeData{unsubbed: domain.UnsubscribeResult{Method: domain.UnsubscribeLink, URL: &link}}
+
+	readOnly, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeDraft}, data, refusingLimiter{})
+
+	if slices.Contains(toolNames(t, readOnly), "unsubscribe") {
+		t.Fatal("unsubscribe listed without eml:send")
+	}
+
+	server, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeSend}, data, refusingLimiter{})
+
+	output := structured(t, callTool(t, server, "unsubscribe", map[string]any{"message_id": messageID.String()}))
+	if output["method"] != "link" || output["completed"] != false || output["url"] != link || !strings.Contains(output["note"].(string), "nothing was done") {
+		t.Errorf("link output = %v", output)
+	}
+
+	data.unsubbed = domain.UnsubscribeResult{Method: domain.UnsubscribeOneClick, Completed: true}
+
+	output = structured(t, callTool(t, server, "unsubscribe", map[string]any{"message_id": messageID.String()}))
+	if output["method"] != "one_click" || output["completed"] != true || output["url"] != nil {
+		t.Errorf("one-click output = %v", output)
+	}
+
+	if !slices.Equal(data.unsubs, []uuid.UUID{messageID, messageID}) {
+		t.Errorf("unsubscribed = %v", data.unsubs)
+	}
+
+	data.unsubErr = fmt.Errorf("%w: this message has no unsubscribe option", errs.ErrInvalid)
+
+	if result := callTool(t, server, "unsubscribe", map[string]any{"message_id": messageID.String()}); result["isError"] != true {
+		t.Errorf("no option = %v", result)
+	}
+
+	if result := callTool(t, server, "unsubscribe", map[string]any{"message_id": "nope"}); result["isError"] != true {
 		t.Errorf("bad id = %v", result)
 	}
 }

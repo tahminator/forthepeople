@@ -16,8 +16,8 @@ func TestEnumLabels(t *testing.T) {
 		{
 			name:       "MCPTool",
 			labels:     telemetry.LabelValues(AllMCPTools()),
-			declared:   int(ToolSendDraft) + 1,
-			outOfRange: []string{MCPTool(-1).String(), (ToolSendDraft + 1).String()},
+			declared:   int(ToolUnsubscribe) + 1,
+			outOfRange: []string{MCPTool(-1).String(), (ToolUnsubscribe + 1).String()},
 		},
 		{
 			name:       "SendKind",
@@ -30,6 +30,12 @@ func TestEnumLabels(t *testing.T) {
 			labels:     telemetry.LabelValues(allSendOutcomes()),
 			declared:   int(SendOutcomeError) + 1,
 			outOfRange: []string{SendOutcome(-1).String(), (SendOutcomeError + 1).String()},
+		},
+		{
+			name:       "UnsubscribeMethod",
+			labels:     telemetry.LabelValues(allUnsubscribeMethods()),
+			declared:   int(UnsubscribeLink) + 1,
+			outOfRange: []string{UnsubscribeMethod(-1).String(), (UnsubscribeLink + 1).String()},
 		},
 		{
 			name:       "SyncTrigger",

@@ -49,6 +49,15 @@ func TestMailProviderRequestedIncrementsKindOperationAndOutcome(t *testing.T) {
 	assertDeltas(t, target, other)
 }
 
+func TestUnsubscribedIncrementsMethodAndOutcome(t *testing.T) {
+	target := watch(`unsubscribes{method="one_click",outcome="error"}`, unsubscribesTotal.WithLabelValues("one_click", "error"), 1)
+	other := watch(`unsubscribes{method="email",outcome="error"}`, unsubscribesTotal.WithLabelValues("email", "error"), 0)
+
+	Prometheus{}.Unsubscribed(UnsubscribeOneClick, SendOutcomeError)
+
+	assertDeltas(t, target, other)
+}
+
 func TestScheduledSyncFinishedSetsGauges(t *testing.T) {
 	Prometheus{}.ScheduledSyncFinished(7, 2, 1500*time.Millisecond)
 

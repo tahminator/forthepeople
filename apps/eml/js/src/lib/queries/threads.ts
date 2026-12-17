@@ -1,8 +1,9 @@
-import { keepPreviousData, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
 import { flattenPages } from "@forthepeople/platform/lib/queries/pagination";
-import { ProblemError } from "@forthepeople/ui/lib/errors";
+import { errorMessage, ProblemError } from "@forthepeople/ui/lib/errors";
 
 import {
   bodyKey,
@@ -19,7 +20,7 @@ import {
   unreadCountsKey,
 } from "@/lib/queries/thread-cache";
 import type { MoveThreadVariables, ThreadFilters, ThreadPages } from "@/lib/queries/thread-cache";
-import type { Thread } from "@/lib/types/api";
+import type { Thread, UnsubscribeOption, UnsubscribeResult } from "@/lib/types/api";
 
 export type { MoveThreadVariables, ThreadFilters } from "@/lib/queries/thread-cache";
 
@@ -219,4 +220,38 @@ export function useAllowImages() {
   return $api.useMutation("post", "/api/image-senders", {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: bodyKey }),
   });
+}
+
+const unsubscribedKey = (messageId: string) => ["unsubscribed", messageId] as const;
+
+export function useUnsubscribe(messageId: string, option: UnsubscribeOption) {
+  const queryClient = useQueryClient();
+  const key = unsubscribedKey(messageId);
+  const result = useQuery<UnsubscribeResult | null>({
+    queryKey: key,
+    queryFn: () => null,
+    enabled: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  const mutation = $api.useMutation("post", "/api/messages/{messageId}/unsubscribe", {
+    onMutate: () => {
+      queryClient.setQueryData<UnsubscribeResult>(key, { ...option, completed: true });
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData<UnsubscribeResult>(key, data);
+    },
+    onError: (error) => {
+      queryClient.setQueryData(key, null);
+      toast.error("Couldn’t unsubscribe", { description: errorMessage(error) });
+    },
+  });
+
+  return {
+    result: result.data ?? null,
+    pending: mutation.isPending,
+    unsubscribe: () => {
+      mutation.mutate({ params: { path: { messageId } } });
+    },
+  };
 }

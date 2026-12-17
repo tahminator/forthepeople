@@ -40,14 +40,15 @@ import (
 )
 
 const (
-	googleTimeout     = 30 * time.Second
-	mailTimeout       = 15 * time.Second
-	discoverTimeout   = 5 * time.Second
-	imageTimeout      = 10 * time.Second
-	calTimeout        = 10 * time.Second
-	pushTimeout       = 10 * time.Second
-	readHeaderTimeout = 10 * time.Second
-	shutdownTimeout   = 15 * time.Second
+	googleTimeout      = 30 * time.Second
+	mailTimeout        = 15 * time.Second
+	discoverTimeout    = 5 * time.Second
+	imageTimeout       = 10 * time.Second
+	unsubscribeTimeout = 10 * time.Second
+	calTimeout         = 10 * time.Second
+	pushTimeout        = 10 * time.Second
+	readHeaderTimeout  = 10 * time.Second
+	shutdownTimeout    = 15 * time.Second
 )
 
 func serve() error {
@@ -203,6 +204,15 @@ func serve() error {
 		Limiter:   rateLimiter,
 		Recorder:  recorder,
 	})
+	unsubscribeService := service.NewUnsubscribeService(service.UnsubscribeDependencies{
+		Access:    mailAccess,
+		Messages:  messages,
+		Folders:   folders,
+		Mailboxes: mailboxes,
+		Poster:    service.NewHTTPOneClickPoster(addressPolicy, unsubscribeTimeout),
+		Limiter:   rateLimiter,
+		Recorder:  recorder,
+	})
 	oauthService := oauthserver.NewService(
 		oauthserver.Config{
 			App:             domain.App,
@@ -234,6 +244,7 @@ func serve() error {
 		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
 		Cal:            handler.NewCalHandler(calService, authService, cookies),
 		Threads:        handler.NewThreadHandler(messageService, syncService),
+		Unsubscribe:    handler.NewUnsubscribeHandler(unsubscribeService),
 		Drafts:         handler.NewDraftHandler(draftService),
 		SenderLogos:    handler.NewSenderLogoHandler(senderLogos),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
@@ -246,16 +257,17 @@ func serve() error {
 
 		handlers.OAuth = oauthserver.NewHandler(oauthService, rateLimiter)
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
-			Verifier:  oauthService,
-			Mailboxes: mailboxes,
-			Searcher:  mcpMessages,
-			Threads:   mcpMessages,
-			Bodies:    mcpMessages,
-			Unread:    mcpMessages,
-			Drafts:    mcpDrafts,
-			Sender:    mcpDrafts,
-			Limiter:   rateLimiter,
-			Recorder:  recorder,
+			Verifier:     oauthService,
+			Mailboxes:    mailboxes,
+			Searcher:     mcpMessages,
+			Threads:      mcpMessages,
+			Bodies:       mcpMessages,
+			Unread:       mcpMessages,
+			Drafts:       mcpDrafts,
+			Sender:       mcpDrafts,
+			Unsubscriber: unsubscribeService,
+			Limiter:      rateLimiter,
+			Recorder:     recorder,
 			Config: mcpserver.Config{
 				ResourceMetadataURL: cfg.PublicURL + oauthserver.MCPResourceMetadataPath,
 				PublicURL:           cfg.PublicURL,

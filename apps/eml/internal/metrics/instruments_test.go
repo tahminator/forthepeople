@@ -31,6 +31,7 @@ func snapshotSeries() map[string]seriesSnapshot {
 		scheduledSyncFailures,
 		scheduledSyncDuration,
 		messagesSentTotal,
+		unsubscribesTotal,
 		mcpToolCallsTotal,
 		mcpToolDuration,
 	)
@@ -69,8 +70,9 @@ var expectedSeries = []struct {
 	{name: "eml_scheduled_sync_last_run_failures", collector: scheduledSyncFailures, count: 1},
 	{name: "eml_scheduled_sync_last_run_duration_seconds", collector: scheduledSyncDuration, count: 1},
 	{name: "eml_messages_sent_total", collector: messagesSentTotal, count: 8},
-	{name: "eml_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 32},
-	{name: "eml_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 8},
+	{name: "eml_unsubscribes_total", collector: unsubscribesTotal, count: 6},
+	{name: "eml_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 36},
+	{name: "eml_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 9},
 }
 
 func TestEveryLabelCombinationIsPreInitializedToZero(t *testing.T) {

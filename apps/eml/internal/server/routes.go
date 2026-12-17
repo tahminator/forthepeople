@@ -26,6 +26,7 @@ type Handlers struct {
 	Mailboxes      *handler.MailboxHandler
 	Cal            *handler.CalHandler
 	Threads        *handler.ThreadHandler
+	Unsubscribe    *handler.UnsubscribeHandler
 	Drafts         *handler.DraftHandler
 	SenderLogos    *handler.SenderLogoHandler
 	OAuth          *oauthserver.Handler
@@ -60,6 +61,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Mailboxes.Register(authed)
 	h.Cal.Register(authed)
 	h.Threads.Register(authed)
+	h.Unsubscribe.Register(authed)
 	h.Drafts.Register(authed)
 	h.SenderLogos.Register(authed)
 	h.OAuthConsent.Register(authed)

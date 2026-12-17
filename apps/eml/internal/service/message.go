@@ -235,7 +235,7 @@ func (s *MessageService) Body(ctx context.Context, user users.User, messageID uu
 		}
 	}
 
-	body := domain.MessageBody{Text: remote.Text, ImagesAllowed: allowed, Attachments: attachments}
+	body := domain.MessageBody{Text: remote.Text, ImagesAllowed: allowed, Attachments: attachments, Unsubscribe: remote.Unsubscribe}
 
 	if remote.HTML != nil {
 		result := sanitize.Mail(*remote.HTML, mailOptions(message.ID, attachments, allowed))
