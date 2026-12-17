@@ -154,4 +154,3 @@ jobs:
         uses: ./.github/composite/create-tag
         with:
           APP: ${{ inputs.APP }}
-          SHA: ${{ github.sha }}

@@ -1,12 +1,12 @@
 name: Promote image to release tag
-description: Re-tags the app image built from the tagged commit with the release version
+description: Re-tags the app image CI built from the release commit with the release version
 
 inputs:
   RELEASE_TAG:
     description: "For example, eml-1.2.3"
     required: true
   SHA:
-    description: "Full SHA of the tagged commit"
+    description: "Full SHA of the commit CI built the image from: the parent of the tagged bot commit"
     required: true
 
 runs:
