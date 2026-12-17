@@ -7,7 +7,14 @@ import { toast } from "sonner";
 import { $api, fetchClient } from "@forthepeople/platform/lib/api/client";
 import { errorMessage, ProblemError } from "@forthepeople/ui/lib/errors";
 
-import { mailboxesKey, restore, snapshot } from "@/lib/queries/thread-cache";
+import { purgeMailboxes, snapshotMailboxData } from "@/lib/queries/mailbox-data";
+import {
+  mailboxesKey,
+  restore,
+  snapshot,
+  threadsKey,
+  unreadCountsKey,
+} from "@/lib/queries/thread-cache";
 import type { Mailbox, MailboxList } from "@/lib/types/api";
 
 function invalidateMailboxes(queryClient: QueryClient) {
@@ -101,9 +108,34 @@ export function useRemoveMailbox() {
   const queryClient = useQueryClient();
 
   return $api.useMutation("delete", "/api/mailboxes/{mailboxId}", {
-    onSuccess: () => {
-      void invalidateMailboxes(queryClient);
+    onMutate: async ({ params }) => {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: mailboxesKey }),
+        queryClient.cancelQueries({ queryKey: threadsKey }),
+        queryClient.cancelQueries({ queryKey: unreadCountsKey }),
+      ]);
+
+      const rollback = snapshotMailboxData(queryClient);
+
+      purgeMailboxes(queryClient, new Set([params.path.mailboxId]));
+
+      return { rollback };
     },
+    onError: (error, _variables, context) => {
+      context?.rollback();
+      toast.error("Couldn’t remove mailbox", { description: errorMessage(error) });
+    },
+    onSuccess: () => {
+      toast.success("Mailbox removed");
+    },
+    onSettled: () =>
+      Promise.all([
+        invalidateMailboxes(queryClient),
+        queryClient.invalidateQueries({ queryKey: threadsKey }),
+        queryClient.invalidateQueries({ queryKey: unreadCountsKey }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/drafts"] }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/notifications/settings"] }),
+      ]),
   });
 }
 
