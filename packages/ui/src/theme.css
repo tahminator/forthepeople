@@ -342,6 +342,8 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Keep the scrollbar track clear when macOS shows bars all the time. */
+    scrollbar-color: color-mix(in srgb, var(--muted-foreground) 75%, transparent) transparent;
     overscroll-behavior-y: none;
   }
   @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
