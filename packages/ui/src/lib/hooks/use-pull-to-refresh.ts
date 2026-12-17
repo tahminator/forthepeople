@@ -113,7 +113,6 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
       phase: state.phase,
       distance: reduced ? 0 : state.distance,
       progress: Math.min(1, state.distance / threshold),
-      reducedMotion: reduced,
       settling: state.phase !== "pulling",
     },
   ] as const;
