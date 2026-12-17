@@ -1,24 +1,33 @@
 import { hashKey } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { $api } from "@forthepeople/platform/lib/api/client";
 
 import { bootCacheKey, mailCache } from "@/lib/mail-cache";
+import { pruneRemovedMailboxes } from "@/lib/queries/mailbox-data";
+import type { MailboxList } from "@/lib/types/api";
 
 const meOptions = $api.queryOptions("get", "/api/me");
 const mailboxesKey = $api.queryOptions("get", "/api/mailboxes").queryKey;
 const unreadKey = $api.queryOptions("get", "/api/unread-counts").queryKey;
-const watched = new Set([hashKey(meOptions.queryKey), hashKey(mailboxesKey), hashKey(unreadKey)]);
+const entryKeys = { me: meOptions.queryKey, mailboxes: mailboxesKey, unread: unreadKey };
+const watched = new Set(Object.values(entryKeys).map((queryKey) => hashKey(queryKey)));
+
+const entrySchema = z.object({ data: z.unknown(), updatedAt: z.number() });
+
+const meSchema = z.object({ id: z.string() }).loose();
 
 const bootSchema = z.object({
-  me: z.object({ id: z.string() }).loose(),
-  mailboxes: z.unknown(),
-  unread: z.unknown().optional(),
-  updatedAt: z.number(),
+  me: z.object({ data: meSchema, updatedAt: z.number() }),
+  mailboxes: entrySchema,
+  unread: entrySchema.optional(),
 });
 
-function readBoot() {
+type Boot = z.infer<typeof bootSchema>;
+type Entry = z.infer<typeof entrySchema>;
+
+function readBoot(): Boot | null {
   try {
     const raw = globalThis.localStorage.getItem(bootCacheKey);
 
@@ -28,20 +37,32 @@ function readBoot() {
   }
 }
 
+function readEntry(queryClient: QueryClient, queryKey: QueryKey): Entry | undefined {
+  const state = queryClient.getQueryState(queryKey);
+
+  return state?.data === undefined
+    ? undefined
+    : { data: state.data, updatedAt: state.dataUpdatedAt };
+}
+
+function newer(local: Entry | undefined, stored: Entry | undefined): Entry | undefined {
+  return stored !== undefined && (local === undefined || stored.updatedAt > local.updatedAt)
+    ? stored
+    : local;
+}
+
 function writeBoot(queryClient: QueryClient) {
-  const me = queryClient.getQueryData(meOptions.queryKey);
-  const mailboxes = queryClient.getQueryData(mailboxesKey);
-  const unread = queryClient.getQueryData(unreadKey);
+  const stored = readBoot();
+  const me = newer(readEntry(queryClient, entryKeys.me), stored?.me);
+  const mailboxes = newer(readEntry(queryClient, entryKeys.mailboxes), stored?.mailboxes);
+  const unread = newer(readEntry(queryClient, entryKeys.unread), stored?.unread);
 
   if (me === undefined || mailboxes === undefined) {
     return;
   }
 
   try {
-    globalThis.localStorage.setItem(
-      bootCacheKey,
-      JSON.stringify({ me, mailboxes, unread, updatedAt: Date.now() }),
-    );
+    globalThis.localStorage.setItem(bootCacheKey, JSON.stringify({ me, mailboxes, unread }));
   } catch {
     globalThis.localStorage.removeItem(bootCacheKey);
   }
@@ -55,24 +76,42 @@ export async function restoreBootCache(
 
   queryClient.getQueryCache().subscribe((event) => {
     if (
-      event.type === "updated" &&
-      event.action.type === "success" &&
-      watched.has(event.query.queryHash)
+      event.type !== "updated" ||
+      event.action.type !== "success" ||
+      !watched.has(event.query.queryHash)
     ) {
-      writeBoot(queryClient);
+      return;
     }
+
+    const mailboxes = queryClient.getQueryData<MailboxList>(mailboxesKey);
+
+    if (event.query.queryHash === hashKey(mailboxesKey) && mailboxes !== undefined) {
+      pruneRemovedMailboxes(queryClient, mailboxes);
+    }
+
+    writeBoot(queryClient);
   });
 
   if (boot === null) {
     return;
   }
 
-  queryClient.setQueryData(meOptions.queryKey, boot.me, { updatedAt: boot.updatedAt });
-  queryClient.setQueryData(mailboxesKey, boot.mailboxes, { updatedAt: boot.updatedAt });
+  queryClient.setQueryData(meOptions.queryKey, boot.me.data, { updatedAt: boot.me.updatedAt });
+  queryClient.setQueryData(mailboxesKey, boot.mailboxes.data, {
+    updatedAt: boot.mailboxes.updatedAt,
+  });
   if (boot.unread !== undefined) {
-    queryClient.setQueryData(unreadKey, boot.unread, { updatedAt: boot.updatedAt });
+    queryClient.setQueryData(unreadKey, boot.unread.data, {
+      updatedAt: boot.unread.updatedAt,
+    });
   }
 
   void queryClient.query({ ...meOptions, staleTime: 0 }).catch(() => null);
-  await mailCache.hydrate(queryClient, boot.me.id, signal);
+  await mailCache.hydrate(queryClient, boot.me.data.id, signal);
+
+  const mailboxes = queryClient.getQueryData<MailboxList>(mailboxesKey);
+
+  if (mailboxes !== undefined) {
+    pruneRemovedMailboxes(queryClient, mailboxes);
+  }
 }

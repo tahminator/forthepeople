@@ -105,7 +105,7 @@ Settings gains an **Accounts** section at the top: one row per account (color do
 - **Account detail** (`/settings/accounts/:accountId`): display name, color picker (five swatches), **Use as default**, **Notifications** switch, the account's calendars with visibility switches ([sync.md](sync.md) §4), **Reconnect**, and a destructive **Remove account** with an `AlertDialog` that says events stay in Google Calendar.
 - The first-run empty state of every view is **Add your first account** with a button to `/settings/accounts/new`.
 
-Queries live in `lib/queries/accounts.ts`. Adding, updating and removing invalidate `accounts`, `calendars` and every event query.
+Queries live in `lib/queries/accounts.ts`. Adding, updating and removing invalidate `accounts`, `calendars` and every event query. Removing is optimistic: the account, its calendars, its events in every cached range and search, and its cached event pages leave the query cache (and so the offline caches) before the request returns, and come back with an error toast if it fails. Whenever the accounts list loads, any cached calendar or event of an account that is no longer in it is purged too (`lib/queries/account-data.ts`), so removing an account on another device or in another tab can't leave it behind.
 
 ## 5. Configuration
 
