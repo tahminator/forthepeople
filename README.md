@@ -26,7 +26,7 @@ They share their sign-in, admin allow-list, operator terms, account deletion, pu
   <tr>
     <td><img src="apps/fin/screenshots/investments.png" alt="fin: portfolio chart and holdings"></td>
     <td><img src="apps/eml/screenshots/thread.png" alt="eml: a conversation in the thread view"></td>
-    <td><img src="apps/cal/screenshots/three-day.png" alt="cal: the 3 Day view"></td>
+    <td><img src="apps/cal/screenshots/event.png" alt="cal: an event with guests and responses"></td>
   </tr>
 </table>
 
