@@ -1,8 +1,9 @@
-import { cn } from "@forthepeople/ui/lib/utils";
-
+import { MessageSquareTextIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
+
 import type { AttendeeStatus, RsvpStatus } from "@/lib/types/calendar";
 
 interface RsvpControlProps {
@@ -86,6 +87,38 @@ function DeclineNote({
   );
 }
 
+function DeclineNoteSummary({
+  note,
+  disabled,
+  onEdit,
+}: {
+  note: string;
+  disabled: boolean;
+  onEdit: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onEdit}
+      className="flex min-h-11 w-full items-center gap-3 rounded-[20px] bg-secondary px-3 py-2 text-left outline-none focus-visible:ring-4 focus-visible:ring-ring/35 disabled:opacity-50"
+    >
+      <MessageSquareTextIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <span
+        className={cn(
+          "line-clamp-2 min-w-0 flex-1 type-subheadline",
+          note === "" ? "text-muted-foreground" : "text-foreground",
+        )}
+      >
+        {note === "" ? "Add a note" : note}
+      </span>
+      <span className="shrink-0 type-subheadline font-medium text-primary">
+        {note === "" ? "Add" : "Edit"}
+      </span>
+    </button>
+  );
+}
+
 export function RsvpControl({ value, note = "", disabled = false, onRespond }: RsvpControlProps) {
   const [composing, setComposing] = useState(false);
   const declined = value === "declined";
@@ -137,6 +170,15 @@ export function RsvpControl({ value, note = "", disabled = false, onRespond }: R
           onSend={(comment) => {
             setComposing(false);
             onRespond("declined", comment);
+          }}
+        />
+      ) : null}
+      {!composing && declined ? (
+        <DeclineNoteSummary
+          note={note}
+          disabled={disabled}
+          onEdit={() => {
+            setComposing(true);
           }}
         />
       ) : null}
