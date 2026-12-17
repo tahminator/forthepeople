@@ -19,6 +19,7 @@ type Handlers struct {
 	Auth           *session.AuthHandler
 	Push           *pushsub.Handler
 	Notifications  *handler.NotificationHandler
+	Travel         *handler.TravelHandler
 	Version        *httpkit.VersionHandler
 	Terms          *users.MeHandler
 	AdminUsers     *users.AdminUserHandler
@@ -59,6 +60,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	authed.UseMiddleware(session.RequireTerms(api, domain.App, domain.TermsUpdatedAt))
 	h.Push.Register(authed)
 	h.Notifications.Register(authed)
+	h.Travel.Register(authed)
 	h.Accounts.Register(authed)
 	h.Calendars.Register(authed)
 	h.Events.Register(authed)

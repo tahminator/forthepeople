@@ -18,6 +18,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/apps/cal/internal/server"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
+	"github.com/tahminator/forthepeople/apps/cal/internal/travel"
+	googletravel "github.com/tahminator/forthepeople/apps/cal/internal/travel/google"
 	"github.com/tahminator/forthepeople/internal/encryption"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
@@ -71,6 +73,7 @@ func serve() error {
 	events := postgres.NewEventRepository(pool)
 	eventDrafts := postgres.NewEventDraftRepository(pool)
 	notifications := postgres.NewEventNotificationRepository(pool)
+	trips := postgres.NewTripRepository(pool)
 	pinger := pgkit.NewPinger(pool)
 	oauthRepos := oauthserver.Repositories{
 		Clients:        oauthserver.NewOAuthClientRepository(pool),
@@ -129,6 +132,14 @@ func serve() error {
 	)
 	syncScheduler := service.NewSyncScheduler(syncService, accounts, recorder, cfg.Sync.Schedule, time.Now)
 	reminderScheduler := service.NewReminderScheduler(notificationService, cfg.Reminder.Schedule, time.Now)
+
+	var router travel.Router
+	if cfg.Travel.Enabled() {
+		router = googletravel.NewRoutes(&http.Client{Timeout: googleTimeout}, cfg.Travel.RoutesAPIKey)
+	}
+
+	travelService := service.NewTravelService(trips, router, pushService, time.Now)
+	travelScheduler := service.NewTravelScheduler(travelService, cfg.Travel.Schedule, time.Now)
 	accountService := service.NewAccountService(accounts, sealer, calendarOAuth, googleProvider, syncService)
 	userService := users.NewService(userRepo, accountService)
 	calendarService := service.NewCalendarService(calendars)
@@ -181,6 +192,7 @@ func serve() error {
 		Auth:           session.NewAuthHandler(authService, cookies),
 		Push:           pushsub.NewHandler(pushService),
 		Notifications:  handler.NewNotificationHandler(notificationService),
+		Travel:         handler.NewTravelHandler(travelService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
@@ -240,7 +252,7 @@ func serve() error {
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
-	schedulersDone := schedule.Start(ctx, syncScheduler.Run, reminderScheduler.Run)
+	schedulersDone := schedule.Start(ctx, syncScheduler.Run, reminderScheduler.Run, travelScheduler.Run)
 
 	serveErr := httpkit.Run(ctx, logger, srv, shutdownTimeout)
 

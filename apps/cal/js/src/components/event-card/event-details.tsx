@@ -24,6 +24,7 @@ interface EventDetailsProps {
   calendar?: CalendarSummary | undefined;
   accountEmail?: string | undefined;
   actions?: ReactNode;
+  travel?: ReactNode;
 }
 
 const kindLabels: Record<EventKind, string> = {
@@ -35,7 +36,7 @@ const kindLabels: Record<EventKind, string> = {
   event: "",
 };
 
-function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+export function EventDetailRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <div className="flex gap-5 [&>svg]:size-6 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
       {icon}
@@ -92,7 +93,7 @@ function LocationRow({ location, conference }: { location: string; conference: U
   }
 
   return (
-    <Row icon={<MapPinIcon aria-hidden="true" />}>
+    <EventDetailRow icon={<MapPinIcon aria-hidden="true" />}>
       <a
         href={url === null ? mapsHref(location) : url.href}
         target="_blank"
@@ -101,7 +102,7 @@ function LocationRow({ location, conference }: { location: string; conference: U
       >
         {location}
       </a>
-    </Row>
+    </EventDetailRow>
   );
 }
 
@@ -113,13 +114,19 @@ function DescriptionRow({ description }: { description: string }) {
   }
 
   return (
-    <Row icon={<AlignLeftIcon aria-hidden="true" />}>
+    <EventDetailRow icon={<AlignLeftIcon aria-hidden="true" />}>
       <p className="type-body break-words whitespace-pre-line">{text}</p>
-    </Row>
+    </EventDetailRow>
   );
 }
 
-export function EventDetails({ event, calendar, accountEmail, actions }: EventDetailsProps) {
+export function EventDetails({
+  event,
+  calendar,
+  accountEmail,
+  actions,
+  travel,
+}: EventDetailsProps) {
   const kind = eventKind(event);
   const conference = safeHttpUrl(event.conferenceUrl);
   const external = safeHttpUrl(event.htmlLink);
@@ -132,30 +139,31 @@ export function EventDetails({ event, calendar, accountEmail, actions }: EventDe
       <div aria-hidden="true" className="-mx-4 -mb-1 h-1 bg-event" />
       <Heading event={event} kind={kind} />
       {conference === null || kind === "cancelled" ? null : (
-        <Row icon={<VideoIcon aria-hidden="true" />}>
+        <EventDetailRow icon={<VideoIcon aria-hidden="true" />}>
           <Button asChild className="-mt-1.5 rounded-full bg-event text-event-foreground">
             <a href={conference.href} target="_blank" rel="noopener noreferrer">
               {conference.hostname === "meet.google.com" ? "Join with Google Meet" : "Join meeting"}
             </a>
           </Button>
-        </Row>
+        </EventDetailRow>
       )}
       <LocationRow location={event.location} conference={conference} />
+      {travel}
       <EventGuests event={event} spacious />
       {actions === undefined || actions === null ? null : <div className="pl-11">{actions}</div>}
       <DescriptionRow description={event.description} />
       {calendar === undefined && accountEmail === undefined ? null : (
-        <Row icon={<CalendarIcon aria-hidden="true" />}>
+        <EventDetailRow icon={<CalendarIcon aria-hidden="true" />}>
           <div className="flex flex-col">
             <span className="type-body">{calendar?.name ?? "Calendar"}</span>
             {accountEmail === undefined ? null : (
               <span className="type-footnote text-muted-foreground">{accountEmail}</span>
             )}
           </div>
-        </Row>
+        </EventDetailRow>
       )}
       {external === null ? null : (
-        <Row icon={<ExternalLinkIcon aria-hidden="true" />}>
+        <EventDetailRow icon={<ExternalLinkIcon aria-hidden="true" />}>
           <a
             href={external.href}
             target="_blank"
@@ -164,7 +172,7 @@ export function EventDetails({ event, calendar, accountEmail, actions }: EventDe
           >
             Open in Google Calendar
           </a>
-        </Row>
+        </EventDetailRow>
       )}
     </article>
   );

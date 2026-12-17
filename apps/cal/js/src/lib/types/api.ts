@@ -78,3 +78,13 @@ export type MintEmbedResponse = Schemas["MintEmbedResponse"];
 export type SyncOutcome = Schemas["SyncOutcome"];
 
 export type SyncResult = Schemas["SyncResult"];
+
+export type TravelSettings = Schemas["TravelSettings"];
+
+export type PatchTravelSettingsBody = Schemas["PatchTravelSettingsBody"];
+
+export type Trip = Schemas["Trip"];
+
+export type TravelMode = Trip["mode"];
+
+export type TripModeChoice = Schemas["PutTripBody"]["mode"];

@@ -34,7 +34,7 @@ Push payload: `{ title, body, tag, url, badge? }`. Invitations open `/events/<ev
 
 ## 4. Frontend
 
-Settings → **Notifications**: eml's push switch and **Send test notification**, **Show previews**, **Reminders** (`select-field`: Off, At start, 5, 10, 15, 30, 60 minutes before), and a switch per account. eml's push-service error explanations (Brave, Helium) are kept.
+Settings → **Notifications**: eml's push switch and **Send test notification**, **Show previews**, **Reminders** (`select-field`: Off, At start, 5, 10, 15, 30, 60 minutes before), and a switch per account. eml's push-service error explanations (Brave, Helium) are kept. The **Leave alerts** section is in [travel.md](travel.md) §4.
 
 ## 5. Tests
 
