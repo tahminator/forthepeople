@@ -41,6 +41,6 @@ Each app's README covers its `.env`, OAuth setup and local ports.
 
 ## CI/CD
 
-`.github/workflows/ci.yaml` works out which apps a change affects (through Go and JS dependencies) and runs `app-ci.yaml` for each: backend lint and tests, frontend checks, the migration rules and migration test, and the image build. Pushes to `main` tag each affected app `<app>-<semver>`, and `cd.yaml` deploys that tag. Comment `/try app=<app>` on a PR to deploy its image to production, and `/revert app=<app>` to roll it back. See [`agents/plan/ci-cd.md`](agents/plan/ci-cd.md) for the full contract.
+`.github/workflows/ci.yaml` works out which apps a change affects (through Go and JS dependencies) and runs `app-ci.yaml` for each: backend lint and tests, frontend checks, the migration rules and migration test, and the image build. Pushes to `main` tag each affected app `<app>/<semver>` (every app started at `2.0.0` in the monorepo), and `cd.yaml` deploys that tag. Comment `/try app=<app>` on a PR to deploy its image to production, and `/revert app=<app>` to roll it back. See [`agents/plan/ci-cd.md`](agents/plan/ci-cd.md) for the full contract.
 
 Contributors start at [AGENTS.md](AGENTS.md) and [STYLEGUIDE.md](STYLEGUIDE.md).

@@ -9,15 +9,7 @@ export const IMAGE_WAIT_ATTEMPTS = 120;
 export const APPS = ["cal", "eml", "fin"] as const;
 export type App = (typeof APPS)[number];
 
-/**
- * `lastStandaloneVersion` is the newest release tag of the app's repository before the monorepo,
- * so `<app>-<semver>` release tags keep counting up from it.
- */
-const APP_CONFIG = {
-  cal: { lastStandaloneVersion: "1.0.12" },
-  eml: { lastStandaloneVersion: "1.0.28" },
-  fin: { lastStandaloneVersion: "1.0.97" },
-} satisfies Record<App, { lastStandaloneVersion: string }>;
+export const FIRST_VERSION = "2.0.0";
 
 export type AppConfig = {
   app: App;
@@ -27,7 +19,6 @@ export type AppConfig = {
   dockerRepository: string;
   dockerImage: string;
   kustomizationFilePath: string;
-  lastStandaloneVersion: string;
 };
 
 export function appConfig(app: App): AppConfig {
@@ -41,7 +32,6 @@ export function appConfig(app: App): AppConfig {
     dockerRepository: app,
     dockerImage: `${DOCKER_HUB_USERNAME}/${app}`,
     kustomizationFilePath: `base/production/${app}/kustomization.yaml`,
-    lastStandaloneVersion: APP_CONFIG[app].lastStandaloneVersion,
   };
 }
 
@@ -52,15 +42,15 @@ export const appOption = {
 } as const;
 
 export function releaseTag(app: App, version: string) {
-  return `${app}-${version}`;
+  return `${app}/${version}`;
 }
 
 export function parseReleaseTag(tag: string): { app: App; version: string } {
-  const match = /^([a-z]+)-(\d+\.\d+\.\d+)$/.exec(tag);
+  const match = /^([a-z]+)\/(\d+\.\d+\.\d+)$/.exec(tag);
   const app = APPS.find((candidate) => candidate === match?.[1]);
   if (match?.[2] === undefined || app === undefined) {
     throw new Error(
-      `Expected a release tag named <app>-<major>.<minor>.<patch> with app one of ${APPS.join(", ")}, got "${tag}"`,
+      `Expected a release tag named <app>/<major>.<minor>.<patch> with app one of ${APPS.join(", ")}, got "${tag}"`,
     );
   }
 

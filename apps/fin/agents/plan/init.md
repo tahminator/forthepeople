@@ -1697,6 +1697,6 @@ fin's per-repository pipeline was built from this section, and eml and cal copie
 For fin specifically:
 
 - Image `tahminator/fin`, manifest `base/production/fin/kustomization.yaml` in `k8s-personal`, migrations in `apps/fin/db`, production database `fin` on the shared `PRODUCTION_MIGRATION_DATABASE_*` server.
-- Release tags are `fin-X.Y.Z`, continuing from fin's last standalone release, `1.0.97`.
+- Release tags are `fin/X.Y.Z`, starting at `fin/2.0.0` (the standalone repository ended at `1.0.97`).
 - `/try app=fin` and `/revert app=fin` deploy and roll back fin from a PR.
 - Register `https://fin.tahmid.io/auth/google/callback` with Google and `https://fin.tahmid.io/connections/oauth` with Plaid. Keep fin's `SECRET_KEY` stable across deployments, or stored Plaid access tokens and provider keys become unreadable.

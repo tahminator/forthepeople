@@ -5,6 +5,6 @@ eml's pipeline was carried over from fin's `agents/plan/init.md` §12 with every
 For eml specifically:
 
 - Image `tahminator/eml`, manifest `base/production/eml/kustomization.yaml` in `k8s-personal`, migrations in `apps/eml/db`, production database `eml` on the shared `PRODUCTION_MIGRATION_DATABASE_*` server.
-- Release tags are `eml-X.Y.Z`, continuing from eml's last standalone release, `1.0.28`.
+- Release tags are `eml/X.Y.Z`, starting at `eml/2.0.0` (the standalone repository ended at `1.0.28`).
 - `/try app=eml` and `/revert app=eml` deploy and roll back eml from a PR.
 - Register `https://eml.tahmid.io/auth/google/callback` (sign-in) and `https://eml.tahmid.io/mailboxes/google/callback` (adding a Gmail mailbox, [mailboxes.md](mailboxes.md)) with Google. Keep eml's `SECRET_KEY` stable across deployments, or stored mailbox tokens and passwords become unreadable.

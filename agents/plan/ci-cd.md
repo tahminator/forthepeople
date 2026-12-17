@@ -31,7 +31,7 @@ flowchart LR
     BI --> R[CI result]
   end
   BI -->|PR| PRC[PR comment with staging tags]
-  CT -->|main only, tag push app-X.Y.Z| RT
+  CT -->|main only, tag push app/X.Y.Z| RT
   subgraph CD[cd.yaml]
     RT[release] --> PI[promoteImage]
     PI --> DP[deployProduction: migrate, then GitOps PR]
@@ -40,7 +40,7 @@ flowchart LR
 
 - **Change detection:** `changes` lists the apps the push or PR affects (§12.4). Each affected app gets its own run of `app-ci.yaml`, so one app's failure does not block another app's image or tag.
 - **PR:** checks → build `tahminator/<app>` tagged `staging-<short-sha>` and `sha-<full-sha>` → PR comment listing the tags and the `/try app=<app>` command. Nothing is deployed; there is no staging infrastructure.
-- **main:** checks → build `tahminator/<app>` tagged `<short-sha>` and `sha-<full-sha>`. In parallel, `createTag` puts the next `<app>-X.Y.Z` Git tag directly on the pushed commit, which starts CD.
+- **main:** checks → build `tahminator/<app>` tagged `<short-sha>` and `sha-<full-sha>`. In parallel, `createTag` puts the next `<app>/X.Y.Z` Git tag directly on the pushed commit, which starts CD.
 - **CD:** read the app and version from the tag → wait for that commit's `<short-sha>` image and promote it to `X.Y.Z` and `latest` → apply the app's production migrations → open and merge the image-tag PR for `base/production/<app>/kustomization.yaml` in `tahminator/k8s-personal`. Flux reconciles; CI never touches the cluster. A commit whose checks or build failed has no image, so its tag never deploys.
 - **CI result:** one job that fails when any app's run failed or was cancelled. It is the only required check, because the per-app checks come and go with the changes.
 
@@ -53,7 +53,7 @@ flowchart LR
 ├── workflows/
 │   ├── ci.yaml                     change detection, one app-ci run per affected app, CI result
 │   ├── app-ci.yaml                 reusable: one app's checks, image and tag
-│   ├── cd.yaml                     <app>-<semver> tags
+│   ├── cd.yaml                     <app>/<semver> tags
 │   ├── slash.yaml                  dispatches /try and /revert
 │   ├── try-command.yml
 │   └── revert-command.yml
@@ -128,7 +128,7 @@ Copied from the references:
     });
   ```
 - `main` starts with `parseCiEnv([...])` from `src/lib/env.ts` for every environment variable it reads (the helper returns a typed record and throws listing all missing names). It replaces the references' inline `requiredEnv` calls.
-- `src/lib/consts.ts`: `GITHUB_OWNER = "tahminator"`, `GITHUB_REPOSITORY = "forthepeople"`, `K8S_MANIFESTS_REPOSITORY = "k8s-personal"`, `DOCKER_HUB_USERNAME = "tahminator"`, `APPS = ["cal", "eml", "fin"]`, and `appConfig(app)`, which derives everything per app: `dir` (`apps/<app>`), `migrationsDir` (`apps/<app>/db`), `dockerfile` (`apps/<app>/infra/Dockerfile`), `dockerRepository` (`<app>`), `dockerImage` (`tahminator/<app>`), `kustomizationFilePath` (`base/production/<app>/kustomization.yaml`) and `lastStandaloneVersion` (the app's last release from its own repository: cal `1.0.12`, eml `1.0.28`, fin `1.0.97`). Also `releaseTag(app, version)`, `parseReleaseTag(tag)`, `shortSha(sha)` (throws unless 40 lowercase hex characters; returns the first 7) and `stagingTag(sha)`. Per-app values live nowhere else.
+- `src/lib/consts.ts`: `GITHUB_OWNER = "tahminator"`, `GITHUB_REPOSITORY = "forthepeople"`, `K8S_MANIFESTS_REPOSITORY = "k8s-personal"`, `DOCKER_HUB_USERNAME = "tahminator"`, `APPS = ["cal", "eml", "fin"]`, and `appConfig(app)`, which derives everything per app: `dir` (`apps/<app>`), `migrationsDir` (`apps/<app>/db`), `dockerfile` (`apps/<app>/infra/Dockerfile`), `dockerRepository` (`<app>`), `dockerImage` (`tahminator/<app>`), `kustomizationFilePath` (`base/production/<app>/kustomization.yaml`). `FIRST_VERSION = "2.0.0"` is every app's first monorepo release. Also `releaseTag(app, version)`, `parseReleaseTag(tag)`, `shortSha(sha)` (throws unless 40 lowercase hex characters; returns the first 7) and `stagingTag(sha)`. Per-app values live nowhere else.
 - `package.json`: scripts `typecheck`, `test`, `fix`, `lint`, `lint:fix`, `fmt`, `fmt:fix` as in the references. Dependencies are `@tahminator/pipeline`, `yargs`, and `@octokit/rest` with `@octokit/auth-app` for `create-tag`. Dev dependencies are `@types/bun`, `@types/yargs`, `oxfmt`, `oxlint` and `typescript`. Keep the existing `tsconfig.json`, `oxlint.config.ts` and `oxfmt.config.ts`, rather than the Patina-only `@Patina-Network/cicd-config`.
 - Repository style applies: natural blank lines between logical blocks and no extra validation beyond what the references do. Comments are limited to the version next to a pinned action SHA and the reason behind a setting or step that is not obvious. Composites pass inputs to scripts through `env`, never by interpolating `${{ inputs.X }}` into the shell command, so a user-supplied `app=` cannot inject shell.
 
@@ -144,8 +144,8 @@ Copied from the references:
 | `check/migrations` | `--app`, `--base`                                                                   | —                                                                                                | Enforces [Database changes](../../STYLEGUIDE.md#database-changes) against `base` for `apps/<app>/db`: a PR that adds migrations changes nothing outside `apps/*/db/`, migrations already on the base are not modified, and versions run 1, 2, 3 without gaps or duplicates with an up and a down file each. Nothing to compare when the base has no migrations.                                                              |
 | `test/migrations`  | `--app`, `--updateSharedSchema` (default `false`)                                    | —                                                                                                | `await using pgClient = await LocalPostgresClient.create({ database: app, version: 19 })`, build `DATABASE_URL` from `pgClient.state` (`sslmode=disable`), then run `just <app> migrate && just <app> migrate && just <app> migrate-down 1 && just <app> migrate && just <app> migrate-down -all && just <app> migrate`. Then compare the shared tables (`readSharedSchema` in `src/lib/shared-schema.ts`) with `src/test/migrations/shared-schema.json` and fail with a `-`/`+` diff; `--updateSharedSchema` rewrites the snapshot instead. |
 | `build-image`      | `--app`, `--environment staging\|production`, `--sha` (required), `--prId` (default `""`) | `DOCKER_HUB_PAT`, `_GITHUB_APP_APP_ID`, `_GITHUB_APP_INSTALLATION_ID`, `_GITHUB_APP_PEM_CONTENT` | Builds `apps/<app>/infra/Dockerfile` from the repository root into `tahminator/<app>` for `linux/amd64`. Tags: staging `[staging-<short>, sha-<sha>]`, production `[<short>, sha-<sha>]`. Build args `GO_VERSION` (the `go` directive in `go.mod`), `NODE_VERSION` (root `package.json` `devEngines.runtime.version`) and `PNPM_VERSION` (`packageManager` without the `pnpm@` prefix and `+hash` suffix), matching `just <app> docker-build`. If `prId` is set, comments the pushed tags and the `/try app=<app>` and `/revert app=<app>` commands on the PR. |
-| `create-tag`       | `--app`, `--sha`                                                                    | GitHub App vars                                                                                  | Lists `refs/tags/<app>-*`, takes the newest semver (or `lastStandaloneVersion` when there is none), adds one to the patch and creates the tag `<app>-X.Y.Z` on `sha` with an Octokit GitHub App token, so the tag push triggers CD.                                                                                                                                                                                                |
-| `release-tag`      | `--releaseTag`                                                                      | —                                                                                                | Splits `<app>-X.Y.Z` into `app` and `version` outputs; any other tag fails.                                                                                                                                                                                                                                                                                                                                                     |
+| `create-tag`       | `--app`, `--sha`                                                                    | GitHub App vars                                                                                  | Lists `refs/tags/<app>/*`, takes the newest semver and adds one to the patch (or uses `FIRST_VERSION`, `2.0.0`, when there is none), and creates the tag `<app>/X.Y.Z` on `sha` with an Octokit GitHub App token, so the tag push triggers CD.                                                                                                                                                                                                |
+| `release-tag`      | `--releaseTag`                                                                      | —                                                                                                | Splits `<app>/X.Y.Z` into `app` and `version` outputs; any other tag fails.                                                                                                                                                                                                                                                                                                                                                     |
 | `promote-image`    | `--releaseTag`, `--sha` (both required)                                             | `DOCKER_HUB_PAT`                                                                                 | Waits up to 30 minutes (`IMAGE_WAIT_ATTEMPTS` × `IMAGE_WAIT_INTERVAL_MS`) for `tahminator/<app>:<short>` to exist, then `promoteDockerImage({ originalTag: shortSha(sha), newGithubTags: [version, "latest"], repository: <app> })`.                                                                                                                                                                                            |
 | `migrate`          | `--app`                                                                             | `PRODUCTION_MIGRATION_DATABASE_{HOST,PORT,USERNAME,PASSWORD}`                                    | `just <app> migrate` with `DATABASE_URL` built by `productionDatabaseUrl(app)` in `src/lib/env.ts`: `postgres://<USERNAME>:<PASSWORD>@<HOST>:<PORT>/<app>`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `deploy`           | `--releaseTag` (required)                                                           | GitHub App vars                                                                                  | `updateK8sTagWithPR` in `k8s-personal` for the app's `kustomizationFilePath` and `tahminator/<app>`, with `newTag` the version, `environment: "production"`.                                                                                                                                                                                                                                                                     |
@@ -192,7 +192,7 @@ Every job: camelCase id with a `name`, `runs-on: ubuntu-26.04`, step `Checkout R
 
 ### 12.7 `cd.yaml`
 
-`name: CD`, `run-name: Running continuous deployment of ${{ github.ref_name }}`, `permissions: contents: read`, `on: push: tags: ["*-*"]`.
+`name: CD`, `run-name: Running continuous deployment of ${{ github.ref_name }}`, `permissions: contents: read`, `on: push: tags: ["*/*"]` (`*` does not match `/`, so only `<app>/<version>` tags start CD).
 
 | Job                                                       | Details                                                                                                                                                                                                                                                                                                   |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -219,14 +219,14 @@ Other prerequisites:
 
 - Install the GitHub App on `tahminator/forthepeople` and `tahminator/k8s-personal` with permission to create tags, write PR comments and checks, open and merge pull requests, and dispatch workflows.
 - In branch protection, require only the **CI result** check.
-- Disable the workflows of the old `tahminator/cal`, `tahminator/eml` and `tahminator/fin` repositories so nothing deploys twice. If an old repository releases again before cutover, bump that app's `lastStandaloneVersion`. The first monorepo tags are `cal-1.0.13`, `eml-1.0.29` and `fin-1.0.98`.
+- Disable the workflows of the old `tahminator/cal`, `tahminator/eml` and `tahminator/fin` repositories so nothing deploys twice. Versions restart in the monorepo instead of continuing the old repositories' `1.0.x` tags: the first tags are `cal/2.0.0`, `eml/2.0.0` and `fin/2.0.0`, so the promoted images `tahminator/<app>:2.0.0` sort above every old release.
 - Keep the Docker Hub images publicly readable, or provision a pull secret. Production nodes must support linux/amd64.
 - In `k8s-personal/base/production/<app>/secrets.yaml`, fill `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY`, then SOPS-encrypt the file. Keep each app's 32-byte `SECRET_KEY` stable across deployments, or its stored credentials (cal's refresh tokens, eml's mailbox tokens and passwords, fin's Plaid tokens and provider keys) become unreadable.
 - Register the OAuth callbacks and configure DNS: `https://cal.tahmid.io/auth/google/callback` and `https://cal.tahmid.io/accounts/google/callback` ([accounts.md](../../apps/cal/agents/plan/accounts.md)); `https://eml.tahmid.io/auth/google/callback` and `https://eml.tahmid.io/mailboxes/google/callback` ([eml's mailboxes.md](../../apps/eml/agents/plan/mailboxes.md)); `https://fin.tahmid.io/auth/google/callback` with Google and `https://fin.tahmid.io/connections/oauth` with Plaid. No server migrates on startup.
 
 ### 12.9 Deviations from the references
 
-- One repository, three apps: change detection, a reusable per-app workflow, a "CI result" check, `<app>-<semver>` tags and per-app concurrency groups. None of the references has more than one app.
+- One repository, three apps: change detection, a reusable per-app workflow, a "CI result" check, `<app>/<semver>` tags and per-app concurrency groups. None of the references has more than one app.
 - One `linux/amd64` image and Docker repository per app: no arch matrix and no `-arm` repository.
 - No Sonar or coverage upload and no staging deploy jobs. The `/try` and `/revert` slash commands (§12.11) are our own.
 - No same-repository `if` guard on `buildImage`; it runs on every PR.
@@ -247,7 +247,7 @@ Other prerequisites:
 7. `just <app> docker-build` builds each image with the same build arguments `build-image` passes.
 8. Remote delivery is proven only by real runs once secrets exist:
    - a PR run pushes `staging-<short>` and `sha-<sha>` for each affected app and comments on the PR;
-   - a main run pushes `<short>` and `sha-<sha>` and creates the next `<app>-X.Y.Z` tag;
+   - a main run pushes `<short>` and `sha-<sha>` and creates the next `<app>/X.Y.Z` tag;
    - CD promotes that image, migrates and merges the `k8s-personal` PR.
 
    Flux reconciliation and app health are checked separately.
@@ -267,7 +267,7 @@ The skill [.agents/skills/pr-slash-commands/SKILL.md](../../.agents/skills/pr-sl
 
 - `.github/` moved from each app's repository to the monorepo root, and the three copies became one. Per-app values moved into `appConfig(app)`.
 - CI runs only for affected apps, each in its own `app-ci.yaml` run; branch protection requires "CI result" instead of each job.
-- Git release tags are `<app>-X.Y.Z` instead of `X.Y.Z`, CD triggers on `*-*` tags, and CD promotes the tagged commit's image instead of its parent's.
+- Git release tags are `<app>/X.Y.Z` instead of `X.Y.Z` and start at `2.0.0`, CD triggers on `*/*` tags, and CD promotes the tagged commit's image instead of its parent's.
 - `PRODUCTION_MIGRATION_DATABASE_URL` became the shared `PRODUCTION_MIGRATION_DATABASE_{HOST,PORT,USERNAME,PASSWORD}`, with the database name derived from the app, and `TAILSCALE_AUTHKEY` was added for the deploy jobs.
 - `just migrate`, `just test` and `just lint-go` became `just <app> migrate`, `just test <app>` and `just lint-go <app>`; the image builds from the repository root.
 - `/try` and `/revert` take `app=<app>`; the concurrency group, PR comment, status check and state marker are per app.

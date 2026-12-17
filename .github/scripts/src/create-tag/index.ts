@@ -3,7 +3,13 @@ import { Octokit } from "@octokit/rest";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { appConfig, appOption, GITHUB_OWNER, GITHUB_REPOSITORY, releaseTag } from "../lib/consts";
+import {
+  appOption,
+  FIRST_VERSION,
+  GITHUB_OWNER,
+  GITHUB_REPOSITORY,
+  releaseTag,
+} from "../lib/consts";
 import { parseCiEnv } from "../lib/env";
 
 const { app, sha } = await yargs(hideBin(process.argv))
@@ -43,13 +49,17 @@ async function main() {
   const latest = refs
     .map(({ ref }) => ref.slice(`refs/${prefix}`.length))
     .filter((version) => /^\d+\.\d+\.\d+$/.test(version))
-    .reduce(
-      (newest, version) => (Bun.semver.order(version, newest) > 0 ? version : newest),
-      appConfig(app).lastStandaloneVersion,
+    .reduce<string | undefined>(
+      (newest, version) =>
+        newest === undefined || Bun.semver.order(version, newest) > 0 ? version : newest,
+      undefined,
     );
 
-  const [major, minor, patch] = latest.split(".").map(Number);
-  const tag = releaseTag(app, `${major}.${minor}.${patch! + 1}`);
+  const [major, minor, patch] = latest?.split(".").map(Number) ?? [];
+  const tag = releaseTag(
+    app,
+    latest === undefined ? FIRST_VERSION : `${major}.${minor}.${patch! + 1}`,
+  );
 
   await octokit.rest.git.createRef({
     owner: GITHUB_OWNER,
