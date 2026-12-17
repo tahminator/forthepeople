@@ -2,7 +2,7 @@ import { useRef } from "react";
 import type { MouseEvent, RefObject, TouchEvent, TransitionEvent } from "react";
 
 const lockDistance = 10;
-const revealWidth = 88;
+const revealWidth = 74;
 const fullSwipeRatio = 0.6;
 const overscrollResistance = 6;
 const settle = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -31,6 +31,11 @@ interface SwipeState {
   committed: SwipeDirection | null;
 }
 
+interface Placement {
+  animate: boolean;
+  full?: boolean;
+}
+
 let openRow: SwipeState | null = null;
 
 function prefersReducedMotion(): boolean {
@@ -45,7 +50,7 @@ function directionOf(offset: number): SwipeDirection | "" {
   return offset > 0 ? "right" : "left";
 }
 
-function place(state: SwipeState, offset: number, animate: boolean) {
+function place(state: SwipeState, offset: number, { animate, full = false }: Placement) {
   const row = state.row.current;
   const frame = state.frame.current;
 
@@ -55,12 +60,26 @@ function place(state: SwipeState, offset: number, animate: boolean) {
 
   row.style.transition = animate ? settle : "none";
   row.style.transform = offset === 0 ? "" : `translateX(${offset}px)`;
+  frame.style.setProperty("--swipe-left", `${Math.max(-offset, 0)}px`);
+  frame.style.setProperty("--swipe-right", `${Math.max(offset, 0)}px`);
   frame.dataset["swipe"] = directionOf(offset);
+  frame.dataset["full"] = full ? "true" : "";
+  frame.dataset["dragging"] = animate ? "" : "true";
+}
+
+function rubberBand(offset: number, limit: number): number {
+  const distance = Math.abs(offset);
+
+  if (distance <= limit) {
+    return offset;
+  }
+
+  return Math.sign(offset) * (limit + (distance - limit) / overscrollResistance);
 }
 
 function close(state: SwipeState) {
   state.resting = 0;
-  place(state, 0, true);
+  place(state, 0, { animate: true });
 
   if (openRow === state) {
     openRow = null;
@@ -82,7 +101,7 @@ function open(state: SwipeState, actions: SwipeActions, direction: SwipeDirectio
 
   openRow = state;
   state.resting = direction === "right" ? revealWidth : -actions.leftReveal;
-  place(state, state.resting, true);
+  place(state, state.resting, { animate: true });
 }
 
 function actionFor(actions: SwipeActions, direction: SwipeDirection) {
@@ -92,7 +111,7 @@ function actionFor(actions: SwipeActions, direction: SwipeDirection) {
 function finish(state: SwipeState, actions: SwipeActions, direction: SwipeDirection) {
   state.committed = null;
   state.resting = 0;
-  place(state, 0, false);
+  place(state, 0, { animate: false });
   actionFor(actions, direction)?.();
 }
 
@@ -110,7 +129,7 @@ function commit(state: SwipeState, actions: SwipeActions, direction: SwipeDirect
   }
 
   state.committed = direction;
-  place(state, direction === "right" ? width : -width, true);
+  place(state, direction === "right" ? width : -width, { animate: true, full: true });
 }
 
 function startDrag(event: TouchEvent<HTMLElement>, base: number): Drag | null {
@@ -148,9 +167,22 @@ function onTouchMove(state: SwipeState, actions: SwipeActions, event: TouchEvent
   state.drag = next;
 
   if (next?.active === true) {
-    const allowed = canReveal(actions, next.offset > 0 ? "right" : "left");
+    const direction = next.offset > 0 ? "right" : "left";
+    const width = state.row.current?.offsetWidth ?? 0;
 
-    place(state, allowed ? next.offset : next.offset / overscrollResistance, false);
+    if (!canReveal(actions, direction)) {
+      place(state, next.offset / overscrollResistance, { animate: false });
+
+      return;
+    }
+
+    const canFull = actionFor(actions, direction) !== undefined;
+    const limit = canFull ? width : revealFor(actions, direction);
+
+    place(state, rubberBand(next.offset, limit), {
+      animate: false,
+      full: canFull && Math.abs(next.offset) > width * fullSwipeRatio,
+    });
   }
 }
 
