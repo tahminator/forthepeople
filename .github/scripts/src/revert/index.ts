@@ -1,9 +1,9 @@
-import { GitHubClient } from "@tahminator/pipeline";
+import { type GitHubCheckRun, GitHubClient, MigrateClient } from "@tahminator/pipeline";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { appConfig, appOption } from "../lib/consts";
-import { parseCiEnv, productionDatabaseUrl } from "../lib/env";
+import { productionDatabaseUrl } from "../lib/env";
 import { describeSchemaVersion, migrateDown, readSchemaVersion } from "../lib/migrations";
 import {
   deployToProduction,
@@ -12,7 +12,6 @@ import {
   reportToPr,
   type TryState,
 } from "../lib/production";
-import { completeStatusCheck, startStatusCheck, updateStatusCheck } from "../lib/status-check";
 
 const { app, prId, sha, author, runUrl } = await yargs(hideBin(process.argv))
   .option("app", appOption)
@@ -41,24 +40,17 @@ const { app, prId, sha, author, runUrl } = await yargs(hideBin(process.argv))
 
 async function main() {
   const config = appConfig(app);
-  const { _GITHUB_APP_APP_ID, _GITHUB_APP_INSTALLATION_ID, _GITHUB_APP_PEM_CONTENT } = parseCiEnv([
-    "_GITHUB_APP_APP_ID",
-    "_GITHUB_APP_INSTALLATION_ID",
-    "_GITHUB_APP_PEM_CONTENT",
-  ]);
-  const databaseUrl = productionDatabaseUrl(app);
-
-  const ghClient = await GitHubClient.createWithGithubAppToken({
-    appId: _GITHUB_APP_APP_ID,
-    installationId: _GITHUB_APP_INSTALLATION_ID,
-    privateKey: _GITHUB_APP_PEM_CONTENT,
+  const migrate = await MigrateClient.create({
+    path: config.migrationsDir,
+    databaseUrl: productionDatabaseUrl(app),
   });
+  const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
 
-  let state: TryState | undefined;
-  let checkRunId: number | undefined;
+  let state: TryState | null = null;
+  let checkRun: GitHubCheckRun | undefined;
 
   try {
-    checkRunId = await startStatusCheck(ghClient, {
+    checkRun = await ghClient.startCheckRun({
       name: `Revert ${app} production`,
       sha,
       detailsUrl: runUrl,
@@ -69,48 +61,52 @@ async function main() {
     });
 
     state = await readTryState(ghClient, config, prId);
-    if (state === undefined) {
+    if (state === null) {
       throw new Error(`This PR has no live \`/try app=${app}\` to revert.`);
     }
 
-    const current = await readProductionTag(config);
+    const current = await readProductionTag(ghClient, config);
     if (current !== state.tried) {
       throw new Error(
         `Production now runs \`${current}\`, not this PR's \`${state.tried}\`, so restoring \`${state.revertTo}\` would overwrite a newer deploy.`,
       );
     }
 
-    const currentSchema = await readSchemaVersion(config, databaseUrl);
+    const currentSchema = await readSchemaVersion(migrate);
     if (currentSchema.dirty) {
       throw new Error(
         `The ${app} production database is dirty at ${describeSchemaVersion(currentSchema)}, so nothing was reverted.`,
       );
     }
-    const schemaVersion = currentSchema.version ?? null;
+    const schemaVersion = currentSchema.version;
     if (schemaVersion !== state.triedSchemaVersion && schemaVersion !== state.revertSchemaVersion) {
       throw new Error(
         `Production is at ${describeSchemaVersion(currentSchema)}, not this PR's schema ${state.triedSchemaVersion === null ? "with no migrations" : `at version ${state.triedSchemaVersion}`}, so migrations were not rolled back.`,
       );
     }
 
-    await updateStatusCheck(ghClient, checkRunId, {
-      title: "Rolling back production database",
-      summary: `Rolling back the production database to ${state.revertSchemaVersion === null ? "no migrations" : `version ${state.revertSchemaVersion}`} from ${describeSchemaVersion(currentSchema)}.`,
+    await checkRun.update({
+      output: {
+        title: "Rolling back production database",
+        summary: `Rolling back the production database to ${state.revertSchemaVersion === null ? "no migrations" : `version ${state.revertSchemaVersion}`} from ${describeSchemaVersion(currentSchema)}.`,
+      },
     });
 
-    if ((currentSchema.version ?? null) !== state.revertSchemaVersion) {
-      await migrateDown(config, databaseUrl, state.revertSchemaVersion ?? 0);
-      const revertedSchema = await readSchemaVersion(config, databaseUrl);
-      if (revertedSchema.dirty || (revertedSchema.version ?? null) !== state.revertSchemaVersion) {
+    if (schemaVersion !== state.revertSchemaVersion) {
+      await migrateDown(migrate, state.revertSchemaVersion ?? 0);
+      const revertedSchema = await readSchemaVersion(migrate);
+      if (revertedSchema.dirty || revertedSchema.version !== state.revertSchemaVersion) {
         throw new Error(
           `Rolling back did not reach ${state.revertSchemaVersion === null ? "no migrations" : `version ${state.revertSchemaVersion}`}; nothing was deployed.`,
         );
       }
     }
 
-    await updateStatusCheck(ghClient, checkRunId, {
-      title: "Restoring production",
-      summary: `Restoring \`${config.dockerImage}:${state.revertTo}\` in production, replacing \`${current}\`.`,
+    await checkRun.update({
+      output: {
+        title: "Restoring production",
+        summary: `Restoring \`${config.dockerImage}:${state.revertTo}\` in production, replacing \`${current}\`.`,
+      },
     });
 
     await deployToProduction(ghClient, config, state.revertTo);
@@ -120,9 +116,9 @@ async function main() {
 Database migrations were rolled back to ${state.revertSchemaVersion === null ? "no migrations" : `version ${state.revertSchemaVersion}`} from ${describeSchemaVersion(currentSchema)}.`;
 
     await reportToPr(ghClient, config, prId, `### ${app} production reverted\n\n${summary}`);
-    await completeStatusCheck(ghClient, checkRunId, "success", {
-      title: `${app} production reverted`,
-      summary,
+    await checkRun.complete({
+      conclusion: "success",
+      output: { title: `${app} production reverted`, summary },
     });
   } catch (error) {
     const summary = `${error instanceof Error ? error.message : String(error)}
@@ -138,12 +134,10 @@ See the [run](${runUrl}) for details.`;
     ).catch((reportError: unknown) => {
       console.error("Failed to report /revert failure:", reportError);
     });
-    if (checkRunId !== undefined) {
-      await completeStatusCheck(ghClient, checkRunId, "failure", {
-        title: `/revert app=${app} failed`,
-        summary,
-      });
-    }
+    await checkRun?.complete({
+      conclusion: "failure",
+      output: { title: `/revert app=${app} failed`, summary },
+    });
 
     throw error;
   }

@@ -8,18 +8,15 @@ importers:
 
   .:
     dependencies:
-      '@octokit/auth-app':
-        specifier: ^8.3.1
-        version: 8.3.1
-      '@octokit/rest':
-        specifier: ^22.0.1
-        version: 22.0.1
       '@tahminator/pipeline':
-        specifier: ^1.0.106
-        version: 1.0.106(bare-buffer@3.7.3)(typescript@7.0.2)
+        specifier: ^1.1.0
+        version: 1.1.0(bare-buffer@3.7.3)(typescript@7.0.2)
       yargs:
         specifier: ^18.2.0
         version: 18.2.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/bun':
         specifier: ^1.4.5
@@ -681,8 +678,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@tahminator/pipeline@1.0.106':
-    resolution: {integrity: sha512-Zu3Rlml+2PXXWgUFJdWCAaXJzqT7zs1lGif7yOUv/6i+C+rNHy6kUUDI+9s+AZcvKhWh3Mu7DXJrC+2r38aqjA==}
+  '@tahminator/pipeline@1.1.0':
+    resolution: {integrity: sha512-4pw0J8KR2wny402m+3siX/JuRpFBEchkpuph3YOt/iug2xP0KIEn2e6bOeDoEC0ShrUEhoPEIvLgqr4Zw9f6Pw==}
     peerDependencies:
       typescript: ^7
 
@@ -2527,7 +2524,7 @@ snapshots:
   '@rollup/rollup-linux-x64-gnu@4.68.7':
     optional: true
 
-  '@tahminator/pipeline@1.0.106(bare-buffer@3.7.3)(typescript@7.0.2)':
+  '@tahminator/pipeline@1.1.0(bare-buffer@3.7.3)(typescript@7.0.2)':
     dependencies:
       '@actions/artifact': 6.3.1(bare-buffer@3.7.3)
       '@octokit/auth-app': 8.3.1
