@@ -136,21 +136,29 @@ export function senderInitials(address: Address | undefined): string {
 }
 
 const avatarColors = [
-  "bg-chart-1",
-  "bg-chart-3",
-  "bg-chart-4",
-  "bg-chart-5",
-  "bg-success",
-  "bg-chart-2",
+  "bg-avatar-red",
+  "bg-avatar-orange",
+  "bg-avatar-green",
+  "bg-avatar-mint",
+  "bg-avatar-teal",
+  "bg-avatar-blue",
+  "bg-avatar-indigo",
+  "bg-avatar-purple",
+  "bg-avatar-pink",
+  "bg-avatar-brown",
 ] as const;
+
+const fnvOffset = 2_166_136_261;
+
+const fnvPrime = 16_777_619;
 
 export function senderColorClass(address: Address | undefined): string {
   const key = (address?.email ?? "").toLowerCase();
-  let hash = 0;
+  let hash = fnvOffset;
 
   for (const char of key) {
-    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 2_147_483_647;
+    hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), fnvPrime) >>> 0;
   }
 
-  return avatarColors[hash % avatarColors.length] ?? "bg-chart-2";
+  return avatarColors[hash % avatarColors.length] ?? "bg-avatar-blue";
 }

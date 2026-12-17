@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 
 import "@/index.css";
+import { restoreBootCache } from "@/lib/boot-cache";
 import { queryClient, router } from "@/router";
 
 const container = document.querySelector("#root");
@@ -11,6 +12,8 @@ const container = document.querySelector("#root");
 if (container === null) {
   throw new Error("Missing #root element");
 }
+
+await restoreBootCache(queryClient, AbortSignal.timeout(600)).catch(() => null);
 
 createRoot(container).render(
   <StrictMode>

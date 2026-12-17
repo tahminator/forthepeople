@@ -1,9 +1,9 @@
 import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
 import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 
+import { SelectionBar } from "@/app/_components/inbox/selection-bar";
 import { ThreadRow } from "@/app/_components/inbox/thread-row";
-import { useThreadSwipeActions } from "@/app/_hooks/use-thread-swipe-actions";
-import { ConfirmTrashDialog } from "@/components/confirm-trash-dialog";
+import { useThreadRows } from "@/app/_hooks/use-thread-rows";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel, scopeName } from "@/lib/mail-folders";
 import type { ThreadSummary } from "@/lib/types/api";
@@ -23,31 +23,43 @@ interface ThreadRowsProps {
 
 export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
   const now = useNow();
-  const actions = useThreadSwipeActions(scope.folder);
+  const { actions, selection, bulk } = useThreadRows(scope, threads);
   const byId = new Map(scope.mailboxes.map((mailbox) => [mailbox.id, mailbox]));
 
   return (
-    <PagedListSection
-      label={`${folderLabel(scope.folder)} conversations`}
-      hasMore={paging.hasNext}
-      loadingMore={paging.loading}
-      onLoadMore={paging.fetchNext}
-      autoLoad={!paging.failed}
-    >
-      {threads.map((thread) => (
-        <ThreadRow
-          key={thread.id}
-          thread={thread}
-          folder={scope.folder}
-          mailbox={scope.mailbox === null ? (byId.get(thread.mailboxId) ?? null) : null}
-          now={now}
-          backLabel={scopeName(scope.mailbox)}
-          onArchive={actions.archive}
-          onTrash={actions.trash}
-          onPasteSearch={scope.setQuery}
+    <>
+      <PagedListSection
+        label={`${folderLabel(scope.folder)} conversations`}
+        hasMore={paging.hasNext}
+        loadingMore={paging.loading}
+        onLoadMore={paging.fetchNext}
+        autoLoad={!paging.failed}
+      >
+        {threads.map((thread) => (
+          <ThreadRow
+            key={thread.id}
+            thread={thread}
+            folder={scope.folder}
+            mailbox={scope.mailbox === null ? (byId.get(thread.mailboxId) ?? null) : null}
+            now={now}
+            backLabel={scopeName(scope.mailbox)}
+            selecting={selection.selecting}
+            selected={selection.isSelected(thread.id)}
+            onToggleSelect={selection.toggle}
+            onArchive={actions.archive}
+            onTrash={actions.trash}
+            onPasteSearch={scope.setQuery}
+          />
+        ))}
+      </PagedListSection>
+      {selection.selecting ? (
+        <SelectionBar
+          selection={selection}
+          onArchive={bulk.archive}
+          onTrash={bulk.trash}
+          onToggleRead={bulk.toggleRead}
         />
-      ))}
-      <ConfirmTrashDialog {...actions.confirmTrash} />
-    </PagedListSection>
+      ) : null}
+    </>
   );
 }

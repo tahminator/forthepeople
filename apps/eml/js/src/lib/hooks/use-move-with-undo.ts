@@ -1,0 +1,64 @@
+import { toast } from "sonner";
+
+import { undoTarget } from "@/lib/mail-folders";
+import { useMoveThread } from "@/lib/queries/threads";
+import type { MoveTarget, ThreadFolder, ThreadSummary } from "@/lib/types/api";
+
+export interface MovedThread {
+  threadId: string;
+  summary?: ThreadSummary | undefined;
+}
+
+const movedLabel: Record<MoveTarget, string> = {
+  inbox: "Moved to Inbox",
+  archive: "Archived",
+  trash: "Moved to Trash",
+  spam: "Moved to Spam",
+};
+
+function toastLabel(to: MoveTarget, count: number): string {
+  return count === 1 ? movedLabel[to] : `${movedLabel[to]} · ${count} conversations`;
+}
+
+export function useMoveWithUndo() {
+  const move = useMoveThread();
+
+  const moveAll = (threads: readonly MovedThread[], to: MoveTarget, onFailed: () => void) => {
+    for (const { threadId, summary } of threads) {
+      move.mutate(summary === undefined ? { threadId, to } : { threadId, to, summary }, {
+        onError: onFailed,
+      });
+    }
+  };
+
+  return (threads: readonly MovedThread[], to: MoveTarget, from: ThreadFolder | null) => {
+    if (threads.length === 0) {
+      return;
+    }
+
+    const restoreTo = from === null ? "inbox" : undoTarget(from);
+    const toastId = `move-${threads.map((thread) => thread.threadId).join(",")}`;
+    let failed = false;
+
+    const onFailed = () => {
+      if (!failed) {
+        failed = true;
+        toast.error("Couldn’t move that conversation", { id: toastId });
+      }
+    };
+
+    moveAll(threads, to, onFailed);
+    toast(toastLabel(to, threads.length), {
+      id: toastId,
+      action:
+        restoreTo === null || restoreTo === to
+          ? undefined
+          : {
+              label: "Undo",
+              onClick: () => {
+                moveAll(threads, restoreTo, onFailed);
+              },
+            },
+    });
+  };
+}

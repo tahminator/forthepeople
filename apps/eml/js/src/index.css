@@ -1,3 +1,16 @@
 @import "@forthepeople/ui/theme.css";
 
 @source "../../../../packages/platform/src";
+
+@theme {
+  --color-avatar-red: #ff5a4f;
+  --color-avatar-orange: #ff9230;
+  --color-avatar-green: #30c25a;
+  --color-avatar-mint: #00bfae;
+  --color-avatar-teal: #00b4c8;
+  --color-avatar-blue: #1a8cff;
+  --color-avatar-indigo: #6b5ff5;
+  --color-avatar-purple: #b44be0;
+  --color-avatar-pink: #ff4f7b;
+  --color-avatar-brown: #a8825f;
+}

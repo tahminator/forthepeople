@@ -1,21 +1,24 @@
 import { useLocation, useNavigate } from "react-router";
-import { toast } from "sonner";
 
-import { useMoveThread, useUpdateThread } from "@/lib/queries/threads";
-import type { MoveTarget, Thread } from "@/lib/types/api";
+import { useMoveWithUndo } from "@/lib/hooks/use-move-with-undo";
+import { isThreadFolder } from "@/lib/mail-folders";
+import { useUpdateThread } from "@/lib/queries/threads";
+import type { MoveTarget, Thread, ThreadFolder } from "@/lib/types/api";
 
-const movedLabel: Record<MoveTarget, string> = {
-  inbox: "Moved to Inbox",
-  archive: "Archived",
-  trash: "Moved to Trash",
-  spam: "Moved to Spam",
-};
+function stateFolder(state: unknown): ThreadFolder | null {
+  if (typeof state !== "object" || state === null || !("folder" in state)) {
+    return null;
+  }
+
+  return typeof state.folder === "string" && isThreadFolder(state.folder) ? state.folder : null;
+}
 
 export function useThreadActions(thread: Thread) {
   const update = useUpdateThread();
-  const move = useMoveThread();
+  const moveWithUndo = useMoveWithUndo();
   const navigate = useNavigate();
   const location = useLocation();
+  const folder = stateFolder(location.state);
   const params = { path: { threadId: thread.id } };
 
   const leave = () => {
@@ -27,28 +30,12 @@ export function useThreadActions(thread: Thread) {
   };
 
   const moveAway = (to: MoveTarget) => {
-    move.mutate(
-      { threadId: thread.id, to },
-      {
-        onSuccess: () => {
-          toast(movedLabel[to], {
-            action: {
-              label: "Undo",
-              onClick: () => {
-                move.mutate({ threadId: thread.id, to: "inbox" });
-              },
-            },
-          });
-        },
-        onError: () => {
-          toast.error("Couldn’t move that conversation");
-        },
-      },
-    );
+    moveWithUndo([{ threadId: thread.id }], to, folder);
     leave();
   };
 
   return {
+    folder,
     toggleStar: () => {
       update.mutate({ params, body: { starred: !thread.isStarred } });
     },
@@ -59,11 +46,18 @@ export function useThreadActions(thread: Thread) {
     markRead: () => {
       update.mutate({ params, body: { read: true } });
     },
-    archive: () => {
-      moveAway("archive");
-    },
-    trash: () => {
-      moveAway("trash");
-    },
+    archive:
+      folder === "archive"
+        ? undefined
+        : () => {
+            moveAway("archive");
+          },
+    trash:
+      folder === "trash"
+        ? undefined
+        : () => {
+            moveAway("trash");
+          },
+    leave,
   };
 }

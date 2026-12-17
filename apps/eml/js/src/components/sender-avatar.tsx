@@ -13,20 +13,41 @@ import type { Address } from "@/lib/types/api";
 
 interface SenderAvatarProps {
   address: Address | undefined;
+  badgeClassName?: string | undefined;
   className?: string;
 }
 
-export function SenderAvatar({ address, className }: SenderAvatarProps) {
+export function SenderAvatar({ address, badgeClassName, className }: SenderAvatarProps) {
   const domain = senderDomain(address);
   const status = useSenderLogoStatus(domain);
 
   return (
+    <span aria-hidden="true" className={cn("relative flex size-10 shrink-0", className)}>
+      <SenderFace address={address} domain={domain} status={status} />
+      {badgeClassName === undefined ? null : (
+        <span
+          className={cn(
+            "absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full ring-2 ring-card",
+            badgeClassName,
+          )}
+        />
+      )}
+    </span>
+  );
+}
+
+interface SenderFaceProps {
+  address: Address | undefined;
+  domain: string;
+  status: ReturnType<typeof useSenderLogoStatus>;
+}
+
+function SenderFace({ address, domain, status }: SenderFaceProps) {
+  return (
     <span
-      aria-hidden="true"
       className={cn(
-        "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-white select-none",
+        "relative flex size-full items-center justify-center overflow-hidden rounded-full text-white select-none",
         senderColorClass(address),
-        className,
       )}
     >
       <span className="type-subheadline font-semibold tracking-tight">

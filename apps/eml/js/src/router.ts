@@ -18,18 +18,25 @@ import { appConfig } from "@/app-config";
 import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
 import { HomePage } from "@/app/home.Page";
+import { RouteError } from "@/components/route-error";
 
-export const queryClient = createQueryClient({ router: () => router, config: appConfig });
+export const queryClient = createQueryClient({
+  router: () => router,
+  config: appConfig,
+  gcTime: 86_400_000,
+});
 
 export const router = createMemoryRouter(
   [
     {
       Component: RootLayout,
+      ErrorBoundary: RouteError,
       children: [
         loginRoute,
         consentRoute,
         {
           Component: AuthenticatedLayout,
+          ErrorBoundary: RouteError,
           children: [
             { path: "/", Component: HomePage },
             {

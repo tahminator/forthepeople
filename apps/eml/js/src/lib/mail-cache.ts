@@ -1,5 +1,7 @@
 import { createQueryCache } from "@forthepeople/platform/lib/query-cache";
 
+export const bootCacheKey = "eml:boot";
+
 export const mailCache = createQueryCache({
   dbName: "eml-mail-cache",
   kinds: {
@@ -8,3 +10,9 @@ export const mailCache = createQueryCache({
     body: { path: "/api/messages/{messageId}/body", limit: 300, label: "Message bodies" },
   },
 });
+
+export function clearLocalData(): Promise<void> {
+  globalThis.localStorage.removeItem(bootCacheKey);
+
+  return mailCache.clearAll();
+}
