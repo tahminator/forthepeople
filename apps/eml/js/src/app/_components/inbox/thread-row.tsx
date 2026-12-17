@@ -2,9 +2,10 @@ import { ListRow } from "@forthepeople/ui/components/list-section";
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { SwipeBackdrop, swipeButtonWidth } from "@/app/_components/inbox/swipe-backdrop";
+import type { SwipeBackdropProps } from "@/app/_components/inbox/swipe-backdrop";
 import { ThreadRowLink } from "@/app/_components/inbox/thread-row-link";
 import { EmailContextMenu } from "@/components/email-context-menu";
-import { trashLabel } from "@/lib/delete-forever";
+import { isBin, trashLabel } from "@/lib/delete-forever";
 import type { EmailContextTarget } from "@/lib/hooks/use-email-context-actions";
 import { useSwipeRow } from "@/lib/hooks/use-swipe-row";
 import { mailboxColorClass } from "@/lib/mailbox-colors";
@@ -22,6 +23,7 @@ interface ThreadRowProps {
   onArchive: ((thread: ThreadSummary) => void) | undefined;
   onRestore: ((thread: ThreadSummary) => void) | undefined;
   onTrash: ((thread: ThreadSummary) => void) | undefined;
+  onToggleRead: ((thread: ThreadSummary) => void) | undefined;
   onPasteSearch: (query: string) => void;
 }
 
@@ -105,12 +107,79 @@ function bindThread(action: ((thread: ThreadSummary) => void) | undefined, threa
       };
 }
 
-function rightAction(archive: unknown, restore: unknown) {
+function moveAction(archive: unknown, restore: unknown) {
   if (archive !== undefined) {
     return "archive";
   }
 
   return restore === undefined ? null : "restore";
+}
+
+function trailingButtons(move: unknown, trash: unknown): number {
+  return 1 + (move === undefined ? 0 : 1) + (trash === undefined ? 0 : 1);
+}
+
+function useRowSwipe({
+  thread,
+  folder,
+  selecting,
+  onArchive,
+  onRestore,
+  onTrash,
+  onToggleRead,
+}: Pick<
+  ThreadRowProps,
+  "thread" | "folder" | "selecting" | "onArchive" | "onRestore" | "onTrash" | "onToggleRead"
+>) {
+  const move = bindThread(onArchive ?? onRestore, thread);
+  const trash = bindThread(onTrash, thread);
+  const toggleRead = selecting ? undefined : bindThread(onToggleRead, thread);
+  const trashRemoves = !isBin(folder);
+  const { rowRef, frameRef, handlers, closeRow, closeThen, dismiss } = useSwipeRow({
+    right:
+      toggleRead === undefined
+        ? null
+        : { reveal: swipeButtonWidth, full: toggleRead, removes: false },
+    left: selecting
+      ? null
+      : {
+          reveal: swipeButtonWidth * trailingButtons(move, trash),
+          full: move ?? trash,
+          removes: move !== undefined || trashRemoves,
+        },
+  });
+  const backdrop: SwipeBackdropProps = {
+    unread: thread.unreadCount > 0,
+    move: moveAction(onArchive, onRestore),
+    canTrash: trash !== undefined,
+    trashLabel: trashLabel(folder),
+    onToggleRead:
+      toggleRead === undefined
+        ? undefined
+        : () => {
+            closeThen(toggleRead);
+          },
+    onMove: () => {
+      if (move !== undefined) {
+        dismiss("left", move);
+      }
+    },
+    onTrash: () => {
+      if (trash !== undefined) {
+        if (trashRemoves) {
+          dismiss("left", trash);
+        } else {
+          closeThen(trash);
+        }
+      }
+    },
+    onMenu: () => {
+      closeRow();
+      openRowMenu(rowRef.current);
+    },
+  };
+
+  return { rowRef, frameRef, handlers, backdrop };
 }
 
 export function ThreadRow({
@@ -125,13 +194,17 @@ export function ThreadRow({
   onArchive,
   onRestore,
   onTrash,
+  onToggleRead,
   onPasteSearch,
 }: ThreadRowProps) {
-  const onRight = onArchive ?? onRestore;
-  const { rowRef, frameRef, run, closeRow, handlers } = useSwipeRow({
-    onRight: selecting ? undefined : bindThread(onRight, thread),
-    onLeft: selecting ? undefined : bindThread(onTrash, thread),
-    leftReveal: selecting ? 0 : swipeButtonWidth * (onTrash === undefined ? 1 : 2),
+  const { rowRef, frameRef, handlers, backdrop } = useRowSwipe({
+    thread,
+    folder,
+    selecting,
+    onArchive,
+    onRestore,
+    onTrash,
+    onToggleRead,
   });
 
   return (
@@ -139,16 +212,7 @@ export function ThreadRow({
       ref={frameRef}
       className="group/row touch-pan-y overflow-hidden p-0 not-first:before:right-4 not-first:before:left-4 not-first:before:z-10 not-first:before:scale-y-100 not-first:before:bg-foreground/10"
     >
-      <SwipeBackdrop
-        right={rightAction(onArchive, onRestore)}
-        canTrash={onTrash !== undefined}
-        trashLabel={trashLabel(folder)}
-        onRun={run}
-        onMenu={() => {
-          closeRow();
-          openRowMenu(rowRef.current);
-        }}
-      />
+      <SwipeBackdrop {...backdrop} />
       <EmailContextMenu
         target={rowContextTarget({
           thread,

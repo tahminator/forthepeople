@@ -50,6 +50,7 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
             onArchive={actions.archive}
             onRestore={actions.restore}
             onTrash={actions.trash}
+            onToggleRead={actions.toggleRead}
             onPasteSearch={scope.setQuery}
           />
         ))}

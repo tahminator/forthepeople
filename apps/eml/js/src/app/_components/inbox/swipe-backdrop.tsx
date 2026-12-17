@@ -1,22 +1,33 @@
-import { ArchiveIcon, EllipsisIcon, InboxIcon, Trash2Icon } from "lucide-react";
+import {
+  ArchiveIcon,
+  EllipsisIcon,
+  InboxIcon,
+  MailIcon,
+  MailOpenIcon,
+  Trash2Icon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
-
 export const swipeButtonWidth = 74;
 
-interface SwipeBackdropProps {
-  right: "archive" | "restore" | null;
+export interface SwipeBackdropProps {
+  unread: boolean;
+  move: "archive" | "restore" | null;
   canTrash: boolean;
   trashLabel: string;
-  onRun: (direction: SwipeDirection) => void;
+  onToggleRead: (() => void) | undefined;
+  onMove: () => void;
+  onTrash: () => void;
   onMenu: () => void;
 }
 
 const track =
-  "absolute inset-y-0 flex overflow-hidden transition-[width] duration-220 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[dragging=true]/row:transition-none";
+  "absolute inset-y-0 flex overflow-hidden transition-[width] duration-(--swipe-duration,220ms) ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[dragging=true]/row:transition-none";
+
+const inner =
+  "grow basis-0 justify-center transition-[flex-grow] duration-200 group-data-[full=true]/row:grow-0";
 
 function Face({ icon, label }: { icon: ReactNode; label: string }) {
   return (
@@ -51,50 +62,73 @@ function SwipeButton({
   );
 }
 
-export function SwipeBackdrop({ right, canTrash, trashLabel, onRun, onMenu }: SwipeBackdropProps) {
-  const restore = right === "restore";
-  const archiveLabel = restore ? "Move to Inbox" : "Archive";
+function TrashButton({
+  label,
+  outermost,
+  onClick,
+}: {
+  label: string;
+  outermost: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <SwipeButton
+      label={label}
+      className={cn("bg-destructive", outermost ? "grow basis-0 justify-start" : inner)}
+      onClick={onClick}
+    >
+      <Face icon={<Trash2Icon />} label={label === "Move to Trash" ? "Trash" : "Delete"} />
+    </SwipeButton>
+  );
+}
+
+export function SwipeBackdrop({
+  unread,
+  move,
+  canTrash,
+  trashLabel,
+  onToggleRead,
+  onMove,
+  onTrash,
+  onMenu,
+}: SwipeBackdropProps) {
+  const restore = move === "restore";
 
   return (
     <div className="absolute inset-0">
-      {right === null ? null : (
+      {onToggleRead === undefined ? null : (
         <div className={cn(track, "left-0 w-(--swipe-right,0px)")}>
           <SwipeButton
-            label={archiveLabel}
-            className={cn("w-full justify-end", restore ? "bg-primary" : "bg-success")}
-            onClick={() => {
-              onRun("right");
-            }}
+            label={unread ? "Mark as read" : "Mark as unread"}
+            className="w-full justify-end bg-primary"
+            onClick={onToggleRead}
+          >
+            <Face
+              icon={unread ? <MailOpenIcon /> : <MailIcon />}
+              label={unread ? "Read" : "Unread"}
+            />
+          </SwipeButton>
+        </div>
+      )}
+      <div className={cn(track, "right-0 w-(--swipe-left,0px)")}>
+        <SwipeButton label="More actions" className={cn(inner, "bg-chart-2")} onClick={onMenu}>
+          <Face icon={<EllipsisIcon />} label="More" />
+        </SwipeButton>
+        {canTrash ? (
+          <TrashButton label={trashLabel} outermost={move === null} onClick={onTrash} />
+        ) : null}
+        {move === null ? null : (
+          <SwipeButton
+            label={restore ? "Move to Inbox" : "Archive"}
+            className={cn("grow basis-0 justify-start", restore ? "bg-primary" : "bg-success")}
+            onClick={onMove}
           >
             <Face
               icon={restore ? <InboxIcon /> : <ArchiveIcon />}
               label={restore ? "Inbox" : "Archive"}
             />
           </SwipeButton>
-        </div>
-      )}
-      <div className={cn(track, "right-0 w-(--swipe-left,0px)")}>
-        <SwipeButton
-          label="More actions"
-          className="grow basis-0 justify-center bg-chart-2 transition-[flex-grow] duration-200 group-data-[full=true]/row:grow-0"
-          onClick={onMenu}
-        >
-          <Face icon={<EllipsisIcon />} label="More" />
-        </SwipeButton>
-        {canTrash ? (
-          <SwipeButton
-            label={trashLabel}
-            className="grow basis-0 justify-start bg-destructive"
-            onClick={() => {
-              onRun("left");
-            }}
-          >
-            <Face
-              icon={<Trash2Icon />}
-              label={trashLabel === "Move to Trash" ? "Trash" : "Delete"}
-            />
-          </SwipeButton>
-        ) : null}
+        )}
       </div>
     </div>
   );
