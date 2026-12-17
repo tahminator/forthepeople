@@ -18,6 +18,7 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
   - [events.md](agents/plan/events.md): creating, editing, deleting and answering events, guests, optional guests, hidden guest lists, Meet, repeats, and event drafts.
   - [search.md](agents/plan/search.md): the event search syntax and execution.
   - [notifications.md](agents/plan/notifications.md): Web Push for new invitations and event reminders.
+  - [travel.md](agents/plan/travel.md): leave alerts, travel time from home with the Routes API and the per-event travel mode.
   - [embed.md](agents/plan/embed.md): the live event widget eml embeds, on both the cal and the eml side.
   - [new-event-sheet.md](agents/plan/new-event-sheet.md): the quick create sheet as the only new event screen, its peek and full states and every field in place.
   - [text-size.md](agents/plan/text-size.md): the Settings text size control that scales all text from the device's size.

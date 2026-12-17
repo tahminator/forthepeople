@@ -23,6 +23,7 @@ var (
 		"internal/secret/",
 		"apps/cal/internal/service/",
 		"apps/cal/internal/calendar/",
+		"apps/cal/internal/travel/",
 		"apps/eml/internal/service/",
 		"apps/eml/internal/mail/",
 		"apps/eml/internal/cal/",

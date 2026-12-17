@@ -146,6 +146,7 @@ Each milestone ships as a DB-only PR (when it has migrations) followed by an app
 | `SYNC_PAST_DAYS`             | `90`                | New: how far back the stored window reaches ([sync.md](sync.md))                                       |
 | `SYNC_FUTURE_DAYS`           | `365`               | New: how far ahead the stored window reaches                                                           |
 | `REMINDER_CRON`              | `* * * * *`         | New: reminder sweep schedule, or `off` ([notifications.md](notifications.md))                          |
+| `ROUTES_API_KEY`, `TRAVEL_CRON` | empty, `* * * * *` | New: Google Routes API key for leave alerts (empty turns them off) and the trip sweep schedule, or `off` ([travel.md](travel.md)) |
 | `EMBED_ALLOWED_ORIGINS`      | empty               | New: comma-separated origins allowed to frame the embed, such as `https://eml.tahmid.io`; empty turns embedding off ([embed.md](embed.md)) |
 | `EMBED_TOKEN_TTL`            | `1h`                | New: lifetime of an embed token                                                                        |
 | `MCP_*`                      | as eml              | Kept                                                                                                   |

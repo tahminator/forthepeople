@@ -118,6 +118,7 @@ linters:
         cal-providers:
           files:
             - "**/apps/cal/internal/calendar/**"
+            - "**/apps/cal/internal/travel/**"
           deny:
             - pkg: github.com/tahminator/forthepeople/internal/encryption
               desc: providers take plaintext secrets from the service and never decrypt anything themselves

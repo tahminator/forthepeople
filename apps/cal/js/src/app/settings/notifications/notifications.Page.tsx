@@ -4,6 +4,7 @@ import {
   AccountNotificationSwitches,
   RemindersRow,
 } from "@/app/settings/_components/account-notification-rows";
+import { TravelSection } from "@/app/settings/_components/travel-rows";
 import {
   useNotificationSettings,
   useUpdateNotificationSettings,
@@ -15,7 +16,7 @@ export function NotificationsPage() {
 
   return (
     <SharedNotificationsPage
-      pushTitle="Notify me of invitations and reminders"
+      pushTitle="Notify me of invitations, reminders and when to leave"
       footer="Turn off previews to hide event titles and organizers on your lock screen."
       previews={{
         checked: settings.data?.showPreviews ?? true,
@@ -23,7 +24,12 @@ export function NotificationsPage() {
         onUpdate: (showPreviews) => update.mutateAsync({ body: { showPreviews } }),
       }}
       rows={<RemindersRow />}
-      sections={<AccountNotificationSwitches />}
+      sections={
+        <>
+          <TravelSection />
+          <AccountNotificationSwitches />
+        </>
+      }
     />
   );
 }

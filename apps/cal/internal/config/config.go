@@ -9,11 +9,13 @@ import (
 	"github.com/robfig/cron/v3"
 
 	"github.com/tahminator/forthepeople/internal/envconfig"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 const (
 	DefaultSyncCron     = "*/5 * * * *"
 	DefaultReminderCron = "* * * * *"
+	DefaultTravelCron   = "* * * * *"
 )
 
 type Config struct {
@@ -21,6 +23,7 @@ type Config struct {
 
 	Sync     SyncConfig
 	Reminder ReminderConfig
+	Travel   TravelConfig
 	Embed    EmbedConfig
 }
 
@@ -33,6 +36,15 @@ type SyncConfig struct {
 
 type ReminderConfig struct {
 	Schedule cron.Schedule
+}
+
+type TravelConfig struct {
+	RoutesAPIKey secret.String
+	Schedule     cron.Schedule
+}
+
+func (c TravelConfig) Enabled() bool {
+	return !c.RoutesAPIKey.IsEmpty()
 }
 
 type EmbedConfig struct {
@@ -57,6 +69,10 @@ func NewFromEnv() (Config, error) {
 		},
 		Reminder: ReminderConfig{
 			Schedule: env.Schedule("REMINDER_CRON", DefaultReminderCron),
+		},
+		Travel: TravelConfig{
+			RoutesAPIKey: secret.New(env.Optional("ROUTES_API_KEY", "")),
+			Schedule:     env.Schedule("TRAVEL_CRON", DefaultTravelCron),
 		},
 		Embed: EmbedConfig{
 			AllowedOrigins: env.List("EMBED_ALLOWED_ORIGINS", nil),
