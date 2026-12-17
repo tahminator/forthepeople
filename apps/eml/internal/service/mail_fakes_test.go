@@ -389,12 +389,14 @@ func (m *memMailboxes) ListSyncable(_ context.Context, since time.Time) ([]domai
 
 type mailFake struct {
 	mail.MailProvider
-	sync     func(ctx context.Context, request mail.SyncRequest, sink mail.SyncSink) (mail.SyncCursor, error)
-	body     func(ctx context.Context) (mail.RemoteBody, error)
-	modify   func(ctx context.Context, request mail.ModifyRequest) error
-	download func(ctx context.Context, externalID string) ([]byte, error)
-	requests []mail.SyncRequest
-	modified []mail.ModifyRequest
+	sync      func(ctx context.Context, request mail.SyncRequest, sink mail.SyncSink) (mail.SyncCursor, error)
+	body      func(ctx context.Context) (mail.RemoteBody, error)
+	modify    func(ctx context.Context, request mail.ModifyRequest) error
+	download  func(ctx context.Context, externalID string) ([]byte, error)
+	requests  []mail.SyncRequest
+	modified  []mail.ModifyRequest
+	deleted   [][]mail.MessageRef
+	deleteErr error
 }
 
 func (p *mailFake) Sync(ctx context.Context, _ mail.Account, request mail.SyncRequest, sink mail.SyncSink) (mail.SyncCursor, error) {
@@ -411,6 +413,12 @@ func (p *mailFake) Modify(ctx context.Context, _ mail.Account, request mail.Modi
 	p.modified = append(p.modified, request)
 
 	return p.modify(ctx, request)
+}
+
+func (p *mailFake) Delete(_ context.Context, _ mail.Account, messages []mail.MessageRef) error {
+	p.deleted = append(p.deleted, messages)
+
+	return p.deleteErr
 }
 
 func (p *mailFake) Attachment(ctx context.Context, _ mail.Account, _ mail.MessageRef, externalID string) ([]byte, error) {

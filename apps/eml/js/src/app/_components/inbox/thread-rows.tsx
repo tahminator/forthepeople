@@ -4,6 +4,7 @@ import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 import { SelectionBar } from "@/app/_components/inbox/selection-bar";
 import { ThreadRow } from "@/app/_components/inbox/thread-row";
 import { useThreadRows } from "@/app/_hooks/use-thread-rows";
+import { trashLabel } from "@/lib/delete-forever";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel, scopeName } from "@/lib/mail-folders";
 import type { ThreadSummary } from "@/lib/types/api";
@@ -47,6 +48,7 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
             selected={selection.isSelected(thread.id)}
             onToggleSelect={selection.toggle}
             onArchive={actions.archive}
+            onRestore={actions.restore}
             onTrash={actions.trash}
             onPasteSearch={scope.setQuery}
           />
@@ -56,7 +58,9 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
         <SelectionBar
           selection={selection}
           onArchive={bulk.archive}
+          onRestore={bulk.restore}
           onTrash={bulk.trash}
+          trashLabel={trashLabel(scope.folder)}
           onToggleRead={bulk.toggleRead}
         />
       ) : null}

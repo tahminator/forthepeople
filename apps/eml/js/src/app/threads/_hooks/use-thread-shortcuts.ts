@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { useKeyboardShortcuts } from "@/lib/hooks/use-keyboard-shortcuts";
 import { replyPath } from "@/lib/mail-folders";
@@ -23,6 +23,7 @@ export function useThreadShortcuts({
   onBack,
 }: ThreadShortcutOptions) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const reply = (mode: "reply" | "reply_all" | "forward") => () => {
     if (messageId !== undefined) {
@@ -31,7 +32,7 @@ export function useThreadShortcuts({
   };
 
   useKeyboardShortcuts(
-    true,
+    location.pathname.startsWith("/threads/"),
     new Map([
       ["r", reply("reply")],
       ["a", reply("reply_all")],

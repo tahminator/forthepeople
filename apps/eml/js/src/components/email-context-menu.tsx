@@ -14,6 +14,7 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -25,6 +26,7 @@ import {
 } from "@forthepeople/ui/components/ui/context-menu";
 import { cn } from "@forthepeople/ui/lib/utils";
 
+import { isBin } from "@/lib/delete-forever";
 import { useEmailContextActions } from "@/lib/hooks/use-email-context-actions";
 import type { EmailContextTarget } from "@/lib/hooks/use-email-context-actions";
 import type { ReplyMode } from "@/lib/mail-folders";
@@ -88,10 +90,12 @@ function ComposeItems({
 function OrganizeItems({
   isUnread,
   isStarred,
+  deleteForever,
   actions,
 }: {
   isUnread: boolean;
   isStarred: boolean;
+  deleteForever: boolean;
   actions: Actions;
 }) {
   return (
@@ -125,7 +129,7 @@ function OrganizeItems({
       {actions.trash === undefined ? null : (
         <ContextMenuItem variant="destructive" onSelect={actions.trash}>
           <Trash2Icon />
-          Delete
+          {deleteForever ? "Delete forever" : "Delete"}
         </ContextMenuItem>
       )}
     </>
@@ -179,10 +183,27 @@ function ClipboardItems({
 
 export function EmailContextMenu({ target, children }: EmailContextMenuProps) {
   const actions = useEmailContextActions(target);
+  const lastPointer = useRef("mouse");
 
   return (
     <ContextMenu onOpenChange={actions.onOpenChange}>
-      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuTrigger
+        asChild
+        onPointerDown={(event) => {
+          lastPointer.current = event.pointerType;
+
+          if (event.pointerType !== "mouse") {
+            event.preventDefault();
+          }
+        }}
+        onContextMenu={(event) => {
+          if (event.isTrusted && lastPointer.current !== "mouse") {
+            event.preventDefault();
+          }
+        }}
+      >
+        {children}
+      </ContextMenuTrigger>
       <ContextMenuContent>
         <ComposeItems
           showOpen={target.showOpen === true}
@@ -191,7 +212,12 @@ export function EmailContextMenu({ target, children }: EmailContextMenuProps) {
           onReply={actions.reply}
         />
         <ContextMenuSeparator />
-        <OrganizeItems isUnread={target.isUnread} isStarred={target.isStarred} actions={actions} />
+        <OrganizeItems
+          isUnread={target.isUnread}
+          isStarred={target.isStarred}
+          deleteForever={isBin(target.folder)}
+          actions={actions}
+        />
         <ContextMenuSeparator />
         <ClipboardItems hasPasteTarget={target.onPaste !== undefined} actions={actions} />
       </ContextMenuContent>

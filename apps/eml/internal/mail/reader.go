@@ -11,6 +11,7 @@ import (
 var (
 	ErrHistoryExpired = errors.New("sync cursor expired")
 	ErrNotFound       = errors.New("message not found on the server")
+	ErrScopeMissing   = errors.New("mailbox access does not cover this action")
 )
 
 type MailProvider interface {
@@ -19,6 +20,7 @@ type MailProvider interface {
 	Body(ctx context.Context, account Account, message MessageRef) (RemoteBody, error)
 	Attachment(ctx context.Context, account Account, message MessageRef, attachmentExternalID string) ([]byte, error)
 	Modify(ctx context.Context, account Account, request ModifyRequest) error
+	Delete(ctx context.Context, account Account, messages []MessageRef) error
 	Send(ctx context.Context, account Account, message Outgoing) (SentMessage, error)
 	SaveDraft(ctx context.Context, account Account, draft DraftRequest) (string, error)
 	DeleteDraft(ctx context.Context, account Account, draft DraftRef) error

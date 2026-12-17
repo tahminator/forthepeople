@@ -3,7 +3,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CheckIcon,
-  FileTextIcon,
   GripVerticalIcon,
   InboxIcon,
   LayersIcon,
@@ -25,7 +24,7 @@ import { cn } from "@forthepeople/ui/lib/utils";
 
 import { MailboxDot } from "@/components/mailbox-dot";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
-import { draftsPath, folderLabel, scopeName, threadFolders } from "@/lib/mail-folders";
+import { scopeName } from "@/lib/mail-folders";
 import { useMailboxReorder } from "@/lib/queries/mailboxes";
 import type { Mailbox, ThreadFolder, UnreadCounts } from "@/lib/types/api";
 
@@ -54,7 +53,7 @@ function UnreadBadge({ count }: { count: number | undefined }) {
   );
 }
 
-function ScopeRow({
+export function ScopeRow({
   selected,
   onSelect,
   leading,
@@ -87,13 +86,16 @@ function ScopeRow({
   );
 }
 
-interface SectionProps {
+export interface SectionProps {
   scope: MailboxScope;
   counts: UnreadCounts | undefined;
   onDone: () => void;
 }
 
-function inboxCount(scope: MailboxScope, counts: UnreadCounts | undefined): number | undefined {
+export function inboxCount(
+  scope: MailboxScope,
+  counts: UnreadCounts | undefined,
+): number | undefined {
   if (scope.mailbox === null) {
     return counts?.total;
   }
@@ -231,52 +233,6 @@ export function MailboxesSection({ scope, counts, onDone }: SectionProps) {
           ))}
         </>
       )}
-    </ListSection>
-  );
-}
-
-function FolderRow({ folder, scope, counts, onDone }: SectionProps & { folder: ThreadFolder }) {
-  return (
-    <ScopeRow
-      selected={scope.folder === folder}
-      onSelect={() => {
-        scope.selectFolder(folder);
-        onDone();
-      }}
-      leading={folderIcons[folder]}
-      label={<ListRowLabel title={folderLabel(folder)} />}
-      count={folder === "inbox" ? inboxCount(scope, counts) : undefined}
-    />
-  );
-}
-
-function DraftsRow({ scope, onDone }: SectionProps) {
-  return (
-    <ListLinkRow
-      to={draftsPath(scope.mailboxId)}
-      onClick={onDone}
-      leading={
-        <Leading>
-          <FileTextIcon />
-        </Leading>
-      }
-      title="Drafts"
-    />
-  );
-}
-
-export function FoldersSection(props: SectionProps) {
-  const [inbox, starred, sent, ...rest] = threadFolders;
-
-  return (
-    <ListSection header="Folders">
-      {[inbox, starred, sent].map((folder) =>
-        folder === undefined ? null : <FolderRow key={folder} folder={folder} {...props} />,
-      )}
-      <DraftsRow {...props} />
-      {rest.map((folder) => (
-        <FolderRow key={folder} folder={folder} {...props} />
-      ))}
     </ListSection>
   );
 }

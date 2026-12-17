@@ -48,6 +48,7 @@ func NewOAuth(ctx context.Context, httpClient *http.Client, clientID, clientSecr
 		peopleapi.ContactsReadonlyScope,
 		peopleapi.ContactsOtherReadonlyScope,
 		peopleapi.DirectoryReadonlyScope,
+		gmailapi.MailGoogleComScope,
 	}
 
 	return &OAuth{

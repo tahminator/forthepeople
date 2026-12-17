@@ -52,8 +52,8 @@ func TestEnumLabels(t *testing.T) {
 		{
 			name:       "ProviderOperation",
 			labels:     telemetry.LabelValues(allProviderOperations()),
-			declared:   int(ProviderOperationModify) + 1,
-			outOfRange: []string{ProviderOperation(-1).String(), (ProviderOperationModify + 1).String()},
+			declared:   int(ProviderOperationDelete) + 1,
+			outOfRange: []string{ProviderOperation(-1).String(), (ProviderOperationDelete + 1).String()},
 		},
 	}
 

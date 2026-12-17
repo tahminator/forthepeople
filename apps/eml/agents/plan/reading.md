@@ -105,7 +105,7 @@ The thread view renders it above the message body as a Google Calendar–style c
 
 `SYNC_CRON` (default `*/5 * * * *`, or `off`) and `SYNC_COOLDOWN` (default `5s`) return from fin. `SYNC_WINDOW_DAYS` (default `90`) and `SYNC_WINDOW_MAX` (default `2000`). All four are in `.env.example`; an invalid cron expression fails startup.
 
-Metrics: `eml_syncs_total{trigger,outcome}` (trigger `manual` or `scheduled`; outcome `success`, `needs_reauth`, `error`, `throttled`, `skipped`), `eml_scheduled_sync_last_run_*` gauges (timestamp, mailboxes, failures, duration) and `eml_mail_provider_requests_total{kind,operation,outcome}` (operation `sync`, `body`, `attachment`, `modify`).
+Metrics: `eml_syncs_total{trigger,outcome}` (trigger `manual` or `scheduled`; outcome `success`, `needs_reauth`, `error`, `throttled`, `skipped`), `eml_scheduled_sync_last_run_*` gauges (timestamp, mailboxes, failures, duration) and `eml_mail_provider_requests_total{kind,operation,outcome}` (operation `sync`, `body`, `attachment`, `modify`, `delete`).
 
 ## 6. Tests
 

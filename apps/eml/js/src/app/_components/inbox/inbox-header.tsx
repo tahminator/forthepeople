@@ -9,7 +9,7 @@ function unreadFor(scope: MailboxScope, total: number, byMailbox: Map<string, nu
   return scope.mailbox === null ? total : (byMailbox.get(scope.mailbox.id) ?? 0);
 }
 
-export function InboxHeader({ scope }: { scope: MailboxScope }) {
+export function InboxHeader({ scope, subtitle }: { scope: MailboxScope; subtitle?: string }) {
   const counts = useUnreadCounts();
   const swipe = useHorizontalSwipe(
     () => {
@@ -31,7 +31,11 @@ export function InboxHeader({ scope }: { scope: MailboxScope }) {
 
   return (
     <header {...swipe} className="order-first flex touch-pan-y items-end justify-between px-1">
-      <MailboxSwitcher scope={scope} counts={counts.data} subtitle={parts.join(" · ")} />
+      <MailboxSwitcher
+        scope={scope}
+        counts={counts.data}
+        subtitle={subtitle ?? parts.join(" · ")}
+      />
     </header>
   );
 }

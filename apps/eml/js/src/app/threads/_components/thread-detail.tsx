@@ -4,6 +4,7 @@ import { MessageCard } from "@/app/threads/_components/message-card";
 import { StarButton, ThreadActionBar } from "@/app/threads/_components/thread-toolbar";
 import { useThreadActions } from "@/app/threads/_hooks/use-thread-actions";
 import { useThreadShortcuts } from "@/app/threads/_hooks/use-thread-shortcuts";
+import { trashLabel } from "@/lib/delete-forever";
 import type { Thread } from "@/lib/types/api";
 
 export function ThreadDetailToolbar({ thread }: { thread: Thread }) {
@@ -39,6 +40,7 @@ export function ThreadDetail({ thread }: { thread: Thread }) {
           thread={thread}
           message={message}
           latest={index === thread.messages.length - 1}
+          folder={actions.folder}
           onStar={actions.toggleStar}
           onArchive={actions.archive}
           onTrash={actions.trash}
@@ -50,7 +52,9 @@ export function ThreadDetail({ thread }: { thread: Thread }) {
         <ThreadActionBar
           messageId={latest.id}
           onArchive={actions.archive}
+          onRestore={actions.restore}
           onTrash={actions.trash}
+          trashLabel={trashLabel(actions.folder)}
           onMarkUnread={actions.markUnread}
         />
       )}

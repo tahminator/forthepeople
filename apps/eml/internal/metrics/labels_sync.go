@@ -82,6 +82,7 @@ const (
 	ProviderOperationBody
 	ProviderOperationAttachment
 	ProviderOperationModify
+	ProviderOperationDelete
 )
 
 func (o ProviderOperation) String() string {
@@ -94,11 +95,13 @@ func (o ProviderOperation) String() string {
 		return "attachment"
 	case ProviderOperationModify:
 		return "modify"
+	case ProviderOperationDelete:
+		return "delete"
 	}
 
 	return "unknown"
 }
 
 func allProviderOperations() []ProviderOperation {
-	return []ProviderOperation{ProviderOperationSync, ProviderOperationBody, ProviderOperationAttachment, ProviderOperationModify}
+	return []ProviderOperation{ProviderOperationSync, ProviderOperationBody, ProviderOperationAttachment, ProviderOperationModify, ProviderOperationDelete}
 }

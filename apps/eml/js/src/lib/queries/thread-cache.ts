@@ -34,7 +34,7 @@ export interface ThreadFilters {
 export interface MoveThreadVariables {
   threadId: string;
   to: MoveTarget;
-  summary?: ThreadSummary;
+  summary?: ThreadSummary | undefined;
 }
 
 const cachedQuery = z.object({
@@ -219,4 +219,18 @@ export async function invalidateMail(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: threadsKey }),
     queryClient.invalidateQueries({ queryKey: unreadCountsKey }),
   ]);
+}
+
+export function findSummary(queryClient: QueryClient, threadId: string): ThreadSummary | undefined {
+  for (const [, data] of queryClient.getQueriesData<ThreadPages>({ queryKey: threadsKey })) {
+    for (const page of data?.pages ?? []) {
+      const found = page.items.find((item) => item.id === threadId);
+
+      if (found !== undefined) {
+        return found;
+      }
+    }
+  }
+
+  return undefined;
 }

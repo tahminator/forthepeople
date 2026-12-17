@@ -6,12 +6,13 @@ import { MessageBody } from "@/app/threads/_components/message-body";
 import { CollapsedSummary, MessageHeader } from "@/app/threads/_components/message-header";
 import { useMessageCard } from "@/app/threads/_hooks/use-message-card";
 import { EmailContextMenu } from "@/components/email-context-menu";
-import type { Thread, ThreadMessage } from "@/lib/types/api";
+import type { Thread, ThreadFolder, ThreadMessage } from "@/lib/types/api";
 
 interface MessageCardProps {
   thread: Thread;
   message: ThreadMessage;
   latest: boolean;
+  folder: ThreadFolder | null;
   onStar: () => void;
   onArchive: (() => void) | undefined;
   onTrash: (() => void) | undefined;
@@ -22,6 +23,7 @@ export function MessageCard({
   thread,
   message,
   latest,
+  folder,
   onStar,
   onArchive,
   onTrash,
@@ -37,6 +39,7 @@ export function MessageCard({
     from: message.from,
     isStarred: thread.isStarred,
     isUnread: false,
+    folder: folder ?? undefined,
     showReplyAll: true,
     onToggleStar: onStar,
     onToggleRead: onMarkUnread,

@@ -63,7 +63,7 @@ var expectedSeries = []struct {
 	count     int
 }{
 	{name: "eml_syncs_total", collector: syncsTotal, count: 10},
-	{name: "eml_mail_provider_requests_total", collector: mailProviderRequestsTotal, count: 16},
+	{name: "eml_mail_provider_requests_total", collector: mailProviderRequestsTotal, count: 20},
 	{name: "eml_scheduled_sync_last_run_timestamp_seconds", collector: scheduledSyncLastRun, count: 1},
 	{name: "eml_scheduled_sync_last_run_mailboxes", collector: scheduledSyncMailboxes, count: 1},
 	{name: "eml_scheduled_sync_last_run_failures", collector: scheduledSyncFailures, count: 1},

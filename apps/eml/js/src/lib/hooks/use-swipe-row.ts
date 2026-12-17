@@ -20,6 +20,7 @@ interface Drag {
 interface SwipeActions {
   onRight: (() => void) | undefined;
   onLeft: (() => void) | undefined;
+  leftReveal: number;
 }
 
 interface SwipeState {
@@ -66,13 +67,21 @@ function close(state: SwipeState) {
   }
 }
 
-function open(state: SwipeState, direction: SwipeDirection) {
+function revealFor(actions: SwipeActions, direction: SwipeDirection): number {
+  return direction === "right" ? revealWidth : actions.leftReveal;
+}
+
+function canReveal(actions: SwipeActions, direction: SwipeDirection): boolean {
+  return direction === "right" ? actions.onRight !== undefined : actions.leftReveal > 0;
+}
+
+function open(state: SwipeState, actions: SwipeActions, direction: SwipeDirection) {
   if (openRow !== null && openRow !== state) {
     close(openRow);
   }
 
   openRow = state;
-  state.resting = direction === "right" ? revealWidth : -revealWidth;
+  state.resting = direction === "right" ? revealWidth : -actions.leftReveal;
   place(state, state.resting, true);
 }
 
@@ -139,7 +148,7 @@ function onTouchMove(state: SwipeState, actions: SwipeActions, event: TouchEvent
   state.drag = next;
 
   if (next?.active === true) {
-    const allowed = actionFor(actions, next.offset > 0 ? "right" : "left") !== undefined;
+    const allowed = canReveal(actions, next.offset > 0 ? "right" : "left");
 
     place(state, allowed ? next.offset : next.offset / overscrollResistance, false);
   }
@@ -158,12 +167,12 @@ function onTouchEnd(state: SwipeState, actions: SwipeActions) {
   const direction = current.offset > 0 ? "right" : "left";
   const distance = Math.abs(current.offset);
 
-  if (actionFor(actions, direction) === undefined || distance < revealWidth / 2) {
+  if (!canReveal(actions, direction) || distance < revealFor(actions, direction) / 2) {
     close(state);
-  } else if (distance > width * fullSwipeRatio) {
+  } else if (distance > width * fullSwipeRatio && actionFor(actions, direction) !== undefined) {
     commit(state, actions, direction);
   } else {
-    open(state, direction);
+    open(state, actions, direction);
   }
 }
 
@@ -181,6 +190,9 @@ export function useSwipeRow(actions: SwipeActions) {
   return {
     rowRef,
     frameRef,
+    closeRow: () => {
+      close(state);
+    },
     run: (direction: SwipeDirection) => {
       close(state);
       actionFor(actions, direction)?.();
