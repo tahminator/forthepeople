@@ -1,10 +1,11 @@
 import { ArchiveIcon, EllipsisIcon, InboxIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
 
-export const swipeButtonWidth = 88;
+export const swipeButtonWidth = 74;
 
 interface SwipeBackdropProps {
   right: "archive" | "restore" | null;
@@ -14,64 +15,87 @@ interface SwipeBackdropProps {
   onMenu: () => void;
 }
 
-const buttonClass = "invisible flex w-22 shrink-0 items-center justify-center";
+const track =
+  "absolute inset-y-0 flex overflow-hidden transition-[width] duration-220 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[dragging=true]/row:transition-none";
+
+function Face({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <span className="flex w-18.5 shrink-0 flex-col items-center justify-center gap-1 [&_svg]:size-5.5">
+      {icon}
+      <span className="type-caption1 font-medium">{label}</span>
+    </span>
+  );
+}
+
+function SwipeButton({
+  label,
+  className,
+  onClick,
+  children,
+}: {
+  label: string;
+  className: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-label={label}
+      className={cn("flex h-full min-w-0 overflow-hidden text-white", className)}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function SwipeBackdrop({ right, canTrash, trashLabel, onRun, onMenu }: SwipeBackdropProps) {
+  const restore = right === "restore";
+  const archiveLabel = restore ? "Move to Inbox" : "Archive";
+
   return (
-    <div
-      className={cn(
-        "absolute inset-0 flex items-stretch justify-between text-white",
-        right === "restore"
-          ? "group-data-[swipe=right]/row:bg-primary"
-          : "group-data-[swipe=right]/row:bg-success",
-        canTrash
-          ? "group-data-[swipe=left]/row:bg-destructive"
-          : "group-data-[swipe=left]/row:bg-chart-2",
+    <div className="absolute inset-0">
+      {right === null ? null : (
+        <div className={cn(track, "left-0 w-(--swipe-right,0px)")}>
+          <SwipeButton
+            label={archiveLabel}
+            className={cn("w-full justify-end", restore ? "bg-primary" : "bg-success")}
+            onClick={() => {
+              onRun("right");
+            }}
+          >
+            <Face
+              icon={restore ? <InboxIcon /> : <ArchiveIcon />}
+              label={restore ? "Inbox" : "Archive"}
+            />
+          </SwipeButton>
+        </div>
       )}
-    >
-      {right === null ? (
-        <span />
-      ) : (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={right === "restore" ? "Move to Inbox" : "Archive"}
-          className={cn(buttonClass, "group-data-[swipe=right]/row:visible")}
-          onClick={() => {
-            onRun("right");
-          }}
-        >
-          {right === "restore" ? (
-            <InboxIcon className="size-5" />
-          ) : (
-            <ArchiveIcon className="size-5" />
-          )}
-        </button>
-      )}
-      <span className="flex">
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="More actions"
-          className={cn(buttonClass, "bg-chart-2 group-data-[swipe=left]/row:visible")}
+      <div className={cn(track, "right-0 w-(--swipe-left,0px)")}>
+        <SwipeButton
+          label="More actions"
+          className="grow basis-0 justify-center bg-chart-2 transition-[flex-grow] duration-200 group-data-[full=true]/row:grow-0"
           onClick={onMenu}
         >
-          <EllipsisIcon className="size-5" />
-        </button>
+          <Face icon={<EllipsisIcon />} label="More" />
+        </SwipeButton>
         {canTrash ? (
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={trashLabel}
-            className={cn(buttonClass, "group-data-[swipe=left]/row:visible")}
+          <SwipeButton
+            label={trashLabel}
+            className="grow basis-0 justify-start bg-destructive"
             onClick={() => {
               onRun("left");
             }}
           >
-            <Trash2Icon className="size-5" />
-          </button>
+            <Face
+              icon={<Trash2Icon />}
+              label={trashLabel === "Move to Trash" ? "Trash" : "Delete"}
+            />
+          </SwipeButton>
         ) : null}
-      </span>
+      </div>
     </div>
   );
 }
