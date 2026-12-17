@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 
 import { $api } from "@forthepeople/platform/lib/api/client";
 import { useOptimisticUpdate } from "@forthepeople/platform/lib/queries/optimistic";
@@ -56,7 +56,7 @@ function chosenMode(choice: TripModeChoice, fallback: TravelMode): TravelMode {
   return choice === "default" ? fallback : choice;
 }
 
-export function useSetTripMode(eventId: string) {
+export function useSetTripMode(eventId: string, online: boolean) {
   const queryClient = useQueryClient();
   const tripKey = $api.queryOptions("get", "/api/events/{eventId}/trip", {
     params: { path: { eventId } },
@@ -66,7 +66,7 @@ export function useSetTripMode(eventId: string) {
   return $api.useMutation("put", "/api/events/{eventId}/trip", {
     onMutate: ({ body }) => {
       const settings = queryClient.getQueryData<TravelSettings>(settingsKey);
-      const fallback = settings?.travelMode ?? "subway";
+      const fallback = online ? "off" : (settings?.travelMode ?? "subway");
 
       return optimistic.apply((trip): Trip => {
         const mode = chosenMode(body.mode, fallback);
@@ -91,4 +91,19 @@ export function useSetTripMode(eventId: string) {
       optimistic.rollback(context);
     },
   });
+}
+
+export function usePlaceSuggestions(input: string, enabled: boolean) {
+  const trimmed = input.trim();
+
+  return $api.useQuery(
+    "get",
+    "/api/travel/places",
+    { params: { query: { input: trimmed } } },
+    {
+      enabled: enabled && trimmed.length >= 3,
+      placeholderData: keepPreviousData,
+      staleTime: 300_000,
+    },
+  );
 }

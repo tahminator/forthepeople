@@ -94,7 +94,7 @@ func tripSource(start time.Time) domain.TripSource {
 }
 
 func newTestTravel(trips *fakeTrips, router travel.Router, push *fakePushDispatcher) *TravelService {
-	return NewTravelService(trips, router, push, func() time.Time { return travelNow })
+	return NewTravelService(trips, TravelProviders{Router: router}, push, func() time.Time { return travelNow })
 }
 
 func TestTripRoutesFromHomeWithTheEffectiveMode(t *testing.T) {
@@ -337,5 +337,65 @@ func TestFormatTravelDuration(t *testing.T) {
 		if got := formatTravelDuration(seconds); got != want {
 			t.Errorf("formatTravelDuration(%d) = %q, want %q", seconds, got, want)
 		}
+	}
+}
+
+func TestOnlineEventsAreOptIn(t *testing.T) {
+	start := travelNow.Add(2 * time.Hour)
+	source := tripSource(start)
+	source.Event.ConferenceURL = "https://zoom.us/j/1"
+	router := &fakeRouter{duration: 20 * time.Minute}
+	trips := &fakeTrips{source: source}
+	service := newTestTravel(trips, router, &fakePushDispatcher{})
+
+	trip, err := service.Trip(context.Background(), source.Event.UserID, source.Event.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if trip.Status != domain.TripStatusOnline || trip.Mode != domain.TravelModeOff || len(router.requests) != 0 {
+		t.Fatalf("online default: trip = %+v, requests = %d", trip, len(router.requests))
+	}
+
+	walk := domain.TravelModeWalk
+
+	trip, err = service.SetMode(context.Background(), source.Event.UserID, source.Event.ID, &walk)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if trip.Status != domain.TripStatusReady || len(router.requests) != 1 || router.requests[0].Mode != domain.TravelModeWalk {
+		t.Fatalf("opted in: trip = %+v, requests = %+v", trip, router.requests)
+	}
+}
+
+type fakePlaces struct {
+	inputs []string
+}
+
+func (f *fakePlaces) Suggest(_ context.Context, input string) ([]domain.PlaceSuggestion, error) {
+	f.inputs = append(f.inputs, input)
+
+	return []domain.PlaceSuggestion{{Text: input + ", Brooklyn, NY, USA"}}, nil
+}
+
+func TestSuggestPlaces(t *testing.T) {
+	places := &fakePlaces{}
+	service := NewTravelService(&fakeTrips{}, TravelProviders{Places: places}, &fakePushDispatcher{}, nil)
+	ctx := context.Background()
+
+	short, err := service.SuggestPlaces(ctx, " 48 ")
+	if err != nil || len(short) != 0 || len(places.inputs) != 0 {
+		t.Fatalf("short input must not call places: %v %v %v", short, err, places.inputs)
+	}
+
+	got, err := service.SuggestPlaces(ctx, " 480 Atlantic ")
+	if err != nil || len(got) != 1 || places.inputs[0] != "480 Atlantic" {
+		t.Fatalf("got = %v, err = %v, inputs = %v", got, err, places.inputs)
+	}
+
+	_, err = NewTravelService(&fakeTrips{}, TravelProviders{}, &fakePushDispatcher{}, nil).SuggestPlaces(ctx, "480 Atlantic")
+	if !errors.Is(err, errs.ErrUnavailable) {
+		t.Fatalf("no key err = %v", err)
 	}
 }

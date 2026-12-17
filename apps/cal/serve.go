@@ -18,7 +18,6 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/apps/cal/internal/server"
 	"github.com/tahminator/forthepeople/apps/cal/internal/service"
-	"github.com/tahminator/forthepeople/apps/cal/internal/travel"
 	googletravel "github.com/tahminator/forthepeople/apps/cal/internal/travel/google"
 	"github.com/tahminator/forthepeople/internal/encryption"
 	"github.com/tahminator/forthepeople/internal/httpkit"
@@ -133,12 +132,13 @@ func serve() error {
 	syncScheduler := service.NewSyncScheduler(syncService, accounts, recorder, cfg.Sync.Schedule, time.Now)
 	reminderScheduler := service.NewReminderScheduler(notificationService, cfg.Reminder.Schedule, time.Now)
 
-	var router travel.Router
+	var travelProviders service.TravelProviders
 	if cfg.Travel.Enabled() {
-		router = googletravel.NewRoutes(&http.Client{Timeout: googleTimeout}, cfg.Travel.RoutesAPIKey)
+		travelProviders.Router = googletravel.NewRoutes(&http.Client{Timeout: googleTimeout}, cfg.Travel.RoutesAPIKey)
+		travelProviders.Places = googletravel.NewPlaces(&http.Client{Timeout: googleTimeout}, cfg.Travel.RoutesAPIKey)
 	}
 
-	travelService := service.NewTravelService(trips, router, pushService, time.Now)
+	travelService := service.NewTravelService(trips, travelProviders, pushService, time.Now)
 	travelScheduler := service.NewTravelScheduler(travelService, cfg.Travel.Schedule, time.Now)
 	accountService := service.NewAccountService(accounts, sealer, calendarOAuth, googleProvider, syncService)
 	userService := users.NewService(userRepo, accountService)

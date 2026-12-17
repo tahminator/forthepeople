@@ -39,15 +39,44 @@ export function formatTravelDuration(seconds: number): string {
   return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
 }
 
-export function canPlanTrip(event: Event, now: Date): boolean {
+export type TripPlan = "hidden" | "needs-location" | "plan";
+
+export function tripPlan(event: Event, now: Date): TripPlan {
   const location = event.location.trim();
 
-  return (
-    event.id !== "" &&
-    location !== "" &&
-    safeHttpUrl(location) === null &&
-    !event.allDay &&
-    event.status !== "cancelled" &&
-    Date.parse(event.start) > now.getTime()
-  );
+  if (
+    event.id === "" ||
+    event.allDay ||
+    event.status === "cancelled" ||
+    Date.parse(event.start) <= now.getTime() ||
+    safeHttpUrl(location) !== null
+  ) {
+    return "hidden";
+  }
+
+  return location === "" ? "needs-location" : "plan";
+}
+
+export function isOnlineEvent(event: Event): boolean {
+  return event.conferenceUrl.trim() !== "" || safeHttpUrl(event.location.trim()) !== null;
+}
+
+const mapsTravelModes: Record<TravelMode, string> = {
+  subway: "transit",
+  transit: "transit",
+  drive: "driving",
+  walk: "walking",
+  bike: "bicycling",
+  off: "transit",
+};
+
+export function directionsHref(origin: string, destination: string, mode: TravelMode): string {
+  const params = new URLSearchParams({
+    api: "1",
+    origin,
+    destination,
+    travelmode: mapsTravelModes[mode],
+  });
+
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

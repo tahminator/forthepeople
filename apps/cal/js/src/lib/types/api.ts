@@ -88,3 +88,5 @@ export type Trip = Schemas["Trip"];
 export type TravelMode = Trip["mode"];
 
 export type TripModeChoice = Schemas["PutTripBody"]["mode"];
+
+export type PlaceSuggestion = Schemas["PlaceSuggestion"];

@@ -26,26 +26,56 @@ const (
 	tripDueBatch        = 50
 	leaveLateWindow     = 5 * time.Minute
 	homeAddressMaxRunes = 300
+	placeInputMinRunes  = 3
 	notifyHiddenLeave   = "Time to leave soon"
 )
 
 type TravelService struct {
 	trips  repository.TripRepository
 	router travel.Router
+	places travel.Places
 	push   PushDispatcher
 	now    func() time.Time
 }
 
-func NewTravelService(trips repository.TripRepository, router travel.Router, push PushDispatcher, now func() time.Time) *TravelService {
+type TravelProviders struct {
+	Router travel.Router
+	Places travel.Places
+}
+
+func NewTravelService(trips repository.TripRepository, providers TravelProviders, push PushDispatcher, now func() time.Time) *TravelService {
 	if now == nil {
 		now = time.Now
 	}
 
-	return &TravelService{trips: trips, router: router, push: push, now: now}
+	return &TravelService{trips: trips, router: providers.Router, places: providers.Places, push: push, now: now}
 }
 
 func (s *TravelService) Enabled() bool {
 	return s.router != nil
+}
+
+func (s *TravelService) SuggestPlaces(ctx context.Context, input string) ([]domain.PlaceSuggestion, error) {
+	input = strings.TrimSpace(input)
+
+	if s.places == nil {
+		return nil, fmt.Errorf("%w: address suggestions need a Routes API key", errs.ErrUnavailable)
+	}
+
+	if utf8.RuneCountInString(input) < placeInputMinRunes {
+		return []domain.PlaceSuggestion{}, nil
+	}
+
+	if utf8.RuneCountInString(input) > homeAddressMaxRunes {
+		return nil, fmt.Errorf("%w: input must be at most %d characters", errs.ErrInvalid, homeAddressMaxRunes)
+	}
+
+	suggestions, err := s.places.Suggest(ctx, input)
+	if err != nil {
+		return nil, fmt.Errorf("%w: suggest addresses: %w", errs.ErrUnavailable, err)
+	}
+
+	return suggestions, nil
 }
 
 func (s *TravelService) Settings(ctx context.Context, userID uuid.UUID) (domain.TravelSettings, error) {
@@ -214,6 +244,10 @@ func effectiveMode(source domain.TripSource) domain.TravelMode {
 		return *source.Override
 	}
 
+	if isOnline(source.Event) {
+		return domain.TravelModeOff
+	}
+
 	if source.Settings.Mode.Valid() {
 		return source.Settings.Mode
 	}
@@ -234,6 +268,10 @@ func routable(source domain.TripSource) bool {
 	}
 
 	return !looksLikeURL(location)
+}
+
+func isOnline(event domain.Event) bool {
+	return strings.TrimSpace(event.ConferenceURL) != "" || looksLikeURL(strings.TrimSpace(event.Location))
 }
 
 func looksLikeURL(location string) bool {
@@ -275,16 +313,21 @@ func newTrip(source domain.TripSource, enabled bool, now time.Time) domain.Trip 
 }
 
 func tripStatus(source domain.TripSource, enabled bool, now time.Time) domain.TripStatus {
+	event := source.Event
+	location := strings.TrimSpace(event.Location)
+
 	switch {
 	case !enabled:
 		return domain.TripStatusUnavailable
+	case location == "" || looksLikeURL(location) || event.AllDay || event.Status == domain.EventStatusCancelled || !event.Start.After(now):
+		return domain.TripStatusNotRoutable
+	case source.Override == nil && isOnline(event):
+		return domain.TripStatusOnline
 	case effectiveMode(source) == domain.TravelModeOff:
 		return domain.TripStatusOff
-	case strings.TrimSpace(source.Event.Location) == "" || !source.Event.Start.After(now) || !routable(source) && source.Settings.HomeAddress != "":
-		return domain.TripStatusNotRoutable
 	case source.Settings.HomeAddress == "":
 		return domain.TripStatusNeedsHome
-	case source.Route == nil || needsRouteIgnoringAge(source) || source.Event.Start.Sub(now) > tripLookahead:
+	case source.Route == nil || needsRouteIgnoringAge(source) || event.Start.Sub(now) > tripLookahead:
 		return domain.TripStatusPending
 	case source.Route.Seconds == nil:
 		return domain.TripStatusNoRoute

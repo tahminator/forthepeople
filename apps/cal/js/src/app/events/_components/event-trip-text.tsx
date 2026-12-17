@@ -63,6 +63,10 @@ function tripDetail(trip: Trip): { title: string; detail: string } | null {
     return { title: "No leave alert", detail: "Travel isn’t planned for this event" };
   }
 
+  if (trip.status === "online") {
+    return { title: "Online meeting", detail: "Pick a way there to plan a trip" };
+  }
+
   if (trip.status === "pending") {
     return { title: "When to leave", detail: "Shows up within a week of the event" };
   }
@@ -75,7 +79,7 @@ export function TripText({ trip }: { trip: Trip }) {
     return (
       <>
         <span className="type-body">When to leave</span>
-        <Link to="/settings/notifications" className="type-footnote text-primary">
+        <Link to="/settings/home" className="type-footnote text-primary">
           Add your home address
         </Link>
       </>
