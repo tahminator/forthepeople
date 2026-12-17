@@ -2,6 +2,7 @@ import { RefreshCwIcon, SettingsIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
+import { ActivityIndicator } from "@forthepeople/ui/components/activity-indicator";
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { useIsScrolled } from "@forthepeople/ui/lib/hooks/use-is-scrolled";
 import { useShell } from "@forthepeople/ui/lib/hooks/use-shell";
@@ -53,7 +54,7 @@ export function ToolbarRefreshButton({
       disabled={refreshing || disabled}
       onClick={onRefresh}
     >
-      <RefreshCwIcon className={refreshing ? "animate-spin" : undefined} />
+      {refreshing ? <ActivityIndicator /> : <RefreshCwIcon />}
     </ToolbarButton>
   );
 }

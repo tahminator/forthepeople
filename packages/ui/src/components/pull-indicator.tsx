@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "lucide-react";
+import { ActivityIndicator } from "@forthepeople/ui/components/activity-indicator";
 
 interface PullIndicatorProps {
   distance: number;
@@ -20,10 +20,7 @@ export function PullIndicator({ distance, progress, refreshing, settling }: Pull
       }}
     >
       <span className="flex size-8 items-center justify-center rounded-full bg-card text-muted-foreground shadow-md ring-[0.5px] ring-border">
-        <RefreshCwIcon
-          className={refreshing ? "size-4 animate-spin" : "size-4"}
-          style={refreshing ? undefined : { transform: `rotate(${Math.round(progress * 270)}deg)` }}
-        />
+        <ActivityIndicator className="size-5" progress={progress} spinning={refreshing} />
       </span>
     </div>
   );
