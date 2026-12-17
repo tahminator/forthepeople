@@ -4,7 +4,8 @@ eml catches up with cal's bar for speed and touch: no loader after the first ope
 
 ## 1. Instant open
 
-- me, mailboxes and unread counts are kept in localStorage (`eml:boot`), and the mail cache (lists, threads, bodies) in IndexedDB. On open the app restores them before the first render (capped at 600ms) and refreshes in the background, so only the very first visit shows a skeleton. Clearing local data removes both.
+- me, mailboxes and unread counts are kept in localStorage (`eml:boot`), and the mail cache (lists, threads, bodies) in IndexedDB. On open the app restores them before the first render (capped at 600ms) and refreshes in the background, so only the very first visit shows a skeleton. Clearing local data removes both. Each localStorage entry keeps its own fetch time, and a write keeps whichever copy is newer, so a stale tab can't overwrite fresher data.
+- Removing a mailbox is optimistic: the mailbox, its threads in every cached list, its unread count and its cached threads leave the query cache (and so the offline caches) before the request returns, and come back with an error toast if it fails. Whenever the mailbox list loads, cached threads and counts of a mailbox that is no longer in it are purged too (`lib/queries/mailbox-data.ts`).
 - Route errors show the family's error screen with **Try again** instead of the router's default page. A stale chunk after a deploy reloads once.
 
 ## 2. Moves answer at once
@@ -40,7 +41,7 @@ With no dialog open and focus outside a text field:
 - Moves of one conversation run in order: a move waits for the previous move of that thread to finish, and the lists refresh only after the last one. Undo can no longer reach the server before the move it reverses. Moves from the thread view carry the cached summary, so Undo puts the row back.
 - Archive, Trash and Spam lists offer **Move to Inbox** instead of Archive: the right swipe, the thread action bar and the selection bar.
 - **Delete forever** replaces Trash in the Trash and Spam lists, in the thread view opened from them, in the menu and in the selection bar. It asks for confirmation because it can't be undone, then calls `DELETE /api/threads/{id}`. Gmail needs the full `https://mail.google.com/` scope for this; mailboxes connected before it get "Reconnect this mailbox to allow Delete forever" until they reconnect. IMAP marks the messages `\Deleted` and expunges them (UID EXPUNGE when the server has UIDPLUS).
-- Touch: a long press no longer opens the menu. Swiping a row left reveals a gray **⋯** button, which opens the same menu, next to Trash. Mouse right-click is unchanged.
+- Touch: a long press no longer opens the menu. Swiping a row left reveals gray **More** and red **Trash** (or **Delete** in Trash and Spam) buttons like iOS Mail: flush, 74px each, each with its own color and growing with the drag. Past 60% of the row, Trash fills the whole reveal and letting go runs it; dragging further rubber-bands. More opens the same menu. Swiping right reveals Archive (or Inbox) the same way. Mouse right-click is unchanged.
 - Drafts shows the same header as the inbox (mailbox switcher, "Drafts" subtitle); picking a folder there goes back to the inbox.
 - A draft opened from the list always refetches before the editor shows, unless it was saved in the last 10 seconds, so a stale cached copy can't overwrite newer text.
 - Thread keyboard shortcuts are off while the compose sheet is open above the thread.
