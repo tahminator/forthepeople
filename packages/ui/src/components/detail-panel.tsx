@@ -6,7 +6,7 @@ import type { To } from "react-router";
 
 import { PageHeader } from "@forthepeople/ui/components/page-header";
 import { Button } from "@forthepeople/ui/components/ui/button";
-import { useScrollLock } from "@forthepeople/ui/lib/hooks/use-scroll-lock";
+import { usePanelScroll } from "@forthepeople/ui/lib/hooks/use-panel-scroll";
 import { useShellPanel } from "@forthepeople/ui/lib/hooks/use-shell-panel";
 import { useSwipeBack } from "@forthepeople/ui/lib/hooks/use-swipe-back";
 import type { PanelMotion } from "@forthepeople/ui/lib/hooks/use-swipe-back";
@@ -21,6 +21,7 @@ export interface DetailPanelProps {
   trailing?: ReactNode;
   dismiss?: "back" | "close";
   motion?: PanelMotion;
+  scroll?: "panel" | "document";
   children: ReactNode;
 }
 
@@ -32,6 +33,7 @@ export function DetailPanel({
   trailing,
   dismiss = "back",
   motion = "push",
+  scroll = "panel",
   children,
 }: DetailPanelProps) {
   const navigate = useNavigate();
@@ -45,17 +47,20 @@ export function DetailPanel({
     }
   }, motion);
 
-  useScrollLock(panelRef);
+  const documentScroll = scroll === "document";
+
+  usePanelScroll(panelRef, documentScroll);
   useShellPanel();
 
   return (
     <div
       ref={panelRef}
-      data-scroll-lock=""
+      data-scroll-lock={documentScroll ? undefined : ""}
       {...handlers}
       style={motion === "push" ? undefined : { transformOrigin: origin }}
       className={cn(
-        "fixed inset-0 z-25 overflow-y-auto overscroll-contain bg-background",
+        "z-25 bg-background",
+        documentScroll ? "relative min-h-dvh" : "fixed inset-0 overflow-y-auto overscroll-contain",
         motion === "push" && "animate-push-in shadow-[-12px_0_32px_rgba(0,0,0,0.18)]",
         motion === "zoom" && "animate-zoom-in shadow-[0_12px_48px_rgba(0,0,0,0.22)]",
       )}
