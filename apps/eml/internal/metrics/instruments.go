@@ -48,6 +48,14 @@ var (
 		telemetry.LabelValues(allSendOutcomes()),
 	)
 
+	unsubscribesTotal = telemetry.NewCounterVec(
+		"eml_unsubscribes_total",
+		"Unsubscribe attempts, by method and outcome.",
+		[]string{"method", "outcome"},
+		telemetry.LabelValues(allUnsubscribeMethods()),
+		telemetry.LabelValues(allSendOutcomes()),
+	)
+
 	mcpToolCallsTotal = telemetry.NewCounterVec(
 		"eml_mcp_tool_calls_total",
 		"MCP tool calls, by tool and outcome.",

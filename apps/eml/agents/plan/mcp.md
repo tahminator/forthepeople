@@ -18,7 +18,7 @@ Copy from fin at `6ba039a`, renaming `fin` to `eml`, with no change in behavior:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `eml:read`  | `list_mailboxes`, `search_messages` (mailbox, role, sender, subject text, date range, unread), `get_thread` (headers and plain-text bodies, attachments listed not fetched), `unread_counts` |
 | `eml:draft` | `create_draft`, `update_draft` (To, Cc, Bcc, subject, plain text), returning a link to the draft in eml                                                                                     |
-| `eml:send`  | `send_email` (new message, reply or reply all, plain text), `send_draft` (an existing draft, optionally checked against its version)                                                       |
+| `eml:send`  | `send_email` (new message, reply or reply all, plain text), `send_draft` (an existing draft, optionally checked against its version), `unsubscribe` (leave the list that sent a message; see [unsubscribe.md](unsubscribe.md))                                                       |
 
 Every grant includes `eml:read`; `eml:draft` and `eml:send` are independent, so an app can send without being able to edit drafts. Tools are registered per grant, so `tools/list` hides tools whose scope the grant lacks and `tools/call` on them fails as an unknown tool. Bodies returned to an assistant are plain text only, and every tool result marks message content as untrusted data from third parties. No tool deletes or moves mail.
 

@@ -112,6 +112,7 @@ type RemoteBody struct {
 	Text        *string
 	CalendarICS *string
 	Attachments []RemoteAttachment
+	Unsubscribe *domain.ListUnsubscribe
 }
 
 type ModifyRequest struct {

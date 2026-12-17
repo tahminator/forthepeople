@@ -41,6 +41,10 @@ export type MessageBody = Schemas["MessageBody"];
 
 export type CalendarEvent = Schemas["CalendarEvent"];
 
+export type UnsubscribeOption = Schemas["UnsubscribeOption"];
+
+export type UnsubscribeResult = Schemas["UnsubscribeResult"];
+
 export type CalendarAttendee = Schemas["CalendarAttendee"];
 
 export type AttendeeStatus = CalendarAttendee["status"];

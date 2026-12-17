@@ -11,6 +11,7 @@ const (
 	ToolUpdateDraft
 	ToolSendEmail
 	ToolSendDraft
+	ToolUnsubscribe
 )
 
 func (t MCPTool) String() string {
@@ -31,6 +32,8 @@ func (t MCPTool) String() string {
 		return "send_email"
 	case ToolSendDraft:
 		return "send_draft"
+	case ToolUnsubscribe:
+		return "unsubscribe"
 	}
 
 	return "unknown"
@@ -46,5 +49,6 @@ func AllMCPTools() []MCPTool {
 		ToolUpdateDraft,
 		ToolSendEmail,
 		ToolSendDraft,
+		ToolUnsubscribe,
 	}
 }

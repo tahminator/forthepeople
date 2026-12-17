@@ -19,6 +19,7 @@ type Recorder interface {
 	ScheduledSyncFinished(mailboxes, failures int, elapsed time.Duration)
 	MailProviderRequested(kind ProviderKind, operation ProviderOperation, outcome telemetry.CallOutcome)
 	MessageSent(kind SendKind, outcome SendOutcome)
+	Unsubscribed(method UnsubscribeMethod, outcome SendOutcome)
 	MCPToolCalled(tool MCPTool, outcome telemetry.ToolOutcome, elapsed time.Duration)
 }
 
@@ -49,6 +50,10 @@ func (Prometheus) MessageSent(kind SendKind, outcome SendOutcome) {
 	messagesSentTotal.WithLabelValues(kind.String(), outcome.String()).Inc()
 }
 
+func (Prometheus) Unsubscribed(method UnsubscribeMethod, outcome SendOutcome) {
+	unsubscribesTotal.WithLabelValues(method.String(), outcome.String()).Inc()
+}
+
 func (Prometheus) MCPToolCalled(tool MCPTool, outcome telemetry.ToolOutcome, elapsed time.Duration) {
 	mcpToolCallsTotal.WithLabelValues(tool.String(), outcome.String()).Inc()
 	mcpToolDuration.WithLabelValues(tool.String()).Observe(elapsed.Seconds())
@@ -65,5 +70,7 @@ func (Noop) ScheduledSyncFinished(int, int, time.Duration) {}
 func (Noop) MailProviderRequested(ProviderKind, ProviderOperation, telemetry.CallOutcome) {}
 
 func (Noop) MessageSent(SendKind, SendOutcome) {}
+
+func (Noop) Unsubscribed(UnsubscribeMethod, SendOutcome) {}
 
 func (Noop) MCPToolCalled(MCPTool, telemetry.ToolOutcome, time.Duration) {}

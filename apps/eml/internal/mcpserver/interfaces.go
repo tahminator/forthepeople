@@ -59,3 +59,7 @@ type MailSender interface {
 	SendDraft(ctx context.Context, user users.User, draftID uuid.UUID) (SendResult, error)
 	DeleteDraft(ctx context.Context, user users.User, draftID uuid.UUID) error
 }
+
+type Unsubscriber interface {
+	Unsubscribe(ctx context.Context, user users.User, messageID uuid.UUID) (domain.UnsubscribeResult, error)
+}

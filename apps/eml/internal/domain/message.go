@@ -180,6 +180,7 @@ type MessageBody struct {
 	ImagesAllowed   bool
 	Attachments     []Attachment
 	CalendarEvent   *CalendarEvent
+	Unsubscribe     *ListUnsubscribe
 }
 
 type UnreadCount struct {

@@ -170,3 +170,22 @@ func TestBodyCalendarICS(t *testing.T) {
 		t.Fatalf("attachments = %+v", body.Attachments)
 	}
 }
+
+func TestParseBodyListUnsubscribe(t *testing.T) {
+	raw := "From: news@example.org\r\nList-Unsubscribe: <mailto:leave@example.org?subject=stop>,\r\n <https://example.org/u>\r\nContent-Type: text/plain\r\n\r\nhello\r\n"
+
+	body, err := parseBody([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	list := body.Unsubscribe
+	if list == nil || list.OneClickURL != nil || list.Mail == nil || list.Mail.Address != "leave@example.org" || list.Mail.Subject != "stop" || list.URL == nil || *list.URL != "https://example.org/u" {
+		t.Fatalf("unsubscribe = %+v", list)
+	}
+
+	plain, err := parseBody([]byte("Content-Type: text/plain\r\n\r\nhello\r\n"))
+	if err != nil || plain.Unsubscribe != nil {
+		t.Fatalf("plain unsubscribe = %+v err = %v", plain.Unsubscribe, err)
+	}
+}

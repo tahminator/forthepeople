@@ -253,12 +253,13 @@ func newCalendarEvent(event *domain.CalendarEvent) *CalendarEvent {
 }
 
 type MessageBody struct {
-	HTML            *string        `json:"html" doc:"Sanitized HTML for the sandboxed frame, null for plain-text mail"`
-	Text            *string        `json:"text"`
-	HasRemoteImages bool           `json:"hasRemoteImages" doc:"The HTML references remote images that are blocked"`
-	ImagesAllowed   bool           `json:"imagesAllowed" doc:"Remote images were loaded, by request or because the sender is trusted"`
-	Attachments     []Attachment   `json:"attachments" nullable:"false"`
-	CalendarEvent   *CalendarEvent `json:"calendarEvent,omitempty" doc:"The calendar invite carried by the message, omitted when there is none"`
+	HTML            *string            `json:"html" doc:"Sanitized HTML for the sandboxed frame, null for plain-text mail"`
+	Text            *string            `json:"text"`
+	HasRemoteImages bool               `json:"hasRemoteImages" doc:"The HTML references remote images that are blocked"`
+	ImagesAllowed   bool               `json:"imagesAllowed" doc:"Remote images were loaded, by request or because the sender is trusted"`
+	Attachments     []Attachment       `json:"attachments" nullable:"false"`
+	CalendarEvent   *CalendarEvent     `json:"calendarEvent,omitempty" doc:"The calendar invite carried by the message, omitted when there is none"`
+	Unsubscribe     *UnsubscribeOption `json:"unsubscribe,omitempty" doc:"How to unsubscribe from the list that sent the message, omitted when the sender offers no way"`
 }
 
 func newMessageBody(body domain.MessageBody) MessageBody {
@@ -269,6 +270,7 @@ func newMessageBody(body domain.MessageBody) MessageBody {
 		ImagesAllowed:   body.ImagesAllowed,
 		Attachments:     httpkit.MapItems(body.Attachments, newAttachment),
 		CalendarEvent:   newCalendarEvent(body.CalendarEvent),
+		Unsubscribe:     newUnsubscribeOption(body.Unsubscribe),
 	}
 }
 
