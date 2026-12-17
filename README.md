@@ -21,12 +21,12 @@ They share their sign-in, admin allow-list, operator terms, account deletion, pu
   <tr>
     <td><img src="apps/fin/screenshots/home.png" alt="fin: net worth, cash flow and spending on Home"></td>
     <td><img src="apps/eml/screenshots/inbox.png" alt="eml: All inboxes"></td>
-    <td><img src="apps/cal/screenshots/schedule.png" alt="cal: Schedule with the Up next card"></td>
+    <td><img src="apps/cal/screenshots/week.png" alt="cal: Week, the default view"></td>
   </tr>
   <tr>
     <td><img src="apps/fin/screenshots/investments.png" alt="fin: portfolio chart and holdings"></td>
     <td><img src="apps/eml/screenshots/thread.png" alt="eml: a conversation in the thread view"></td>
-    <td><img src="apps/cal/screenshots/event.png" alt="cal: an event with guests and responses"></td>
+    <td><img src="apps/cal/screenshots/three-day.png" alt="cal: the 3 Day view"></td>
   </tr>
 </table>
 

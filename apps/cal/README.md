@@ -15,9 +15,9 @@
 [![POSTGRES 18+](https://img.shields.io/badge/Postgres-18%2B-4169e1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
 <div align="center">
-  <img src="screenshots/schedule.png" alt="Schedule with the Up next card" width="24%">
+  <img src="screenshots/week.png" alt="Week, the default view" width="24%">
   <img src="screenshots/three-day.png" alt="The 3 Day view" width="24%">
-  <img src="screenshots/month.png" alt="Month view with the day's events" width="24%">
+  <img src="screenshots/schedule.png" alt="Schedule with the Up next card" width="24%">
   <img src="screenshots/event.png" alt="An event with guests, responses and a Join button" width="24%">
 </div>
 
