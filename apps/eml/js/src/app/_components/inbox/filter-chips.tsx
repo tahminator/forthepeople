@@ -6,9 +6,9 @@ import { Button } from "@forthepeople/ui/components/ui/button";
 import type { FilterFlag, MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 
 const chips: { flag: FilterFlag; label: string; Icon: LucideIcon }[] = [
+  { flag: "important", label: "Important", Icon: SparklesIcon },
   { flag: "unread", label: "Unread", Icon: MailOpenIcon },
   { flag: "starred", label: "Starred", Icon: StarIcon },
-  { flag: "important", label: "Important", Icon: SparklesIcon },
 ];
 
 export function FilterChips({ scope }: { scope: MailboxScope }) {
