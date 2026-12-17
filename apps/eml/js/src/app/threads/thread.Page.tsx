@@ -16,6 +16,7 @@ function ThreadView({ threadId }: { threadId: string }) {
       backLabel={backLabel}
       backTo="/"
       motion="zoom"
+      scroll="document"
       trailing={thread.isSuccess ? <ThreadDetailToolbar thread={thread.data} /> : null}
       query={thread}
       skeleton={<ThreadDetailSkeleton />}

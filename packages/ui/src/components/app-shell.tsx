@@ -57,7 +57,7 @@ export function AppShell({
         registerPanel,
       }}
     >
-      <div className="flex min-h-dvh flex-col">
+      <div data-shell-background="" className="flex min-h-dvh flex-col">
         {toolbar}
         {onRefresh === undefined ? null : (
           <PullIndicator
@@ -87,8 +87,8 @@ export function AppShell({
         </main>
         {tabBar}
         {overlay === null ? children : null}
-        {overlay}
       </div>
+      {overlay}
     </ShellContext>
   );
 }

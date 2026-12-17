@@ -59,6 +59,20 @@ function advanceDrag(current: Drag, touch: { clientX: number; clientY: number })
   return true;
 }
 
+function keepOriginInView(panel: HTMLElement) {
+  const { top } = panel.getBoundingClientRect();
+
+  if (top === 0) {
+    return;
+  }
+
+  const [left = "50%", height = "0px"] = globalThis
+    .getComputedStyle(panel)
+    .transformOrigin.split(" ");
+
+  panel.style.transformOrigin = `${left} calc(${height} - ${top}px)`;
+}
+
 export function useSwipeBack(onBack: () => void, motion: PanelMotion = "push") {
   const panelRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -89,6 +103,7 @@ export function useSwipeBack(onBack: () => void, motion: PanelMotion = "push") {
     }
 
     if (motion !== "push") {
+      keepOriginInView(panelRef.current);
       panelRef.current.style.transition = shrink;
       panelRef.current.style.transform = "scale(0.9)";
       panelRef.current.style.opacity = "0";
