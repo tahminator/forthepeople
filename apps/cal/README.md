@@ -14,6 +14,15 @@
 [![REACT](https://img.shields.io/badge/React-19-61dafb?style=flat&logo=react&logoColor=black)](https://react.dev/)
 [![POSTGRES 18+](https://img.shields.io/badge/Postgres-18%2B-4169e1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
+<div align="center">
+  <img src="screenshots/week.png" alt="Week, the default view" width="24%">
+  <img src="screenshots/schedule.png" alt="Schedule with the Up next card" width="24%">
+  <img src="screenshots/month.png" alt="Month view with the day's events" width="24%">
+  <img src="screenshots/event.png" alt="An event with guests, responses and a Join button" width="24%">
+</div>
+
+<p align="center"><sub>Screenshots use demo data.</sub></p>
+
 Calendar for the people. cal is a self-hosted, installable mobile-first PWA calendar client. Sign in with Google, add your Gmail and Google Workspace accounts, and see one account's calendars or all of them at once.
 
 cal started as a copy of [eml](../eml) and keeps its stack, tooling, CI/CD and design language. It now lives in the [forthepeople](../../README.md) monorepo with eml and [fin](../fin), sharing their Go and frontend code. [`agents/plan/init.md`](./agents/plan/init.md) lists what came from eml, what was repurposed and what is new. cal also serves the live event card eml shows for calendar invites.
@@ -71,6 +80,7 @@ apps/cal
 │       ├── server-paths.ts         # paths the Go server answers
 │       └── sw.ts                   # service worker
 ├── infra                           # Dockerfile and local Postgres compose file
+├── screenshots                     # README screenshots with demo data
 ├── agents/plan                     # feature plans
 └── Justfile                        # cal's recipes: just cal <recipe>
 ```
