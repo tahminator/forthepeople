@@ -17,7 +17,7 @@ async function main() {
   const { app, version } = parseReleaseTag(releaseTag);
   console.log(`${releaseTag} releases ${app} ${version}.`);
 
-  const ghClient = await GitHubClient.createWithDefaultCiToken();
+  const ghClient = await GitHubClient.createWithGithubAppTokenFromEnv();
   await ghClient.outputToGithubOutput({ ctx: { app, version } });
 }
 

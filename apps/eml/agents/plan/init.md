@@ -34,7 +34,7 @@ Kept means the code or config was copied and still works the same way, with `fin
 Kept whole: `ci.yaml`, `cd.yaml`, `slash.yaml`, `try-command.yml`, `revert-command.yml`, every composite action and every script under `.github/scripts`. The contract moved from fin's `init.md` §12 to [ci-cd.md](ci-cd.md). Renamed for eml:
 
 - `src/lib/consts.ts`: `GITHUB_REPOSITORY`, `DOCKER_REPOSITORY` = `eml`, `KUSTOMIZATION_FILE_PATH` = `base/production/eml/kustomization.yaml`.
-- `test/migrations` creates an `eml` database. The `/try` state marker is `eml-try-state`.
+- `test/migrations` creates an `eml` database. The `/try` state lives in the PR comment keyed `eml-production-try`.
 - Composite descriptions, the image upload comment, `package.json` description and the `pr-slash-commands` skill say eml.
 
 One rule changed: the migration check (`src/check/migrations`) skips the DB-only rule when the base branch has no migrations yet. That is only true for the PR that bootstraps eml, which brings its first migrations together with the app. Every later migration PR is DB-only, exactly as in fin.

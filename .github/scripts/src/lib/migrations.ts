@@ -1,42 +1,19 @@
+import type { MigrateClient, MigrateVersion } from "@tahminator/pipeline";
 import { $ } from "bun";
 
 import type { AppConfig } from "./consts";
 
-const VERSION_PATTERN = /^(\d+)( \(dirty\))?$/;
-
-export type SchemaVersion = {
-  version: number | undefined;
-  dirty: boolean;
-};
-
-export function describeSchemaVersion({ version }: SchemaVersion) {
-  return version === undefined ? "no migrations" : `version ${version}`;
+export function describeSchemaVersion({ version }: MigrateVersion) {
+  return version === null ? "no migrations" : `version ${version}`;
 }
 
-export async function readSchemaVersion(
-  { migrationsDir }: AppConfig,
-  databaseUrl: string,
-): Promise<SchemaVersion> {
-  const { exitCode, stderr } =
-    await $`migrate -path ${migrationsDir} -database ${databaseUrl} version`.quiet().nothrow();
-  const output = stderr.toString().trim();
-
-  if (exitCode !== 0) {
-    if (output.endsWith("no migration")) {
-      return { version: undefined, dirty: false };
-    }
-
-    console.error(output);
-    throw new Error("Reading the production schema version failed.");
+// migrate's output can name the database server, and these errors are reported on the public PR
+export async function readSchemaVersion(migrate: MigrateClient): Promise<MigrateVersion> {
+  try {
+    return await migrate.version();
+  } catch (cause) {
+    throw new Error("Reading the production schema version failed.", { cause });
   }
-
-  const match = VERSION_PATTERN.exec(output);
-  if (match?.[1] === undefined) {
-    console.error(output);
-    throw new Error("Parsing the production schema version failed.");
-  }
-
-  return { version: Number(match[1]), dirty: match[2] !== undefined };
 }
 
 export async function migrateUp({ app }: AppConfig, databaseUrl: string) {
@@ -51,17 +28,13 @@ export async function migrateUp({ app }: AppConfig, databaseUrl: string) {
   }
 }
 
-export async function migrateDown(
-  { migrationsDir }: AppConfig,
-  databaseUrl: string,
-  targetVersion: number,
-) {
-  const { exitCode } =
-    await $`migrate -path ${migrationsDir} -database ${databaseUrl} goto ${targetVersion}`.nothrow();
-
-  if (exitCode !== 0) {
+export async function migrateDown(migrate: MigrateClient, targetVersion: number) {
+  try {
+    await migrate.goto(targetVersion);
+  } catch (cause) {
     throw new Error(
-      `Rolling back the production database failed with exit code ${exitCode}. The database may be left dirty at a partially applied migration.`,
+      "Rolling back the production database failed. The database may be left dirty at a partially applied migration.",
+      { cause },
     );
   }
 }
