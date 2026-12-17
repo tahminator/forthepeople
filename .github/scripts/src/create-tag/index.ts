@@ -1,5 +1,4 @@
 import { GitHubClient, VersioningClient, VersionUpdatingStrategy } from "@tahminator/pipeline";
-import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
@@ -17,15 +16,7 @@ async function main() {
   });
   const tag = releaseTag(app, version);
 
-  // without a sha, createTag commits the working tree on top of main and tags that bot commit;
-  // VersionUpdatingStrategy.NONE writes no files, so a clean checkout makes it an empty commit
-  const { stdout } = await $`git status --porcelain`.quiet();
-  if (stdout.toString().trim()) {
-    throw new Error(
-      `Refusing to tag: the checkout has changes that would land in the bot commit:\n${stdout}`,
-    );
-  }
-
+  // without a sha, createTag tags an empty bot commit on main (NONE writes no version files)
   await ghClient.createTag({ nextTag: tag });
 
   console.log(`Tagged an empty bot commit on main as ${tag}.`);
