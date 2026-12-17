@@ -88,6 +88,7 @@ type UpdateEventInput struct {
 type RespondToEventInput struct {
 	EventID string `json:"event_id" jsonschema:"Event UUID"`
 	Status  string `json:"status" jsonschema:"RSVP status: accepted, tentative, or declined"`
+	Comment string `json:"comment,omitempty" jsonschema:"Optional note sent to the organizer with the response"`
 }
 
 type SavedEventOutput struct {
@@ -244,7 +245,7 @@ func (t *toolset) respondToEvent(ctx context.Context, input RespondToEventInput)
 		return SavedEventOutput{}, err
 	}
 
-	updated, err := t.deps.Writer.Respond(ctx, t.user(), eventID, status)
+	updated, err := t.deps.Writer.Respond(ctx, t.user(), eventID, status, input.Comment)
 	if err != nil {
 		return SavedEventOutput{}, err
 	}

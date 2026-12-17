@@ -9,6 +9,7 @@ export interface CardGuest {
   status: AttendeeStatus | null;
   optional: boolean;
   organizer: boolean;
+  comment: string;
 }
 
 export interface GuestSummary {
@@ -83,6 +84,7 @@ export function eventGuests(event: Pick<Event, "organizer" | "attendees">): Card
       status: null,
       optional: false,
       organizer: true,
+      comment: "",
     });
   }
 
@@ -96,6 +98,7 @@ export function eventGuests(event: Pick<Event, "organizer" | "attendees">): Card
       status: attendee.status,
       optional: attendee.optional && !organizer,
       organizer,
+      comment: attendee.comment ?? "",
     });
   }
 

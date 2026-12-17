@@ -68,6 +68,9 @@ function GuestRow({ guest }: { guest: CardGuest }) {
             {details.join(" · ")}
           </span>
         ) : null}
+        {guest.comment === "" ? null : (
+          <span className="line-clamp-2 type-caption1 text-foreground/80">“{guest.comment}”</span>
+        )}
       </span>
     </li>
   );

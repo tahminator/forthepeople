@@ -35,6 +35,7 @@ type attendeeJSON struct {
 	Optional  bool   `json:"optional"`
 	Organizer bool   `json:"organizer"`
 	Self      bool   `json:"self"`
+	Comment   string `json:"comment,omitempty"`
 }
 
 type attendeeList []attendeeJSON
@@ -50,6 +51,7 @@ func newAttendeeList(attendees []domain.Attendee) attendeeList {
 			Optional:  attendee.Optional,
 			Organizer: attendee.Organizer,
 			Self:      attendee.Self,
+			Comment:   attendee.Comment,
 		})
 	}
 
@@ -67,6 +69,7 @@ func (l attendeeList) domain() []domain.Attendee {
 			Optional:  attendee.Optional,
 			Organizer: attendee.Organizer,
 			Self:      attendee.Self,
+			Comment:   attendee.Comment,
 		})
 	}
 

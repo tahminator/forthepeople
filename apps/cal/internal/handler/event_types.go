@@ -20,6 +20,7 @@ type Attendee struct {
 	Optional  bool   `json:"optional"`
 	Organizer bool   `json:"organizer"`
 	Self      bool   `json:"self"`
+	Comment   string `json:"comment,omitempty"`
 }
 
 type Event struct {
@@ -69,6 +70,7 @@ func newEvent(event domain.Event) Event {
 			Optional:  attendee.Optional,
 			Organizer: attendee.Organizer,
 			Self:      attendee.Self,
+			Comment:   attendee.Comment,
 		})
 	}
 
@@ -163,7 +165,8 @@ type DeleteEventInput struct {
 }
 
 type RespondEventBody struct {
-	Status string `json:"status" enum:"accepted,tentative,declined"`
+	Status  string `json:"status" enum:"accepted,tentative,declined"`
+	Comment string `json:"comment,omitempty" maxLength:"1000" doc:"Optional note sent to the organizer with the response"`
 }
 
 type RespondEventInput struct {

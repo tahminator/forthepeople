@@ -196,7 +196,7 @@ func (h *EventHandler) respond(ctx context.Context, input *RespondEventInput) (*
 		return nil, err
 	}
 
-	event, err := h.events.Respond(ctx, users.Current(ctx), id, domain.AttendeeStatus(input.Body.Status))
+	event, err := h.events.Respond(ctx, users.Current(ctx), id, domain.AttendeeStatus(input.Body.Status), input.Body.Comment)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}

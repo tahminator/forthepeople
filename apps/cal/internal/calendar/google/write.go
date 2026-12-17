@@ -97,7 +97,7 @@ func (p *Provider) DeleteEvent(ctx context.Context, credentials calendar.Credent
 	return nil
 }
 
-func (p *Provider) Respond(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus) (domain.EventData, error) {
+func (p *Provider) Respond(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus, comment string) (domain.EventData, error) {
 	service, err := p.service(ctx, credentials)
 	if err != nil {
 		return domain.EventData{}, err
@@ -114,6 +114,7 @@ func (p *Provider) Respond(ctx context.Context, credentials calendar.Credentials
 	}
 
 	self.ResponseStatus = googleResponseStatus(status)
+	self.Comment = strings.TrimSpace(comment)
 
 	call := service.Events.Patch(calendarID, eventID, &calendarapi.Event{Attendees: current.Attendees}).SendUpdates(sendUpdatesAll).Context(ctx)
 

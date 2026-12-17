@@ -35,7 +35,7 @@ func (f *fakeEventService) Find(context.Context, users.User, uuid.UUID) (domain.
 	return domain.Event{}, errFake
 }
 
-func (f *fakeEventService) Respond(_ context.Context, _ users.User, _ uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
+func (f *fakeEventService) Respond(_ context.Context, _ users.User, _ uuid.UUID, status domain.AttendeeStatus, _ string) (domain.Event, error) {
 	f.rsvpStatus = status
 
 	return f.savedEvent, nil
@@ -81,7 +81,7 @@ func TestMCPAdaptersForwardToServices(t *testing.T) {
 		t.Fatalf("Search = %+v, %v", page, err)
 	}
 
-	out, err := events.Respond(t.Context(), user, evID, domain.AttendeeStatusAccepted)
+	out, err := events.Respond(t.Context(), user, evID, domain.AttendeeStatusAccepted, "")
 	if err != nil || out.ID != evID || eventFake.rsvpStatus != domain.AttendeeStatusAccepted {
 		t.Fatalf("Respond = %+v, %v", out, err)
 	}

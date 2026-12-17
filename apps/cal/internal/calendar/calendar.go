@@ -56,7 +56,7 @@ type Provider interface {
 	CreateEvent(ctx context.Context, credentials Credentials, calendarID string, write EventWrite) (domain.EventData, error)
 	UpdateEvent(ctx context.Context, credentials Credentials, calendarID, eventID string, write EventWrite) (domain.EventData, error)
 	DeleteEvent(ctx context.Context, credentials Credentials, calendarID, eventID string, sendUpdates bool) error
-	Respond(ctx context.Context, credentials Credentials, calendarID, eventID string, status domain.AttendeeStatus) (domain.EventData, error)
+	Respond(ctx context.Context, credentials Credentials, calendarID, eventID string, status domain.AttendeeStatus, comment string) (domain.EventData, error)
 }
 
 type ContactFinder interface {

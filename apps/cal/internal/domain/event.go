@@ -57,6 +57,7 @@ type Attendee struct {
 	Optional  bool
 	Organizer bool
 	Self      bool
+	Comment   string
 }
 
 type EventData struct {

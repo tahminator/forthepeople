@@ -22,6 +22,7 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
   - [new-event-sheet.md](agents/plan/new-event-sheet.md): the quick create sheet as the only new event screen, its peek and full states and every field in place.
   - [text-size.md](agents/plan/text-size.md): the Settings text size control that scales all text from the device's size.
   - [mcp.md](agents/plan/mcp.md): MCP calendar tools and the OAuth scopes, including eml's `cal:embed`.
+  - [decline-note.md](agents/plan/decline-note.md): the optional note sent with an RSVP, the inline note field under No, and guest notes.
 
 ## Working with the plans
 

@@ -50,7 +50,8 @@ type EmbedTokenInput struct {
 }
 
 type EmbedRSVPBody struct {
-	Status string `json:"status" enum:"accepted,tentative,declined"`
+	Status  string `json:"status" enum:"accepted,tentative,declined"`
+	Comment string `json:"comment,omitempty" maxLength:"1000" doc:"Optional note sent to the organizer with the response"`
 }
 
 type EmbedRSVPInput struct {

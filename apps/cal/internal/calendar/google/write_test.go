@@ -292,6 +292,7 @@ func TestRespond(t *testing.T) {
 		name      string
 		attendees []*calendarapi.EventAttendee
 		status    domain.AttendeeStatus
+		comment   string
 		want      []any
 		wantErr   error
 	}{
@@ -305,6 +306,29 @@ func TestRespond(t *testing.T) {
 			want: []any{
 				map[string]any{"email": "olivia@example.com", "responseStatus": "accepted", "organizer": true},
 				map[string]any{"email": "me@example.com", "responseStatus": "needsAction", "self": true},
+			},
+		},
+		{
+			name: "sends a trimmed note and clears an old one",
+			attendees: []*calendarapi.EventAttendee{
+				{Email: "olivia@example.com", ResponseStatus: "accepted", Organizer: true, Comment: "see you"},
+				{Email: "me@example.com", ResponseStatus: "accepted", Self: true, Comment: "old note"},
+			},
+			status:  domain.AttendeeStatusDeclined,
+			comment: "  out sick  ",
+			want: []any{
+				map[string]any{"email": "olivia@example.com", "responseStatus": "accepted", "organizer": true, "comment": "see you"},
+				map[string]any{"email": "me@example.com", "responseStatus": "declined", "self": true, "comment": "out sick"},
+			},
+		},
+		{
+			name: "an empty note clears the old one",
+			attendees: []*calendarapi.EventAttendee{
+				{Email: "me@example.com", ResponseStatus: "declined", Self: true, Comment: "old note"},
+			},
+			status: domain.AttendeeStatusAccepted,
+			want: []any{
+				map[string]any{"email": "me@example.com", "responseStatus": "accepted", "self": true},
 			},
 		},
 		{
@@ -329,7 +353,7 @@ func TestRespond(t *testing.T) {
 				writeJSON(w, current)
 			})
 
-			_, err := fake.provider(t).Respond(context.Background(), calendar.Credentials{}, "cal1", "ev1", tt.status)
+			_, err := fake.provider(t).Respond(context.Background(), calendar.Credentials{}, "cal1", "ev1", tt.status, tt.comment)
 			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
 			}

@@ -39,6 +39,7 @@ function LoadedEvent({
           loaded.selfStatus !== undefined && detail.cal?.writable === true ? (
             <RsvpControl
               value={loaded.selfStatus}
+              note={loaded.attendees.find((attendee) => attendee.self)?.comment ?? ""}
               disabled={detail.responding}
               onRespond={detail.onRespond}
             />

@@ -42,13 +42,16 @@ export function useEventDetail(eventId: string) {
     );
   };
 
-  const onRespond = (status: RsvpStatus) => {
+  const onRespond = (status: RsvpStatus, comment: string) => {
     if (event.data === undefined) {
       return;
     }
 
     respond.mutate(
-      { params: { path: { eventId: event.data.id } }, body: { status } },
+      {
+        params: { path: { eventId: event.data.id } },
+        body: comment === "" ? { status } : { status, comment },
+      },
       {
         onError: (error) => {
           toast.error("Couldn’t update RSVP", { description: errorMessage(error) });

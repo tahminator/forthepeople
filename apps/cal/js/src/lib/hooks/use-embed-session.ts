@@ -208,7 +208,7 @@ export function useEmbedSession() {
   useEmbedRefresh(load);
   useEmbedResize(boxRef, state.data?.parentOrigin);
 
-  const onRespond = async (status: RsvpStatus) => {
+  const onRespond = async (status: RsvpStatus, comment: string) => {
     if (state.token === "" || state.responding) {
       return;
     }
@@ -216,7 +216,7 @@ export function useEmbedSession() {
     setState((prev) => ({ ...prev, responding: true }));
 
     try {
-      const result = await respondEmbedEvent(state.token, status);
+      const result = await respondEmbedEvent(state.token, status, comment);
 
       if (result.data !== undefined) {
         const updated = result.data;

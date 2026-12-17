@@ -15,7 +15,7 @@ type eventAPI interface {
 	Range(ctx context.Context, user users.User, from, to time.Time, accountID, calendarID *uuid.UUID) ([]domain.Event, error)
 	Search(ctx context.Context, user users.User, req service.EventSearchRequest) (service.EventSearchPage, error)
 	Find(ctx context.Context, user users.User, id uuid.UUID) (domain.Event, error)
-	Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error)
+	Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus, comment string) (domain.Event, error)
 }
 
 type draftAPI interface {
@@ -56,8 +56,8 @@ func (m *mcpEvents) Find(ctx context.Context, user users.User, id uuid.UUID) (do
 	return m.events.Find(ctx, user, id)
 }
 
-func (m *mcpEvents) Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
-	return m.events.Respond(ctx, user, id, status)
+func (m *mcpEvents) Respond(ctx context.Context, user users.User, id uuid.UUID, status domain.AttendeeStatus, comment string) (domain.Event, error) {
+	return m.events.Respond(ctx, user, id, status, comment)
 }
 
 type mcpDrafts struct {

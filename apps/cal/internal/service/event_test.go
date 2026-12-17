@@ -53,7 +53,7 @@ func TestEventServiceRangeLiveFallbackAndRespond(t *testing.T) {
 
 			return []domain.EventData{{ExternalID: "g-far", Summary: "Far Future", Start: we.Add(time.Hour), End: we.Add(2 * time.Hour)}}, nil
 		},
-		respond: func(_ context.Context, _ calendar.Credentials, _, _ string, status domain.AttendeeStatus) (domain.EventData, error) {
+		respond: func(_ context.Context, _ calendar.Credentials, _, _ string, status domain.AttendeeStatus, _ string) (domain.EventData, error) {
 			responded = status
 
 			return domain.EventData{ExternalID: "g-1", Summary: "Stored", SelfStatus: &status}, nil
@@ -96,11 +96,11 @@ func TestEventServiceRangeLiveFallbackAndRespond(t *testing.T) {
 		t.Fatalf("wide = %d err=%v liveCalls=%d", len(wide), err, liveCalls)
 	}
 
-	if _, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusNeedsAction); !errors.Is(err, errs.ErrInvalid) {
+	if _, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusNeedsAction, ""); !errors.Is(err, errs.ErrInvalid) {
 		t.Fatalf("invalid rsvp err = %v", err)
 	}
 
-	updated, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusAccepted)
+	updated, err := svc.Respond(t.Context(), user, eventID, domain.AttendeeStatusAccepted, "")
 	if err != nil || responded != domain.AttendeeStatusAccepted || updated.SelfStatus == nil || *updated.SelfStatus != domain.AttendeeStatusAccepted {
 		t.Fatalf("Respond = %+v, err = %v", updated, err)
 	}

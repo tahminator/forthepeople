@@ -26,9 +26,10 @@ function EmbedApp() {
           data.canRespond ? (
             <RsvpControl
               value={data.event.selfStatus}
+              note={data.event.attendees.find((attendee) => attendee.self)?.comment ?? ""}
               disabled={responding}
-              onRespond={(status: RsvpStatus) => {
-                void onRespond(status);
+              onRespond={(status: RsvpStatus, comment: string) => {
+                void onRespond(status, comment);
               }}
             />
           ) : null

@@ -73,7 +73,7 @@ type fakeCalendarProvider struct {
 	createEvent   func(ctx context.Context, credentials calendar.Credentials, calendarID string, write calendar.EventWrite) (domain.EventData, error)
 	updateEvent   func(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, write calendar.EventWrite) (domain.EventData, error)
 	deleteEvent   func(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, sendUpdates bool) error
-	respond       func(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus) (domain.EventData, error)
+	respond       func(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus, comment string) (domain.EventData, error)
 }
 
 func (f *fakeCalendarProvider) Verify(ctx context.Context, credentials calendar.Credentials) (calendar.Identity, error) {
@@ -124,8 +124,8 @@ func (f *fakeCalendarProvider) DeleteEvent(ctx context.Context, credentials cale
 	return f.deleteEvent(ctx, credentials, calendarID, eventID, sendUpdates)
 }
 
-func (f *fakeCalendarProvider) Respond(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus) (domain.EventData, error) {
-	return f.respond(ctx, credentials, calendarID, eventID, status)
+func (f *fakeCalendarProvider) Respond(ctx context.Context, credentials calendar.Credentials, calendarID, eventID string, status domain.AttendeeStatus, comment string) (domain.EventData, error) {
+	return f.respond(ctx, credentials, calendarID, eventID, status, comment)
 }
 
 type fakeAccounts struct {

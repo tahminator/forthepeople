@@ -10,9 +10,9 @@ export function fetchEmbedEvent(token: string) {
   });
 }
 
-export function respondEmbedEvent(token: string, status: RsvpStatus) {
+export function respondEmbedEvent(token: string, status: RsvpStatus, comment: string) {
   return postEmbed("/api/embed/event/rsvp", {
     headers: { Authorization: `Bearer ${token}` },
-    body: { status },
+    body: comment === "" ? { status } : { status, comment },
   });
 }

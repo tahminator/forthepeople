@@ -22,6 +22,7 @@ import (
 type stubEvents struct {
 	rangeResult []domain.Event
 	responded   domain.AttendeeStatus
+	comment     string
 }
 
 func (s *stubEvents) Range(context.Context, users.User, time.Time, time.Time, *uuid.UUID, *uuid.UUID) ([]domain.Event, error) {
@@ -36,8 +37,9 @@ func (s *stubEvents) Find(context.Context, users.User, uuid.UUID) (domain.Event,
 	return domain.Event{}, errs.ErrNotFound
 }
 
-func (s *stubEvents) Respond(_ context.Context, _ users.User, id uuid.UUID, status domain.AttendeeStatus) (domain.Event, error) {
+func (s *stubEvents) Respond(_ context.Context, _ users.User, id uuid.UUID, status domain.AttendeeStatus, comment string) (domain.Event, error) {
 	s.responded = status
+	s.comment = comment
 
 	return domain.Event{ID: id, EventData: domain.EventData{SelfStatus: &status}}, nil
 }
@@ -139,8 +141,8 @@ func TestListEventsValidatesRangeAndCreateEventDeletesFailedDraft(t *testing.T) 
 		t.Fatalf("invalid rsvp err = %v, want errInvalidParams", err)
 	}
 
-	rsvpOut, err := tools.respondToEvent(t.Context(), RespondToEventInput{EventID: uuid.New().String(), Status: "accepted"})
-	if err != nil || events.responded != domain.AttendeeStatusAccepted || rsvpOut.URL == "" {
+	rsvpOut, err := tools.respondToEvent(t.Context(), RespondToEventInput{EventID: uuid.New().String(), Status: "declined", Comment: "out sick"})
+	if err != nil || events.responded != domain.AttendeeStatusDeclined || events.comment != "out sick" || rsvpOut.URL == "" {
 		t.Fatalf("respondToEvent = %+v, %v", rsvpOut, err)
 	}
 }

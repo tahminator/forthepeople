@@ -267,6 +267,7 @@ func eventAttendees(items []*calendarapi.EventAttendee) ([]domain.Attendee, *dom
 			Optional:  item.Optional,
 			Organizer: item.Organizer,
 			Self:      item.Self,
+			Comment:   item.Comment,
 		}
 
 		if attendee.Self && selfStatus == nil {

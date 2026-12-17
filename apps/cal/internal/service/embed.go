@@ -240,7 +240,7 @@ func (s *EmbedService) Event(ctx context.Context, claims EmbedClaims) (EmbedEven
 	return s.buildView(stored, cal, account, claims.Origin), nil
 }
 
-func (s *EmbedService) Respond(ctx context.Context, claims EmbedClaims, status domain.AttendeeStatus) (EmbedEventView, error) {
+func (s *EmbedService) Respond(ctx context.Context, claims EmbedClaims, status domain.AttendeeStatus, comment string) (EmbedEventView, error) {
 	user, err := s.users.FindByID(ctx, claims.UserID)
 	if err != nil {
 		return EmbedEventView{}, err
@@ -250,7 +250,7 @@ func (s *EmbedService) Respond(ctx context.Context, claims EmbedClaims, status d
 		return EmbedEventView{}, fmt.Errorf("%w: accept the terms in the cal app to continue", errs.ErrNotAllowed)
 	}
 
-	updated, err := s.eventSvc.Respond(ctx, user, claims.EventID, status)
+	updated, err := s.eventSvc.Respond(ctx, user, claims.EventID, status, comment)
 	if err != nil {
 		return EmbedEventView{}, err
 	}

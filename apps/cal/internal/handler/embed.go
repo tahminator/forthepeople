@@ -153,7 +153,7 @@ func (h *EmbedHandler) respond(ctx context.Context, input *EmbedRSVPInput) (*Emb
 		return nil, err
 	}
 
-	view, err := h.embeds.Respond(ctx, claims, domain.AttendeeStatus(input.Body.Status))
+	view, err := h.embeds.Respond(ctx, claims, domain.AttendeeStatus(input.Body.Status), input.Body.Comment)
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
