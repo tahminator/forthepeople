@@ -52,7 +52,7 @@ Sending is rate-limited by a new `RateLimitScope` `send` (100 per hour per user)
 
 ## 4. Frontend
 
-- The composer is a full-screen detail panel at `/compose/:draftId`, opened from the toolbar pencil, thread actions and the Drafts tab. Every open creates or resumes a draft, so closing never loses text.
+- The composer is a sheet ([feel.md](feel.md) §5) at `/compose/:draftId`, opened from the toolbar pencil, thread actions and the Drafts tab. Every open creates or resumes a draft, so closing never loses text.
 - Fields from top: **From** (`select-field` with each mailbox's color dot), **To** with a **Cc/Bcc** toggle that reveals **Cc** and **Bcc**, **Subject**, the editor, attachments. Recipient fields are the custom recipient chip input STYLEGUIDE.md allows: valid typed addresses become chips on comma, space or Enter (while multi-word names keep spaces so name search works), invalid ones turn red, suggestions come from `/api/contacts`.
 - The header has **Cancel** (asks to keep or delete the draft when it has content), a save state ("Saved" / "Saving…" / "Not saved, retrying"), and **Send** (icon button with an immediate spinner while saving before queueing, disabled until there is at least one valid recipient). Sending shows a loading Undo countdown toast, closes the composer and returns to where it was opened.
 - **Drafts** tab: the same list rows as Inbox, showing recipients instead of the sender, with the switcher; tapping opens the composer.

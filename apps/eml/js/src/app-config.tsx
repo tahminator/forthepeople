@@ -1,7 +1,7 @@
 import type { AppConfig } from "@forthepeople/platform/lib/app-config";
 
 import { TermsText } from "@/components/terms-text";
-import { mailCache } from "@/lib/mail-cache";
+import { clearLocalData } from "@/lib/mail-cache";
 import { serverPaths } from "@/server-paths";
 
 function limits(allowed: string[]): string {
@@ -29,7 +29,7 @@ export const appConfig: AppConfig = {
       "Everything eml keeps about your mail, including drafts saved in eml",
       "Notification devices",
     ],
-    clearLocalData: mailCache.clearAll,
+    clearLocalData,
   },
   apps: { mcpReads: "your mail" },
   consent: {

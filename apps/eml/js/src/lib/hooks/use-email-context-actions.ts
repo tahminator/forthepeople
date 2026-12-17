@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
-import { replyPath, threadPath, undoTarget } from "@/lib/mail-folders";
+import { useMoveWithUndo } from "@/lib/hooks/use-move-with-undo";
+import { replyPath, threadPath } from "@/lib/mail-folders";
 import type { ReplyMode } from "@/lib/mail-folders";
-import { useMoveThread, useUpdateThread } from "@/lib/queries/threads";
+import { useUpdateThread } from "@/lib/queries/threads";
 import { formatAddresses } from "@/lib/recipients";
 import type { Address, ThreadFolder, ThreadSummary } from "@/lib/types/api";
 
@@ -26,6 +27,7 @@ export interface EmailContextTarget {
   onToggleStar?: (() => void) | undefined;
   onToggleRead?: (() => void) | undefined;
   onPaste?: ((text: string) => void) | undefined;
+  onSelectThread?: (() => void) | undefined;
 }
 
 function formatSubject(subject: string): string {
@@ -83,32 +85,13 @@ async function shareEmail(target: EmailContextTarget) {
 }
 
 function useMoveToInbox(target: EmailContextTarget) {
-  const move = useMoveThread();
-  const restoreTo = target.folder === undefined ? null : undoTarget(target.folder);
+  const moveWithUndo = useMoveWithUndo();
 
   return () => {
-    const summaryPart = target.summary === undefined ? {} : { summary: target.summary };
-
-    move.mutate(
-      { threadId: target.threadId, to: "inbox", ...summaryPart },
-      {
-        onSuccess: () => {
-          toast("Moved to Inbox", {
-            action:
-              restoreTo === null
-                ? undefined
-                : {
-                    label: "Undo",
-                    onClick: () => {
-                      move.mutate({ threadId: target.threadId, to: restoreTo, ...summaryPart });
-                    },
-                  },
-          });
-        },
-        onError: () => {
-          toast.error("Couldn’t move that conversation");
-        },
-      },
+    moveWithUndo(
+      [{ threadId: target.threadId, summary: target.summary }],
+      "inbox",
+      target.folder ?? null,
     );
   };
 }
@@ -155,7 +138,7 @@ export function useEmailContextActions(target: EmailContextTarget) {
       target.folder === "archive" || target.folder === "trash" || target.folder === "spam",
     onOpenChange,
     open: () => {
-      const state = target.backLabel === undefined ? undefined : { backLabel: target.backLabel };
+      const state = { backLabel: target.backLabel, folder: target.folder };
 
       void navigate(threadPath(target.threadId), { state });
     },
@@ -183,6 +166,7 @@ export function useEmailContextActions(target: EmailContextTarget) {
       }
     },
     moveToInbox,
+    select: target.onSelectThread,
     archive: target.onArchive,
     trash: target.onTrash,
     copy: () =>

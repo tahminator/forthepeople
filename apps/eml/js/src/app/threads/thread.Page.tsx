@@ -15,6 +15,7 @@ function ThreadView({ threadId }: { threadId: string }) {
     <PanelPage
       backLabel={backLabel}
       backTo="/"
+      motion="zoom"
       trailing={thread.isSuccess ? <ThreadDetailToolbar thread={thread.data} /> : null}
       query={thread}
       skeleton={<ThreadDetailSkeleton />}

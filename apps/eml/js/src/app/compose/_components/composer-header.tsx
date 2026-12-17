@@ -35,6 +35,7 @@ export function ComposerHeader({
 }: ComposerHeaderProps) {
   return (
     <ComposeHeader
+      onDismiss={confirmDiscard ? onKeep : onDiscard}
       leading={<DiscardButton confirm={confirmDiscard} onKeep={onKeep} onDiscard={onDiscard} />}
       status={
         <span className={cn(status === "retrying" ? "text-destructive" : null)}>

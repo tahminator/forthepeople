@@ -17,6 +17,7 @@ eml is a PWA email client for Google and custom-domain mailboxes, one of the thr
   - [notifications.md](agents/plan/notifications.md): Web Push for new mail, per mailbox.
   - [text-size.md](agents/plan/text-size.md): the Settings text size control that scales all text from the device's size.
   - [mcp.md](agents/plan/mcp.md): bringing fin's MCP server back with mail read and draft tools.
+  - [feel.md](agents/plan/feel.md): instant open, immediate moves with undo, multi-select, the thread action bar, the compose sheet and keyboard shortcuts.
 
 ## Working with the plans
 

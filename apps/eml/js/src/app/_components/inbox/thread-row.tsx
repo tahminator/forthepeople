@@ -5,6 +5,7 @@ import { cn } from "@forthepeople/ui/lib/utils";
 
 import { ThreadRowLink } from "@/app/_components/inbox/thread-row-link";
 import { EmailContextMenu } from "@/components/email-context-menu";
+import type { EmailContextTarget } from "@/lib/hooks/use-email-context-actions";
 import { useSwipeRow } from "@/lib/hooks/use-swipe-row";
 import type { SwipeDirection } from "@/lib/hooks/use-swipe-row";
 import { mailboxColorClass } from "@/lib/mailbox-colors";
@@ -16,6 +17,9 @@ interface ThreadRowProps {
   mailbox: Mailbox | null;
   now: number;
   backLabel: string;
+  selecting: boolean;
+  selected: boolean;
+  onToggleSelect: (threadId: string) => void;
   onArchive: ((thread: ThreadSummary) => void) | undefined;
   onTrash: ((thread: ThreadSummary) => void) | undefined;
   onPasteSearch: (query: string) => void;
@@ -50,25 +54,83 @@ function SwipeBackdrop({ onRun }: { onRun: (direction: SwipeDirection) => void }
   );
 }
 
+type RowContextOptions = Pick<
+  ThreadRowProps,
+  | "thread"
+  | "folder"
+  | "backLabel"
+  | "selecting"
+  | "onToggleSelect"
+  | "onArchive"
+  | "onTrash"
+  | "onPasteSearch"
+>;
+
+function rowContextTarget({
+  thread,
+  folder,
+  backLabel,
+  selecting,
+  onToggleSelect,
+  onArchive,
+  onTrash,
+  onPasteSearch,
+}: RowContextOptions): EmailContextTarget {
+  return {
+    threadId: thread.id,
+    messageId: thread.latestMessageId,
+    subject: thread.subject,
+    snippet: thread.snippet,
+    from: thread.from,
+    isStarred: thread.isStarred,
+    isUnread: thread.unreadCount > 0,
+    folder,
+    summary: thread,
+    backLabel,
+    showOpen: true,
+    onArchive:
+      onArchive === undefined
+        ? undefined
+        : () => {
+            onArchive(thread);
+          },
+    onTrash:
+      onTrash === undefined
+        ? undefined
+        : () => {
+            onTrash(thread);
+          },
+    onPaste: onPasteSearch,
+    onSelectThread: selecting
+      ? undefined
+      : () => {
+          onToggleSelect(thread.id);
+        },
+  };
+}
+
 export function ThreadRow({
   thread,
   folder,
   mailbox,
   now,
   backLabel,
+  selecting,
+  selected,
+  onToggleSelect,
   onArchive,
   onTrash,
   onPasteSearch,
 }: ThreadRowProps) {
   const { rowRef, frameRef, run, handlers } = useSwipeRow({
     onRight:
-      onArchive === undefined
+      selecting || onArchive === undefined
         ? undefined
         : () => {
             onArchive(thread);
           },
     onLeft:
-      onTrash === undefined
+      selecting || onTrash === undefined
         ? undefined
         : () => {
             onTrash(thread);
@@ -82,44 +144,37 @@ export function ThreadRow({
     >
       <SwipeBackdrop onRun={run} />
       <EmailContextMenu
-        target={{
-          threadId: thread.id,
-          messageId: thread.latestMessageId,
-          subject: thread.subject,
-          snippet: thread.snippet,
-          from: thread.from,
-          isStarred: thread.isStarred,
-          isUnread: thread.unreadCount > 0,
+        target={rowContextTarget({
+          thread,
           folder,
-          summary: thread,
           backLabel,
-          showOpen: true,
-          onArchive:
-            onArchive === undefined
-              ? undefined
-              : () => {
-                  onArchive(thread);
-                },
-          onTrash:
-            onTrash === undefined
-              ? undefined
-              : () => {
-                  onTrash(thread);
-                },
-          onPaste: onPasteSearch,
-        }}
+          selecting,
+          onToggleSelect,
+          onArchive,
+          onTrash,
+          onPasteSearch,
+        })}
       >
-        <div ref={rowRef} className="relative w-full bg-card" {...handlers}>
-          {mailbox === null ? null : (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "absolute inset-y-2 left-0 w-1 rounded-r-full",
-                mailboxColorClass[mailbox.color],
-              )}
-            />
+        <div
+          ref={rowRef}
+          className={cn(
+            "relative w-full bg-card",
+            selected && "bg-[color-mix(in_srgb,var(--primary)_12%,var(--card))]",
           )}
-          <ThreadRowLink thread={thread} folder={folder} now={now} backLabel={backLabel} />
+          {...handlers}
+        >
+          <ThreadRowLink
+            thread={thread}
+            folder={folder}
+            now={now}
+            backLabel={backLabel}
+            mailboxColor={mailbox === null ? undefined : mailboxColorClass[mailbox.color]}
+            selecting={selecting}
+            selected={selected}
+            onToggleSelect={() => {
+              onToggleSelect(thread.id);
+            }}
+          />
         </div>
       </EmailContextMenu>
     </ListRow>

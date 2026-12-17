@@ -1,6 +1,7 @@
 import {
   ArchiveIcon,
   AtSignIcon,
+  CircleCheckIcon,
   ClipboardPasteIcon,
   CopyIcon,
   ForwardIcon,
@@ -95,6 +96,12 @@ function OrganizeItems({
 }) {
   return (
     <>
+      {actions.select === undefined ? null : (
+        <ContextMenuItem onSelect={actions.select}>
+          <CircleCheckIcon />
+          Select
+        </ContextMenuItem>
+      )}
       <ContextMenuItem onSelect={actions.toggleRead}>
         {isUnread ? <MailOpenIcon /> : <MailIcon />}
         {isUnread ? "Mark as read" : "Mark as unread"}

@@ -20,9 +20,11 @@ function CloseButton() {
 }
 
 export function ComposerLoading() {
+  const close = useCloseComposer();
+
   return (
     <>
-      <ComposeHeader leading={<CloseButton />} />
+      <ComposeHeader leading={<CloseButton />} onDismiss={close} />
       <div className="mx-auto w-full max-w-2xl px-4 pt-1">
         <ComposeSkeleton />
       </div>
@@ -39,9 +41,11 @@ export function ComposerError({
   error: unknown;
   onRetry: () => Promise<unknown>;
 }) {
+  const close = useCloseComposer();
+
   return (
     <>
-      <ComposeHeader leading={<CloseButton />} />
+      <ComposeHeader leading={<CloseButton />} onDismiss={close} />
       <div className="mx-auto w-full max-w-2xl px-4 pt-1">
         <ErrorState title={title} error={error} onRetry={onRetry} />
       </div>

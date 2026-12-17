@@ -28,13 +28,13 @@ export function Inbox() {
   const scope = useMailboxScope();
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-3">
       <InboxHeader scope={scope} />
       <SearchField
         committed={scope.q}
         onCommit={scope.setQuery}
         label="Search mail"
-        placeholder="Search mail (from:, subject:, contains:image…)"
+        placeholder="Search mail"
         directives={mailDirectives}
       />
       <FilterChips scope={scope} />
