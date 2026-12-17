@@ -206,13 +206,14 @@ WHERE NOT e.all_day
   AND e.status <> 'cancelled'
   AND COALESCE(e.self_status, '') <> 'declined'
   AND e.location <> ''
+  AND e.location !~* '^\s*https?://'
   AND u.home_address <> ''
   AND c.visible
   AND a.notify
   AND u.leave_minutes IS NOT NULL
   AND e.start_at > $1
   AND e.start_at <= $1::timestamptz + $2::interval
-  AND COALESCE(t.travel_mode, u.travel_mode) <> 'off'
+  AND COALESCE(t.travel_mode, CASE WHEN e.conference_url <> '' THEN 'off' ELSE u.travel_mode END) <> 'off'
   AND t.alerted_start_at IS DISTINCT FROM e.start_at
   AND (
       t.routed_at IS NULL
@@ -220,7 +221,7 @@ WHERE NOT e.all_day
       OR t.routed_location <> e.location
       OR t.routed_origin <> u.home_address
       OR t.routed_start_at IS DISTINCT FROM e.start_at
-      OR t.routed_mode <> COALESCE(t.travel_mode, u.travel_mode)
+      OR t.routed_mode <> COALESCE(t.travel_mode, CASE WHEN e.conference_url <> '' THEN 'off' ELSE u.travel_mode END)
   )
 ORDER BY e.start_at, e.id
 LIMIT $4;
@@ -313,7 +314,7 @@ WHERE e.id = t.event_id
   AND t.routed_location = e.location
   AND t.routed_origin = u.home_address
   AND t.routed_start_at = e.start_at
-  AND t.routed_mode = COALESCE(t.travel_mode, u.travel_mode)
+  AND t.routed_mode = COALESCE(t.travel_mode, CASE WHEN e.conference_url <> '' THEN 'off' ELSE u.travel_mode END)
   AND t.routed_mode <> 'off'
   AND NOT e.all_day
   AND e.status <> 'cancelled'

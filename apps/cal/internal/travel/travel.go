@@ -20,3 +20,7 @@ type Request struct {
 type Router interface {
 	Duration(ctx context.Context, request Request) (time.Duration, error)
 }
+
+type Places interface {
+	Suggest(ctx context.Context, input string) ([]domain.PlaceSuggestion, error)
+}

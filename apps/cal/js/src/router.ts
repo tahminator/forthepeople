@@ -142,6 +142,14 @@ export const router = createMemoryRouter(
                     return { Component: NotificationsPage };
                   },
                 },
+                {
+                  path: "home",
+                  lazy: async () => {
+                    const { HomePage } = await import("@/app/settings/home/home.Page");
+
+                    return { Component: HomePage };
+                  },
+                },
                 appearanceRoute,
                 {
                   path: "storage",

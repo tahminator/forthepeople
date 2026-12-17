@@ -5,7 +5,6 @@ import { SelectField } from "@forthepeople/ui/components/select-field";
 import { SelectItem } from "@forthepeople/ui/components/ui/select";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
-import { HomeAddressRow } from "@/app/settings/_components/home-address-row";
 import { useTravelSettings, useUpdateTravelSettings } from "@/lib/queries/travel";
 import { travelModeLabels } from "@/lib/travel-format";
 import type { PatchTravelSettingsBody, TravelSettings } from "@/lib/types/api";
@@ -59,12 +58,12 @@ export function TravelSection() {
     return null;
   }
 
-  const { leaveMinutes, travelMode, homeAddress } = settings.data;
+  const { leaveMinutes, travelMode } = settings.data;
 
   return (
     <ListSection
       header="Leave alerts"
-      footer="Travel times come from Google Maps. Change how you get to one event from the event itself."
+      footer="Trips start from your home address in Settings. Change how you get to one event from the event itself."
     >
       <ListRow className="py-3">
         <div className="w-full">
@@ -106,7 +105,6 @@ export function TravelSection() {
           </SelectField>
         </div>
       </ListRow>
-      <HomeAddressRow address={homeAddress} />
     </ListSection>
   );
 }

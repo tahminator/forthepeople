@@ -40,7 +40,7 @@ type Trip struct {
 	EventID       string     `json:"eventId" format:"uuid"`
 	Mode          string     `json:"mode" enum:"subway,transit,drive,walk,bike,off" doc:"The way this trip is planned: the event's own choice or the default"`
 	Override      *string    `json:"override" enum:"subway,transit,drive,walk,bike,off" doc:"The event's own choice, or null to use the default"`
-	Status        string     `json:"status" enum:"ready,no-route,needs-home,not-routable,off,pending,unavailable"`
+	Status        string     `json:"status" enum:"ready,no-route,needs-home,not-routable,off,online,pending,unavailable"`
 	TravelSeconds *int       `json:"travelSeconds,omitempty" doc:"Travel time when status is ready"`
 	LeaveAt       *time.Time `json:"leaveAt,omitempty" doc:"When to leave to arrive at the start, when status is ready"`
 	RoutedAt      *time.Time `json:"routedAt,omitempty" doc:"When the travel time was last checked"`
@@ -84,4 +84,36 @@ type PutTripBody struct {
 type PutTripInput struct {
 	EventID string `path:"eventId" format:"uuid"`
 	Body    PutTripBody
+}
+
+type PlaceSuggestion struct {
+	Text          string `json:"text" doc:"The full address to save"`
+	MainText      string `json:"mainText"`
+	SecondaryText string `json:"secondaryText"`
+}
+
+type PlaceSuggestionList struct {
+	Items []PlaceSuggestion `json:"items" nullable:"false"`
+}
+
+func newPlaceSuggestions(suggestions []domain.PlaceSuggestion) PlaceSuggestionList {
+	items := make([]PlaceSuggestion, 0, len(suggestions))
+
+	for _, suggestion := range suggestions {
+		items = append(items, PlaceSuggestion{
+			Text:          suggestion.Text,
+			MainText:      suggestion.MainText,
+			SecondaryText: suggestion.SecondaryText,
+		})
+	}
+
+	return PlaceSuggestionList{Items: items}
+}
+
+type PlaceSuggestionsOutput struct {
+	Body PlaceSuggestionList
+}
+
+type PlaceSuggestionsInput struct {
+	Input string `query:"input" maxLength:"300" doc:"What the user has typed so far"`
 }

@@ -33,6 +33,7 @@ const (
 	TripStatusNeedsHome   TripStatus = "needs-home"
 	TripStatusNotRoutable TripStatus = "not-routable"
 	TripStatusOff         TripStatus = "off"
+	TripStatusOnline      TripStatus = "online"
 	TripStatusPending     TripStatus = "pending"
 	TripStatusUnavailable TripStatus = "unavailable"
 )
@@ -84,4 +85,10 @@ type LeaveClaim struct {
 	AccountEmail string
 	ShowPreviews bool
 	LeaveMinutes int
+}
+
+type PlaceSuggestion struct {
+	Text          string
+	MainText      string
+	SecondaryText string
 }

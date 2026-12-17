@@ -42,6 +42,15 @@ func (h *TravelHandler) Register(api huma.API) {
 	}, h.patchSettings)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "suggest-places",
+		Method:      http.MethodGet,
+		Path:        "/travel/places",
+		Summary:     "Address suggestions for the home address field",
+		Tags:        tags,
+		Security:    httpkit.CookieAuth,
+	}, h.places)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-event-trip",
 		Method:      http.MethodGet,
 		Path:        "/events/{eventId}/trip",
@@ -97,6 +106,15 @@ func (h *TravelHandler) patchSettings(ctx context.Context, input *PatchTravelSet
 	}
 
 	return h.settings(ctx, nil)
+}
+
+func (h *TravelHandler) places(ctx context.Context, input *PlaceSuggestionsInput) (*PlaceSuggestionsOutput, error) {
+	suggestions, err := h.travel.SuggestPlaces(ctx, input.Input)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &PlaceSuggestionsOutput{Body: newPlaceSuggestions(suggestions)}, nil
 }
 
 func (h *TravelHandler) trip(ctx context.Context, input *GetTripInput) (*TripOutput, error) {

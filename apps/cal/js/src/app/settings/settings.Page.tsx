@@ -5,6 +5,7 @@ import {
   CalendarAccountsSection,
   calendarAccountsTerms,
 } from "@/app/settings/_components/calendar-accounts-section";
+import { HomeSettingsRow, homeSettingsTerms } from "@/app/settings/_components/home-settings-row";
 import { useAccounts } from "@/lib/queries/accounts";
 
 export function SettingsPage() {
@@ -18,14 +19,19 @@ export function SettingsPage() {
   return (
     <SettingsLayout
       homeLabel="Schedule"
-      suggestion="Try notifications, theme, storage, or account."
+      suggestion="Try notifications, home, theme, storage, or account."
       groups={[
         {
           key: "calendar-accounts",
           terms: [...calendarAccountsTerms, ...accountTerms],
           section: <CalendarAccountsSection />,
         },
-        settings.preferences([settings.notifications, settings.appearance, settings.storage]),
+        settings.preferences([
+          settings.notifications,
+          { key: "home", terms: homeSettingsTerms, row: <HomeSettingsRow /> },
+          settings.appearance,
+          settings.storage,
+        ]),
         settings.workspace([settings.mcp, settings.admin]),
         settings.account,
       ]}
