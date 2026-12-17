@@ -1,6 +1,7 @@
 import {
   ArchiveIcon,
   ForwardIcon,
+  InboxIcon,
   MailIcon,
   ReplyAllIcon,
   ReplyIcon,
@@ -46,7 +47,9 @@ const replies: { mode: ReplyMode; label: string; key: string; Icon: LucideIcon }
 interface ThreadActionBarProps {
   messageId: string;
   onArchive: (() => void) | undefined;
+  onRestore: (() => void) | undefined;
   onTrash: (() => void) | undefined;
+  trashLabel: string;
   onMarkUnread: () => void;
 }
 
@@ -55,7 +58,9 @@ const barButton = "rounded-full text-foreground";
 export function ThreadActionBar({
   messageId,
   onArchive,
+  onRestore,
   onTrash,
+  trashLabel,
   onMarkUnread,
 }: ThreadActionBarProps) {
   return (
@@ -65,6 +70,17 @@ export function ThreadActionBar({
         aria-label="Conversation actions"
         className="pointer-events-auto flex items-center gap-0.5 rounded-full glass p-1"
       >
+        {onRestore === undefined ? null : (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className={barButton}
+            aria-label="Move to Inbox"
+            onClick={onRestore}
+          >
+            <InboxIcon />
+          </Button>
+        )}
         {onArchive === undefined ? null : (
           <Button
             variant="ghost"
@@ -82,7 +98,7 @@ export function ThreadActionBar({
             variant="ghost"
             size="icon-lg"
             className={barButton}
-            aria-label="Move to Trash"
+            aria-label={trashLabel}
             aria-keyshortcuts="#"
             onClick={onTrash}
           >

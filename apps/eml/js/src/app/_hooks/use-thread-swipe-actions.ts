@@ -1,21 +1,23 @@
+import { isBin, requestDeleteForever } from "@/lib/delete-forever";
 import { useMoveWithUndo } from "@/lib/hooks/use-move-with-undo";
-import type { ThreadFolder, ThreadSummary } from "@/lib/types/api";
+import type { MoveTarget, ThreadFolder, ThreadSummary } from "@/lib/types/api";
+
+const restorable: ReadonlySet<ThreadFolder> = new Set(["archive", "trash", "spam"]);
 
 export function useThreadSwipeActions(folder: ThreadFolder) {
   const moveWithUndo = useMoveWithUndo();
 
+  const mover = (to: MoveTarget) => (summary: ThreadSummary) => {
+    moveWithUndo([{ threadId: summary.id, summary }], to, folder);
+  };
+
   return {
-    archive:
-      folder === "archive"
-        ? undefined
-        : (summary: ThreadSummary) => {
-            moveWithUndo([{ threadId: summary.id, summary }], "archive", folder);
-          },
-    trash:
-      folder === "trash"
-        ? undefined
-        : (summary: ThreadSummary) => {
-            moveWithUndo([{ threadId: summary.id, summary }], "trash", folder);
-          },
+    archive: restorable.has(folder) ? undefined : mover("archive"),
+    restore: restorable.has(folder) ? mover("inbox") : undefined,
+    trash: isBin(folder)
+      ? (summary: ThreadSummary) => {
+          requestDeleteForever([summary.id]);
+        }
+      : mover("trash"),
   };
 }

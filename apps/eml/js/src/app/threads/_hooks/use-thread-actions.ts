@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router";
 
+import { isBin, requestDeleteForever } from "@/lib/delete-forever";
 import { useMoveWithUndo } from "@/lib/hooks/use-move-with-undo";
 import { isThreadFolder } from "@/lib/mail-folders";
 import { useUpdateThread } from "@/lib/queries/threads";
@@ -20,6 +21,7 @@ export function useThreadActions(thread: Thread) {
   const location = useLocation();
   const folder = stateFolder(location.state);
   const params = { path: { threadId: thread.id } };
+  const restorable = folder === "archive" || folder === "trash" || folder === "spam";
 
   const leave = () => {
     if (location.key === "default") {
@@ -46,18 +48,23 @@ export function useThreadActions(thread: Thread) {
     markRead: () => {
       update.mutate({ params, body: { read: true } });
     },
-    archive:
-      folder === "archive"
-        ? undefined
-        : () => {
-            moveAway("archive");
-          },
-    trash:
-      folder === "trash"
-        ? undefined
-        : () => {
-            moveAway("trash");
-          },
+    archive: restorable
+      ? undefined
+      : () => {
+          moveAway("archive");
+        },
+    restore: restorable
+      ? () => {
+          moveAway("inbox");
+        }
+      : undefined,
+    trash: isBin(folder)
+      ? () => {
+          requestDeleteForever([thread.id], leave);
+        }
+      : () => {
+          moveAway("trash");
+        },
     leave,
   };
 }

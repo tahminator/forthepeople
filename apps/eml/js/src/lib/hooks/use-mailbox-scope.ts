@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useMe } from "@forthepeople/platform/lib/queries/me";
 
@@ -60,8 +60,19 @@ export interface MailboxScope extends ThreadFilters {
 
 function useParamUpdate() {
   const [, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  return (change: (next: URLSearchParams) => void) => {
+  return (change: (next: URLSearchParams) => void, home = false) => {
+    if (home && location.pathname !== "/") {
+      const next = new URLSearchParams(location.search);
+
+      change(next);
+      void navigate({ pathname: "/", search: next.toString() });
+
+      return;
+    }
+
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -142,7 +153,7 @@ export function useMailboxScope(): MailboxScope {
         } else {
           target.set("folder", next);
         }
-      });
+      }, true);
     },
     setQuery: (next) => {
       update((target) => {

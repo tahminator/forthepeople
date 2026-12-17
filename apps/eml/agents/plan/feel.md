@@ -34,3 +34,13 @@ With no dialog open and focus outside a text field:
 
 - Inbox: **J**/**K** move between rows, **Enter** opens, **E** archive, **#** trash, **X** select, **Esc** clear the selection, **C** compose, **/** search.
 - Thread: **R** reply, **A** reply all, **F** forward, **E** archive, **#** trash, **S** star, **U** mark unread, **Esc** back.
+
+## 7. Fixes after launch (Dec 2026)
+
+- Moves of one conversation run in order: a move waits for the previous move of that thread to finish, and the lists refresh only after the last one. Undo can no longer reach the server before the move it reverses. Moves from the thread view carry the cached summary, so Undo puts the row back.
+- Archive, Trash and Spam lists offer **Move to Inbox** instead of Archive: the right swipe, the thread action bar and the selection bar.
+- **Delete forever** replaces Trash in the Trash and Spam lists, in the thread view opened from them, in the menu and in the selection bar. It asks for confirmation because it can't be undone, then calls `DELETE /api/threads/{id}`. Gmail needs the full `https://mail.google.com/` scope for this; mailboxes connected before it get "Reconnect this mailbox to allow Delete forever" until they reconnect. IMAP marks the messages `\Deleted` and expunges them (UID EXPUNGE when the server has UIDPLUS).
+- Touch: a long press no longer opens the menu. Swiping a row left reveals a gray **⋯** button, which opens the same menu, next to Trash. Mouse right-click is unchanged.
+- Drafts shows the same header as the inbox (mailbox switcher, "Drafts" subtitle); picking a folder there goes back to the inbox.
+- A draft opened from the list always refetches before the editor shows, unless it was saved in the last 10 seconds, so a stale cached copy can't overwrite newer text.
+- Thread keyboard shortcuts are off while the compose sheet is open above the thread.

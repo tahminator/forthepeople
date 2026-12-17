@@ -65,6 +65,16 @@ func (h *ThreadHandler) Register(api huma.API) {
 	}, h.move)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "delete-thread",
+		Method:        http.MethodDelete,
+		Path:          "/threads/{threadId}",
+		Summary:       "Delete a thread in Trash or Spam forever",
+		Tags:          tags,
+		Security:      httpkit.CookieAuth,
+		DefaultStatus: http.StatusNoContent,
+	}, h.remove)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "get-message-body",
 		Method:      http.MethodGet,
 		Path:        "/messages/{messageId}/body",
@@ -168,6 +178,19 @@ func (h *ThreadHandler) move(ctx context.Context, input *MoveThreadInput) (*stru
 	role := domain.FolderRole(input.Body.To)
 
 	if err := h.messages.UpdateThread(ctx, users.Current(ctx), id, domain.ThreadChange{MoveTo: &role}); err != nil {
+		return nil, problem(ctx, err)
+	}
+
+	return &struct{}{}, nil
+}
+
+func (h *ThreadHandler) remove(ctx context.Context, input *ThreadPathInput) (*struct{}, error) {
+	id, err := httpkit.ParseID(input.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := h.messages.DeleteThread(ctx, users.Current(ctx), id); err != nil {
 		return nil, problem(ctx, err)
 	}
 

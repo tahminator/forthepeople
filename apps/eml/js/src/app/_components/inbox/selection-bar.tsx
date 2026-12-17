@@ -1,24 +1,63 @@
 import {
   ArchiveIcon,
   CheckCheckIcon,
+  InboxIcon,
   MailIcon,
   MailOpenIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "@forthepeople/ui/components/ui/button";
+import { cn } from "@forthepeople/ui/lib/utils";
 
 import type { ThreadSelection } from "@/app/_hooks/use-thread-selection";
 
 interface SelectionBarProps {
   selection: ThreadSelection;
   onArchive: (() => void) | undefined;
+  onRestore: (() => void) | undefined;
   onTrash: (() => void) | undefined;
+  trashLabel: string;
   onToggleRead: () => void;
 }
 
-export function SelectionBar({ selection, onArchive, onTrash, onToggleRead }: SelectionBarProps) {
+interface BarButtonProps {
+  label: string;
+  shortcut?: string;
+  destructive?: boolean;
+  onClick: (() => void) | undefined;
+  children: ReactNode;
+}
+
+function BarButton({ label, shortcut, destructive = false, onClick, children }: BarButtonProps) {
+  if (onClick === undefined) {
+    return null;
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      className={cn("rounded-full", destructive ? "text-destructive" : "text-foreground")}
+      aria-label={label}
+      aria-keyshortcuts={shortcut}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}
+
+export function SelectionBar({
+  selection,
+  onArchive,
+  onRestore,
+  onTrash,
+  trashLabel,
+  onToggleRead,
+}: SelectionBarProps) {
   const anyUnread = selection.selected.some((thread) => thread.unreadCount > 0);
 
   return (
@@ -63,30 +102,15 @@ export function SelectionBar({ selection, onArchive, onTrash, onToggleRead }: Se
         >
           {anyUnread ? <MailOpenIcon /> : <MailIcon />}
         </Button>
-        {onArchive === undefined ? null : (
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="rounded-full text-foreground"
-            aria-label="Archive"
-            aria-keyshortcuts="E"
-            onClick={onArchive}
-          >
-            <ArchiveIcon />
-          </Button>
-        )}
-        {onTrash === undefined ? null : (
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="rounded-full text-destructive"
-            aria-label="Move to Trash"
-            aria-keyshortcuts="#"
-            onClick={onTrash}
-          >
-            <Trash2Icon />
-          </Button>
-        )}
+        <BarButton label="Move to Inbox" onClick={onRestore}>
+          <InboxIcon />
+        </BarButton>
+        <BarButton label="Archive" shortcut="E" onClick={onArchive}>
+          <ArchiveIcon />
+        </BarButton>
+        <BarButton label={trashLabel} shortcut="#" destructive onClick={onTrash}>
+          <Trash2Icon />
+        </BarButton>
       </div>
     </div>
   );

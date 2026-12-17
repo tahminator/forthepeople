@@ -46,7 +46,12 @@ export function useDrafts(mailbox: string) {
 }
 
 export function useDraft(draftId: string) {
-  return $api.useQuery("get", "/api/drafts/{draftId}", { params: { path: { draftId } } });
+  return $api.useQuery(
+    "get",
+    "/api/drafts/{draftId}",
+    { params: { path: { draftId } } },
+    { refetchOnMount: "always" },
+  );
 }
 
 export function useLatestDraft(): (draftId: string) => Promise<Draft> {

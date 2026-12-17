@@ -15,12 +15,12 @@ func parseUint32(value string) (uint32, error) {
 	return uint32(parsed), err
 }
 
-func (p *Provider) Modify(ctx context.Context, account mail.Account, request mail.ModifyRequest) error {
+func uidsByFolder(messages []mail.MessageRef) (map[string]*imapv2.UIDSet, []string) {
 	byFolder := map[string]*imapv2.UIDSet{}
 
 	var order []string
 
-	for _, ref := range request.Messages {
+	for _, ref := range messages {
 		for _, location := range ref.Folders {
 			uid, ok := parseUID(location)
 			if !ok {
@@ -37,6 +37,12 @@ func (p *Provider) Modify(ctx context.Context, account mail.Account, request mai
 			set.AddNum(uid)
 		}
 	}
+
+	return byFolder, order
+}
+
+func (p *Provider) Modify(ctx context.Context, account mail.Account, request mail.ModifyRequest) error {
+	byFolder, order := uidsByFolder(request.Messages)
 
 	if len(order) == 0 {
 		return nil

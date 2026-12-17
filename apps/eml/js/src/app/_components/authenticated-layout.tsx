@@ -3,6 +3,7 @@ import { PageSkeleton } from "@forthepeople/ui/components/skeletons";
 import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
 
 import { AppShell } from "@/app/_components/app-shell";
+import { DeleteForeverDialog } from "@/components/delete-forever-dialog";
 import { MessageListSkeleton } from "@/components/skeletons";
 
 export function AuthenticatedLayout() {
@@ -21,6 +22,7 @@ export function AuthenticatedLayout() {
       }
     >
       <AppShell />
+      <DeleteForeverDialog />
     </AuthGate>
   );
 }

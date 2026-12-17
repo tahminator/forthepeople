@@ -1,20 +1,15 @@
-import { useSearchParams } from "react-router";
-import { z } from "zod";
-
-import { Page } from "@forthepeople/ui/components/page";
-
+import { InboxHeader } from "@/app/_components/inbox/inbox-header";
 import { DraftList } from "@/app/drafts/_components/draft-list";
-
-const scopeSchema = z.uuid();
+import { useMailboxScope } from "@/lib/hooks/use-mailbox-scope";
 
 export function DraftsPage() {
-  const [params] = useSearchParams();
-  const requested = scopeSchema.safeParse(params.get("mailbox"));
-  const scope = requested.success ? requested.data : "all";
+  const scope = useMailboxScope();
+  const mailbox = scope.mailboxId ?? "all";
 
   return (
-    <Page title="Drafts">
-      <DraftList key={scope} scope={scope} />
-    </Page>
+    <div className="flex flex-1 flex-col gap-3">
+      <InboxHeader scope={scope} subtitle="Drafts" />
+      <DraftList key={mailbox} scope={mailbox} />
+    </div>
   );
 }

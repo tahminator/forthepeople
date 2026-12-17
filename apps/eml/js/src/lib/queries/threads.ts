@@ -23,6 +23,38 @@ import type { Thread } from "@/lib/types/api";
 
 export type { MoveThreadVariables, ThreadFilters } from "@/lib/queries/thread-cache";
 
+const pendingMoves = new Map<string, Promise<void>>();
+
+function queueMove(variables: MoveThreadVariables): Promise<void> {
+  const previous = pendingMoves.get(variables.threadId) ?? Promise.resolve();
+  const next = previous.catch(() => null).then(() => postMove(variables));
+
+  pendingMoves.set(variables.threadId, next);
+
+  return next;
+}
+
+const movesInFlight = new Map<string, number>();
+
+function startMove(threadId: string) {
+  movesInFlight.set(threadId, (movesInFlight.get(threadId) ?? 0) + 1);
+}
+
+function finishMove(threadId: string): boolean {
+  const left = (movesInFlight.get(threadId) ?? 1) - 1;
+
+  if (left > 0) {
+    movesInFlight.set(threadId, left);
+
+    return false;
+  }
+
+  movesInFlight.delete(threadId);
+  pendingMoves.delete(threadId);
+
+  return true;
+}
+
 async function postMove({ threadId, to }: MoveThreadVariables) {
   const { error } = await fetchClient.request("post", "/api/threads/{threadId}/move", {
     params: { path: { threadId } },
@@ -130,8 +162,9 @@ export function useMoveThread() {
 
   return useMutation({
     mutationKey: ["post", "/api/threads/{threadId}/move"],
-    mutationFn: postMove,
+    mutationFn: queueMove,
     onMutate: async (variables) => {
+      startMove(variables.threadId);
       await queryClient.cancelQueries({ queryKey: threadsKey });
 
       const saved = snapshot(queryClient, threadsKey);
@@ -144,11 +177,39 @@ export function useMoveThread() {
       restore(queryClient, saved);
     },
     onSettled: async (_data, _error, variables) => {
+      if (!finishMove(variables.threadId)) {
+        return;
+      }
+
       await Promise.all([
         invalidateMail(queryClient),
         queryClient.invalidateQueries({ queryKey: threadQueryKey(variables.threadId) }),
       ]);
     },
+  });
+}
+
+export function useDeleteThread() {
+  const queryClient = useQueryClient();
+
+  return $api.useMutation("delete", "/api/threads/{threadId}", {
+    onMutate: async ({ params }) => {
+      await queryClient.cancelQueries({ queryKey: threadsKey });
+
+      const saved = snapshot(queryClient, threadsKey);
+
+      queryClient.setQueriesData<ThreadPages>({ queryKey: threadsKey }, (data) =>
+        data === undefined
+          ? data
+          : mapSummaries(data, (item) => (item.id === params.path.threadId ? null : item)),
+      );
+
+      return saved;
+    },
+    onError: (_error, _variables, saved) => {
+      restore(queryClient, saved);
+    },
+    onSettled: () => invalidateMail(queryClient),
   });
 }
 
