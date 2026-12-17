@@ -4,7 +4,8 @@ eml catches up with cal's bar for speed and touch: no loader after the first ope
 
 ## 1. Instant open
 
-- me, mailboxes and unread counts are kept in localStorage (`eml:boot`), and the mail cache (lists, threads, bodies) in IndexedDB. On open the app restores them before the first render (capped at 600ms) and refreshes in the background, so only the very first visit shows a skeleton. Clearing local data removes both.
+- me, mailboxes and unread counts are kept in localStorage (`eml:boot`), and the mail cache (lists, threads, bodies) in IndexedDB. On open the app restores them before the first render (capped at 600ms) and refreshes in the background, so only the very first visit shows a skeleton. Clearing local data removes both. Each localStorage entry keeps its own fetch time, and a write keeps whichever copy is newer, so a stale tab can't overwrite fresher data.
+- Removing a mailbox is optimistic: the mailbox, its threads in every cached list, its unread count and its cached threads leave the query cache (and so the offline caches) before the request returns, and come back with an error toast if it fails. Whenever the mailbox list loads, cached threads and counts of a mailbox that is no longer in it are purged too (`lib/queries/mailbox-data.ts`).
 - Route errors show the family's error screen with **Try again** instead of the router's default page. A stale chunk after a deploy reloads once.
 
 ## 2. Moves answer at once
