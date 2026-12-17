@@ -27,7 +27,6 @@ export type AppConfig = {
   dockerRepository: string;
   dockerImage: string;
   kustomizationFilePath: string;
-  productionDatabaseUrlEnv: string;
   lastStandaloneVersion: string;
 };
 
@@ -42,7 +41,6 @@ export function appConfig(app: App): AppConfig {
     dockerRepository: app,
     dockerImage: `${DOCKER_HUB_USERNAME}/${app}`,
     kustomizationFilePath: `base/production/${app}/kustomization.yaml`,
-    productionDatabaseUrlEnv: `${app.toUpperCase()}_PRODUCTION_MIGRATION_DATABASE_URL`,
     lastStandaloneVersion: APP_CONFIG[app].lastStandaloneVersion,
   };
 }

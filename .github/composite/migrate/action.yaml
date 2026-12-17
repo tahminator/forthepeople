@@ -1,5 +1,5 @@
 name: Migrate database
-description: Apply an app's pending migrations to its production database at <APP>_PRODUCTION_MIGRATION_DATABASE_URL
+description: Apply an app's pending migrations to its production database, named after the app, on the shared PRODUCTION_MIGRATION_DATABASE_* server
 
 inputs:
   APP:

@@ -3,7 +3,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { appConfig, appOption } from "../lib/consts";
-import { parseCiEnv } from "../lib/env";
+import { parseCiEnv, productionDatabaseUrl } from "../lib/env";
 import { describeSchemaVersion, migrateDown, readSchemaVersion } from "../lib/migrations";
 import {
   deployToProduction,
@@ -41,17 +41,12 @@ const { app, prId, sha, author, runUrl } = await yargs(hideBin(process.argv))
 
 async function main() {
   const config = appConfig(app);
-  const {
-    _GITHUB_APP_APP_ID,
-    _GITHUB_APP_INSTALLATION_ID,
-    _GITHUB_APP_PEM_CONTENT,
-    [config.productionDatabaseUrlEnv]: databaseUrl,
-  } = parseCiEnv([
+  const { _GITHUB_APP_APP_ID, _GITHUB_APP_INSTALLATION_ID, _GITHUB_APP_PEM_CONTENT } = parseCiEnv([
     "_GITHUB_APP_APP_ID",
     "_GITHUB_APP_INSTALLATION_ID",
     "_GITHUB_APP_PEM_CONTENT",
-    config.productionDatabaseUrlEnv,
   ]);
+  const databaseUrl = productionDatabaseUrl(app);
 
   const ghClient = await GitHubClient.createWithGithubAppToken({
     appId: _GITHUB_APP_APP_ID,
