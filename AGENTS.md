@@ -62,7 +62,7 @@ just install                 # Go modules and JS dependencies
 just gen                     # openapi.json and TypeScript API types for every app
 just lint [app]              # lint-go and lint-js, for everything or one app plus the shared code it uses
 just lint-go [app]           # golangci-lint, nocomments, secretguard and bccguard
-just lint-js [app]           # codegen, then typecheck, oxlint and oxfmt --check
+just lint-js [app]           # codegen for every app (platform types check against all three), then typecheck, oxlint and oxfmt --check
 just fmt-check-go [app]      # Go formatting without changing files
 just fmt                     # format Go and JS
 just fix                     # apply lint autofixes

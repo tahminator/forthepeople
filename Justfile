@@ -36,8 +36,7 @@ lint-go app="":
     go run ./tools/bccguard ./apps/eml
 
 [doc("Typecheck, oxlint and oxfmt --check every JS package, or one app and the packages it uses")]
-lint-js app="":
-    just {{ if app == "" { "gen" } else { app + " gen" } }}
+lint-js app="": gen
     pnpm {{ if app == "" { "--recursive" } else { "--filter '{apps/" + app + "/js}...'" } }} run check
 
 [doc("Check Go formatting without changing files")]
