@@ -8,6 +8,7 @@ import { detectPlatform, isDesktopPlatform } from "@forthepeople/platform/lib/pw
 import { TextSizeProvider } from "@forthepeople/ui/components/text-size-provider";
 import { ThemeProvider, useTheme } from "@forthepeople/ui/components/theme-provider";
 import { Toaster } from "@forthepeople/ui/components/ui/sonner";
+import { useExternalLinks } from "@forthepeople/ui/lib/hooks/use-external-links";
 import { useIsStandalone } from "@forthepeople/ui/lib/hooks/use-is-standalone";
 
 declare global {
@@ -34,6 +35,8 @@ interface PlatformRootProps {
 export function PlatformRoot({ config, restoreScroll = false }: PlatformRootProps) {
   const standalone = useIsStandalone();
   const consent = useMatch("/consent") !== null;
+
+  useExternalLinks();
 
   return (
     <AppConfigContext.Provider value={config}>
