@@ -14,10 +14,7 @@ const chips: { flag: FilterFlag; label: string; Icon: LucideIcon }[] = [
 
 export function FilterChips({ scope }: { scope: MailboxScope }) {
   return (
-    <fieldset
-      aria-label="Filters"
-      className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto border-0 px-4 py-0"
-    >
+    <fieldset aria-label="Filters" className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
       {chips.map(({ flag, label, Icon }) => {
         const active = scope[flag];
 
