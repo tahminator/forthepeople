@@ -8,9 +8,36 @@ function ContextMenu({ ...props }: React.ComponentProps<typeof ContextMenuPrimit
 }
 
 function ContextMenuTrigger({
+  mouseOnly = false,
+  onPointerDown,
+  onContextMenu,
   ...props
-}: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
-  return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />;
+}: React.ComponentProps<typeof ContextMenuPrimitive.Trigger> & {
+  mouseOnly?: boolean;
+}) {
+  const lastPointer = React.useRef("mouse");
+
+  return (
+    <ContextMenuPrimitive.Trigger
+      data-slot="context-menu-trigger"
+      onPointerDown={(event) => {
+        lastPointer.current = event.pointerType;
+        onPointerDown?.(event);
+
+        if (mouseOnly && event.pointerType !== "mouse") {
+          event.preventDefault();
+        }
+      }}
+      onContextMenu={(event) => {
+        onContextMenu?.(event);
+
+        if (mouseOnly && event.isTrusted && lastPointer.current !== "mouse") {
+          event.preventDefault();
+        }
+      }}
+      {...props}
+    />
+  );
 }
 
 function ContextMenuGroup({ ...props }: React.ComponentProps<typeof ContextMenuPrimitive.Group>) {

@@ -1,8 +1,8 @@
 import { QueryContent } from "@forthepeople/ui/components/query-content";
 import { DetailListSkeleton } from "@forthepeople/ui/components/skeletons";
 
-import { EditScopeDialog, EventDeleteDialog } from "@/app/events/_components/event-dialogs";
 import { EventDetails } from "@/components/event-card/event-details";
+import { EditScopeDialog, EventDeleteDialog } from "@/components/event-dialogs";
 import { RsvpControl } from "@/components/rsvp-control";
 import type { useEventDetail } from "@/lib/hooks/use-event-detail";
 

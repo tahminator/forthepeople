@@ -2,6 +2,7 @@ import { VideoIcon } from "lucide-react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
+import { EventContextMenu } from "@/components/event-context-menu";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { isDeclined, isInvitation } from "@/lib/event-status";
 import type { Event } from "@/lib/types/calendar";
@@ -80,8 +81,10 @@ export function EventChip({
   }
 
   return (
-    <button type="button" style={eventColorStyle(color)} className={classes} onClick={onClick}>
-      {content}
-    </button>
+    <EventContextMenu event={event} onOpen={onClick}>
+      <button type="button" style={eventColorStyle(color)} className={classes} onClick={onClick}>
+        {content}
+      </button>
+    </EventContextMenu>
   );
 }
