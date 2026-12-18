@@ -93,9 +93,7 @@ export function useQuickCreateState() {
     }
   };
 
-  const begin = (start: Date) => {
-    const end = new Date(start.getTime() + HOUR_MS);
-
+  const begin = (start: Date, end = new Date(start.getTime() + HOUR_MS)) => {
     setDraft((prev) => ({
       start,
       end,

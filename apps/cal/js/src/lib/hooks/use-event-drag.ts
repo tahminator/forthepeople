@@ -48,7 +48,7 @@ function stopClick(event: globalThis.MouseEvent) {
   event.preventDefault();
 }
 
-function suppressNextClick() {
+export function suppressNextClick() {
   const stop = stopClick;
 
   globalThis.addEventListener("click", stop, { capture: true, once: true });
