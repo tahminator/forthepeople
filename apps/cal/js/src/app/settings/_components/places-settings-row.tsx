@@ -1,10 +1,11 @@
-import { HouseIcon } from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 
 import { SettingsLinkRow } from "@forthepeople/platform/components/settings/settings-link-row";
 
 import { useTravelSettings } from "@/lib/queries/travel";
 
-export const homeSettingsTerms = [
+export const placesSettingsTerms = [
+  "places",
   "home",
   "address",
   "travel",
@@ -14,25 +15,24 @@ export const homeSettingsTerms = [
   "maps",
 ];
 
-function homeValue(address: string | undefined): string | undefined {
+function placesValue(address: string | undefined): string | undefined {
   if (address === undefined) {
     return undefined;
   }
 
-  return address === "" ? "Not set" : address;
+  return address === "" ? "No home set" : address;
 }
 
-export function HomeSettingsRow() {
+export function PlacesSettingsRow() {
   const settings = useTravelSettings();
-  const address = settings.data?.homeAddress;
 
   return (
     <SettingsLinkRow
-      to="/settings/home"
-      icon={<HouseIcon />}
+      to="/settings/places"
+      icon={<MapPinIcon />}
       iconClassName="bg-success/15 text-success"
-      title="Home"
-      value={homeValue(address)}
+      title="Places"
+      value={placesValue(settings.data?.homeAddress)}
     />
   );
 }

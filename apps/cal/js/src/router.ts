@@ -143,12 +143,16 @@ export const router = createMemoryRouter(
                   },
                 },
                 {
-                  path: "home",
+                  path: "places",
                   lazy: async () => {
-                    const { HomePage } = await import("@/app/settings/home/home.Page");
+                    const { PlacesPage } = await import("@/app/settings/places/places.Page");
 
-                    return { Component: HomePage };
+                    return { Component: PlacesPage };
                   },
+                },
+                {
+                  path: "home",
+                  loader: () => redirect("/settings/places"),
                 },
                 appearanceRoute,
                 {

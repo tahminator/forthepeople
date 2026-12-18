@@ -5,7 +5,9 @@ import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
 import { Switch } from "@forthepeople/ui/components/ui/switch";
 
 import { FormRow } from "@/app/_components/event-form/form-row";
+import { AddressField } from "@/components/address-field";
 import type { DraftFormState } from "@/lib/draft-fields";
+import { useTravelSettings } from "@/lib/queries/travel";
 
 export interface SectionProps {
   form: DraftFormState;
@@ -14,20 +16,23 @@ export interface SectionProps {
 
 function LocationRows({ form, onChange }: SectionProps) {
   const meetId = useId();
+  const suggest = useTravelSettings().data?.enabled === true;
 
   return (
     <>
       <ListRow className="min-h-12 py-1.5 not-first:before:left-12">
-        <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-        <input
-          aria-label="Location"
+        <AddressField
+          label="Location"
           name="location"
           placeholder="Location"
           value={form.location}
-          onChange={(event) => {
-            onChange({ ...form, location: event.target.value });
+          suggest={suggest}
+          leading={
+            <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+          }
+          onChange={(location) => {
+            onChange({ ...form, location });
           }}
-          className="min-w-0 flex-1 bg-transparent type-body outline-none placeholder:text-muted-foreground"
         />
       </ListRow>
       <FormRow icon={<VideoIcon />} label="Google Meet" htmlFor={meetId}>

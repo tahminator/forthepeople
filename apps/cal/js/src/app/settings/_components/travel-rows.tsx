@@ -63,7 +63,7 @@ export function TravelSection() {
   return (
     <ListSection
       header="Leave alerts"
-      footer="Trips start from your home address in Settings. Change how you get to one event from the event itself."
+      footer="Trips start from your home address in Places. Change how you get to one event from the event itself."
     >
       <ListRow className="py-3">
         <div className="w-full">

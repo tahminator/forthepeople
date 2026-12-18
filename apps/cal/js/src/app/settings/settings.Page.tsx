@@ -5,7 +5,10 @@ import {
   CalendarAccountsSection,
   calendarAccountsTerms,
 } from "@/app/settings/_components/calendar-accounts-section";
-import { HomeSettingsRow, homeSettingsTerms } from "@/app/settings/_components/home-settings-row";
+import {
+  PlacesSettingsRow,
+  placesSettingsTerms,
+} from "@/app/settings/_components/places-settings-row";
 import { useAccounts } from "@/lib/queries/accounts";
 
 export function SettingsPage() {
@@ -19,7 +22,7 @@ export function SettingsPage() {
   return (
     <SettingsLayout
       homeLabel="Schedule"
-      suggestion="Try notifications, home, theme, storage, or account."
+      suggestion="Try notifications, places, theme, storage, or account."
       groups={[
         {
           key: "calendar-accounts",
@@ -28,7 +31,7 @@ export function SettingsPage() {
         },
         settings.preferences([
           settings.notifications,
-          { key: "home", terms: homeSettingsTerms, row: <HomeSettingsRow /> },
+          { key: "places", terms: placesSettingsTerms, row: <PlacesSettingsRow /> },
           settings.appearance,
           settings.storage,
         ]),

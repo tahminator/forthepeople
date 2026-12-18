@@ -4,7 +4,7 @@
   "ignorePatterns": ["src/lib/api/schema.gen.ts"],
   "overrides": [
     {
-      "files": ["src/components/guest-field.tsx"],
+      "files": ["src/components/guest-field.tsx", "src/components/address-field.tsx"],
       "rules": {
         "jsx-a11y/prefer-tag-over-role": "off"
       }
