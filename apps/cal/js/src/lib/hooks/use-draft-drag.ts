@@ -8,7 +8,7 @@ import { suppressNextClick } from "@/lib/hooks/use-event-drag";
 
 export type { DraftDragMode } from "@/lib/draft-drag-range";
 
-const holdMs = 320;
+const holdMs = 250;
 const touchSlop = 8;
 const mouseSlop = 4;
 
