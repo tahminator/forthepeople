@@ -79,7 +79,7 @@ export function TripText({ trip }: { trip: Trip }) {
     return (
       <>
         <span className="type-body">When to leave</span>
-        <Link to="/settings/home" className="type-footnote text-primary">
+        <Link to="/settings/places" className="type-footnote text-primary">
           Add your home address
         </Link>
       </>
