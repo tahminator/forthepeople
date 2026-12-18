@@ -1,16 +1,14 @@
 import { useRef } from "react";
 
 import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
-import { cn } from "@forthepeople/ui/lib/utils";
 
-import { DayColumn, busyForDay, eventKey } from "@/app/_components/calendar/time-grid-day";
+import { DayColumn, busyForDay } from "@/app/_components/calendar/time-grid-day";
 import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
-import { EventChip } from "@/components/event-chip";
-import { formatDayOfMonth, formatHour, formatWeekday } from "@/lib/calendar-format";
+import { AllDayStrip, DayHeaders, columnsStyle } from "@/app/_components/calendar/time-grid-header";
+import { formatHour } from "@/lib/calendar-format";
 import { hourHeightValue, layoutSpans, layoutTimed, minutesToOffset } from "@/lib/calendar-layout";
 import type { SpanPlacement, TimedPlacement } from "@/lib/calendar-layout";
 import {
-  MINUTE_MS,
   dayRange,
   eventRange,
   formatDateParam,
@@ -21,6 +19,7 @@ import {
   rangeMinutes,
 } from "@/lib/calendar-time";
 import type { DateRange } from "@/lib/calendar-time";
+import { useDraftDrag } from "@/lib/hooks/use-draft-drag";
 import { useScrollIntoViewOnce } from "@/lib/hooks/use-scroll-into-view-once";
 import type { Event } from "@/lib/types/calendar";
 
@@ -35,7 +34,7 @@ interface TimeGridProps {
   busy?: Parameters<typeof busyForDay>[0];
   onSelectEvent: (event: Event) => void;
   onSelectDay?: ((day: Date) => void) | undefined;
-  onSelectSlot?: ((start: Date) => void) | undefined;
+  onSelectSlot?: ((start: Date, end?: Date) => void) | undefined;
   onDraftChange?: ((start: Date, end: Date) => void) | undefined;
   onMoveEvent?: ((event: Event) => MoveEventHandler | undefined) | undefined;
 }
@@ -97,99 +96,6 @@ function draftForDay(draft: DateRange | null | undefined, day: Date): DraftMinut
   return { start: minutesIntoDay(draft.start, day), end: minutesIntoDay(draft.end, day) };
 }
 
-function columnsStyle(count: number) {
-  return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
-}
-
-function DayHeaders({
-  days,
-  today,
-  onSelectDay,
-}: {
-  days: readonly Date[];
-  today: Date;
-  onSelectDay?: ((day: Date) => void) | undefined;
-}) {
-  return (
-    <div className="flex">
-      <div className="w-14 shrink-0" />
-      <div className="grid flex-1" style={columnsStyle(days.length)}>
-        {days.map((day) => {
-          const isToday = isSameDay(day, today);
-
-          return (
-            <button
-              key={formatDateParam(day)}
-              type="button"
-              aria-label={day.toDateString()}
-              disabled={onSelectDay === undefined}
-              onClick={() => {
-                onSelectDay?.(day);
-              }}
-              className="flex flex-col items-center gap-0.5 pt-1 pb-2 text-center outline-none"
-            >
-              <span
-                className={cn(
-                  "type-caption1 font-medium",
-                  isToday ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {formatWeekday(day, days.length > 3 ? "narrow" : "short")}
-              </span>
-              <span
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-full type-callout tabular-nums",
-                  isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground",
-                )}
-              >
-                {formatDayOfMonth(day)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function AllDayStrip({
-  days,
-  spans,
-  calendarColors,
-  onSelectEvent,
-}: {
-  days: readonly Date[];
-  spans: readonly SpanPlacement<Event>[];
-  calendarColors: ReadonlyMap<string, string>;
-  onSelectEvent: (event: Event) => void;
-}) {
-  return (
-    <div className="flex min-h-6.5 pb-1.5">
-      <div className="w-14 shrink-0" />
-      <div className="grid flex-1 gap-0.5 px-px" style={columnsStyle(days.length)}>
-        {spans.map((span) => (
-          <div
-            key={`${eventKey(span.item)}-${span.first}-${span.last}`}
-            style={{
-              gridColumn: `${span.first + 1} / ${span.last + 2}`,
-              gridRow: span.row + 1,
-            }}
-          >
-            <EventChip
-              event={span.item}
-              color={calendarColors.get(span.item.calendarId)}
-              compact
-              onClick={() => {
-                onSelectEvent(span.item);
-              }}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function HourGutter({ hours }: { hours: readonly Date[] }) {
   return (
     <div className="relative w-14 shrink-0 select-none">
@@ -230,6 +136,19 @@ export function TimeGrid({
   const showsToday = days.some((day) => isSameDay(day, now));
   const scrollMinutes = showsToday ? minutesIntoDay(now, now) : defaultScrollHour * 60;
 
+  const gridRef = useRef<HTMLDivElement>(null);
+  const beginDraftDrag = useDraftDrag(gridRef, {
+    days,
+    draft: draft ?? null,
+    onCreate: (start, end) => {
+      onSelectSlot?.(start, end);
+    },
+    onChange: (start, end) => {
+      onDraftChange?.(start, end);
+    },
+  });
+  const canDrag = onSelectSlot !== undefined && onDraftChange !== undefined;
+
   useScrollIntoViewOnce(anchorRef, String(days.length));
 
   return (
@@ -251,38 +170,28 @@ export function TimeGrid({
           style={{ top: `calc(${minutesToOffset(scrollMinutes)} + 0.75rem)` }}
         />
         <HourGutter hours={hours} />
-        <div className="grid flex-1 border-r border-border/40" style={columnsStyle(days.length)}>
-          {days.map((day) => {
-            const bounds = dayRange(day);
-
-            return (
-              <DayColumn
-                key={formatDateParam(day)}
-                day={day}
-                hours={hourMarks(day)}
-                totalMinutes={rangeMinutes(bounds)}
-                wide={days.length <= 3}
-                placements={timedForDay(events, day)}
-                nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
-                draft={draftForDay(draft, day)}
-                busy={busyForDay(busy, day)}
-                calendarColors={calendarColors}
-                onSelectEvent={onSelectEvent}
-                onSelectSlot={onSelectSlot}
-                onMoveEvent={onMoveEvent}
-                onDraftChange={
-                  onDraftChange === undefined
-                    ? undefined
-                    : (start, end) => {
-                        onDraftChange(
-                          new Date(bounds.start.getTime() + start * MINUTE_MS),
-                          new Date(bounds.start.getTime() + end * MINUTE_MS),
-                        );
-                      }
-                }
-              />
-            );
-          })}
+        <div
+          ref={gridRef}
+          className="grid flex-1 border-r border-border/40"
+          style={columnsStyle(days.length)}
+        >
+          {days.map((day) => (
+            <DayColumn
+              key={formatDateParam(day)}
+              day={day}
+              hours={hourMarks(day)}
+              wide={days.length <= 3}
+              placements={timedForDay(events, day)}
+              nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
+              draft={draftForDay(draft, day)}
+              busy={busyForDay(busy, day)}
+              calendarColors={calendarColors}
+              onSelectEvent={onSelectEvent}
+              onSelectSlot={onSelectSlot}
+              onMoveEvent={onMoveEvent}
+              onDraftDragStart={canDrag ? beginDraftDrag : undefined}
+            />
+          ))}
         </div>
       </div>
     </div>

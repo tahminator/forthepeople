@@ -8,6 +8,7 @@ import { formatTime, formatTimeRange } from "@/lib/calendar-format";
 import { minutesToOffset } from "@/lib/calendar-layout";
 import type { TimedPlacement } from "@/lib/calendar-layout";
 import { MINUTE_MS, formatDateParam } from "@/lib/calendar-time";
+import type { DraftDragBegin } from "@/lib/hooks/use-draft-drag";
 import { useEventDrag } from "@/lib/hooks/use-event-drag";
 import type { DragTarget } from "@/lib/hooks/use-event-drag";
 import type { Event } from "@/lib/types/calendar";
@@ -42,9 +43,11 @@ function NowIndicator({ minutes }: { minutes: number }) {
 function SlotGrid({
   hours,
   onSelectSlot,
+  onDragStart,
 }: {
   hours: readonly Date[];
   onSelectSlot?: ((start: Date) => void) | undefined;
+  onDragStart?: DraftDragBegin | undefined;
 }) {
   if (onSelectSlot === undefined) {
     return null;
@@ -62,7 +65,10 @@ function SlotGrid({
           onClick={() => {
             onSelectSlot(slot);
           }}
-          className="block w-full text-left outline-none focus-visible:bg-accent"
+          onPointerDown={(event) => {
+            onDragStart?.(event, "create");
+          }}
+          className="block w-full text-left outline-none select-none [-webkit-touch-callout:none] focus-visible:bg-accent"
           style={{ height: `calc(var(--hour-height) / ${slotsPerHour})` }}
         />
       );
@@ -137,7 +143,6 @@ function PlacedEvent({
 export function DayColumn({
   day,
   hours,
-  totalMinutes,
   wide,
   placements,
   nowMinutes,
@@ -146,12 +151,11 @@ export function DayColumn({
   calendarColors,
   onSelectEvent,
   onSelectSlot,
-  onDraftChange,
+  onDraftDragStart,
   onMoveEvent,
 }: {
   day: Date;
   hours: readonly Date[];
-  totalMinutes: number;
   wide: boolean;
   placements: readonly TimedPlacement<Event>[];
   nowMinutes: number | null;
@@ -160,7 +164,7 @@ export function DayColumn({
   calendarColors: ReadonlyMap<string, string>;
   onSelectEvent: (event: Event) => void;
   onSelectSlot?: ((start: Date) => void) | undefined;
-  onDraftChange?: ((start: number, end: number) => void) | undefined;
+  onDraftDragStart?: DraftDragBegin | undefined;
   onMoveEvent?: ((event: Event) => MoveEventHandler | undefined) | undefined;
 }) {
   return (
@@ -169,7 +173,7 @@ export function DayColumn({
       className="relative border-l border-border/40"
       style={{ height: `calc(var(--hour-height) * ${hours.length})` }}
     >
-      <SlotGrid hours={hours} onSelectSlot={onSelectSlot} />
+      <SlotGrid hours={hours} onSelectSlot={onSelectSlot} onDragStart={onDraftDragStart} />
 
       {hours.map((hour, index) =>
         index === 0 ? null : (
@@ -196,13 +200,8 @@ export function DayColumn({
         />
       ))}
 
-      {draft === null || onDraftChange === undefined ? null : (
-        <DraftBlock
-          start={draft.start}
-          end={draft.end}
-          total={totalMinutes}
-          onChange={onDraftChange}
-        />
+      {draft === null || onDraftDragStart === undefined ? null : (
+        <DraftBlock start={draft.start} end={draft.end} onDragStart={onDraftDragStart} />
       )}
 
       {nowMinutes === null ? null : <NowIndicator minutes={nowMinutes} />}
