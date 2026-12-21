@@ -262,10 +262,12 @@ func serve() error {
 			Searcher:     mcpMessages,
 			Threads:      mcpMessages,
 			Bodies:       mcpMessages,
+			Attachments:  mcpMessages,
 			Unread:       mcpMessages,
 			Drafts:       mcpDrafts,
 			Sender:       mcpDrafts,
 			Unsubscriber: unsubscribeService,
+			Organizer:    mcpMessages,
 			Limiter:      rateLimiter,
 			Recorder:     recorder,
 			Config: mcpserver.Config{

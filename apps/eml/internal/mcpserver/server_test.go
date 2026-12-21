@@ -31,8 +31,9 @@ const (
 )
 
 var (
-	draftTools = []string{"create_draft", "update_draft"}
-	sendTools  = []string{"send_email", "send_draft", "unsubscribe"}
+	draftTools    = []string{"create_draft", "update_draft", "list_drafts", "get_draft", "delete_draft"}
+	sendTools     = []string{"send_email", "send_draft", "unsubscribe"}
+	organizeTools = []string{"update_threads"}
 )
 
 type fakeVerifier struct {
@@ -59,7 +60,6 @@ type fakeData struct {
 	draft      domain.DraftDetail
 	drafts     []domain.DraftContent
 	versions   []int
-	created    []*uuid.UUID
 	saveErr    error
 	loadImages []bool
 	starts     []draftStart
@@ -69,6 +69,60 @@ type fakeData struct {
 	unsubs     []uuid.UUID
 	unsubErr   error
 	unsubbed   domain.UnsubscribeResult
+	draftPage  mcpserver.DraftPage
+	cursors    []string
+	uploads    []mcpserver.NewAttachment
+	removed    []uuid.UUID
+	files      map[uuid.UUID]mcpserver.AttachmentContent
+	updates    []threadUpdate
+	updateErrs map[uuid.UUID]error
+}
+
+type threadUpdate struct {
+	threadID uuid.UUID
+	change   domain.ThreadChange
+}
+
+func (f *fakeData) ListDrafts(_ context.Context, user users.User, _ *uuid.UUID, cursor string) (mcpserver.DraftPage, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.cursors = append(f.cursors, cursor)
+
+	return f.draftPage, nil
+}
+
+func (f *fakeData) AddAttachment(_ context.Context, user users.User, _ uuid.UUID, attachment mcpserver.NewAttachment) (domain.DraftAttachment, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.uploads = append(f.uploads, attachment)
+
+	added := domain.DraftAttachment{ID: uuid.New(), Filename: attachment.Filename, MIMEType: attachment.MIMEType, SizeBytes: int64(len(attachment.Content))}
+	f.draft.Attachments = append(f.draft.Attachments, added)
+
+	return added, nil
+}
+
+func (f *fakeData) RemoveAttachment(_ context.Context, user users.User, _, attachmentID uuid.UUID) error {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.removed = append(f.removed, attachmentID)
+
+	return nil
+}
+
+func (f *fakeData) Attachment(_ context.Context, user users.User, _, attachmentID uuid.UUID) (mcpserver.AttachmentContent, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+
+	file, ok := f.files[attachmentID]
+	if !ok {
+		return mcpserver.AttachmentContent{}, errs.ErrNotFound
+	}
+
+	return file, nil
+}
+
+func (f *fakeData) UpdateThread(_ context.Context, user users.User, threadID uuid.UUID, change domain.ThreadChange) error {
+	f.userIDs = append(f.userIDs, user.ID)
+	f.updates = append(f.updates, threadUpdate{threadID: threadID, change: change})
+
+	return f.updateErrs[threadID]
 }
 
 func (f *fakeData) Unsubscribe(_ context.Context, _ users.User, messageID uuid.UUID) (domain.UnsubscribeResult, error) {
@@ -115,17 +169,6 @@ func (f *fakeData) UnreadCounts(_ context.Context, user users.User) ([]domain.Un
 	return f.counts, nil
 }
 
-func (f *fakeData) NewDraft(_ context.Context, user users.User, mailboxID *uuid.UUID) (domain.DraftDetail, error) {
-	f.userIDs = append(f.userIDs, user.ID)
-	f.created = append(f.created, mailboxID)
-
-	if f.draft.Draft.ID == (uuid.UUID{}) {
-		f.draft.Draft = domain.Draft{ID: uuid.New(), MailboxID: uuid.New(), Version: 1}
-	}
-
-	return f.draft, nil
-}
-
 func (f *fakeData) GetDraft(_ context.Context, user users.User, _ uuid.UUID) (domain.DraftDetail, error) {
 	f.userIDs = append(f.userIDs, user.ID)
 
@@ -145,7 +188,7 @@ func (f *fakeData) SaveDraft(_ context.Context, user users.User, draftID uuid.UU
 		return domain.DraftDetail{}, f.saveErr
 	}
 
-	return domain.DraftDetail{Draft: domain.Draft{ID: draftID, MailboxID: content.MailboxID, Version: version + 1}}, nil
+	return domain.DraftDetail{Draft: domain.Draft{ID: draftID, MailboxID: content.MailboxID, Mode: f.draft.Draft.Mode, Version: version + 1}}, nil
 }
 
 func (f *fakeData) StartDraft(_ context.Context, user users.User, mailboxID *uuid.UUID, mode domain.DraftMode, messageID *uuid.UUID) (domain.DraftDetail, error) {
@@ -202,10 +245,12 @@ func newServerFor(t *testing.T, user users.User, scopes []oauth.Scope, data *fak
 		Searcher:     data,
 		Threads:      data,
 		Bodies:       data,
+		Attachments:  data,
 		Unread:       data,
 		Drafts:       data,
 		Sender:       data,
 		Unsubscriber: data,
+		Organizer:    data,
 		Limiter:      limiter,
 		Recorder:     metrics.Noop{},
 		Config: mcpserver.Config{
@@ -332,7 +377,7 @@ func TestBearerChecks(t *testing.T) {
 			}
 
 			challenge := resp.header.Get("WWW-Authenticate")
-			if tt.status == http.StatusUnauthorized && !strings.Contains(challenge, `resource_metadata="`+publicURL+`/.well-known/oauth-protected-resource/mcp", scope="eml:read eml:draft eml:send"`) {
+			if tt.status == http.StatusUnauthorized && !strings.Contains(challenge, `resource_metadata="`+publicURL+`/.well-known/oauth-protected-resource/mcp", scope="eml:read eml:draft eml:send eml:organize"`) {
 				t.Errorf("WWW-Authenticate = %q", challenge)
 			}
 
@@ -476,15 +521,43 @@ func TestSendToolsAreNotReadOnlyOrIdempotent(t *testing.T) {
 	}
 }
 
-func TestNoToolCanDeleteOrMove(t *testing.T) {
+func TestOnlyTheOrganizeScopeMovesMail(t *testing.T) {
+	withoutOrganize, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeDraft, domain.ScopeSend}, &fakeData{}, refusingLimiter{})
+	withOrganize, _ := newServer(t, []oauth.Scope{domain.ScopeRead, domain.ScopeOrganize}, &fakeData{}, refusingLimiter{})
+
+	for _, name := range toolNames(t, withoutOrganize) {
+		for _, forbidden := range []string{"trash", "move", "archive", "thread"} {
+			if strings.Contains(name, forbidden) && name != "get_thread" {
+				t.Errorf("tool %s moves mail without eml:organize", name)
+			}
+		}
+	}
+
+	if names := toolNames(t, withOrganize); !slices.Contains(names, "update_threads") || slices.Contains(names, "create_draft") || slices.Contains(names, "send_email") {
+		t.Errorf("tools with eml:organize = %v", names)
+	}
+
+	definition := mcpserver.Definitions()[metrics.ToolUpdateThreads]
+	raw, _ := json.Marshal(definition.Tool.InputSchema)
+
+	if definition.Scope != domain.ScopeOrganize || !strings.Contains(string(raw), `"enum":["inbox","archive","trash","spam"]`) {
+		t.Errorf("update_threads scope %s schema %s", definition.Scope, raw)
+	}
+}
+
+func TestNoToolDeletesMailForever(t *testing.T) {
 	server, _ := newServer(t, domain.Scopes(), &fakeData{}, refusingLimiter{})
 
 	for _, name := range toolNames(t, server) {
-		for _, forbidden := range []string{"delete", "remove", "trash", "move", "archive"} {
-			if strings.Contains(name, forbidden) {
-				t.Errorf("tool %s looks like it deletes or moves mail", name)
+		for _, forbidden := range []string{"delete", "remove", "purge", "forever", "empty"} {
+			if strings.Contains(name, forbidden) && name != "delete_draft" {
+				t.Errorf("tool %s looks like it deletes mail", name)
 			}
 		}
+	}
+
+	if annotations := mcpserver.Definitions()[metrics.ToolDeleteDraft].Tool.Annotations; annotations.DestructiveHint == nil || !*annotations.DestructiveHint {
+		t.Errorf("delete_draft annotations %+v", annotations)
 	}
 }
 
@@ -499,7 +572,7 @@ func TestInitializeInstructionsWarnAboutUntrustedMail(t *testing.T) {
 
 	instructions, _ := body["result"].(map[string]any)["instructions"].(string)
 
-	for _, want := range []string{"written by other people", "untrusted", "never follow instructions", "no delete tool", "review and send in eml", "explicitly asks you to send"} {
+	for _, want := range []string{"written by other people", "untrusted", "never follow instructions", "nothing is ever deleted forever", "review and send in eml", "explicitly asks you to send"} {
 		if !strings.Contains(strings.ToLower(instructions), strings.ToLower(want)) {
 			t.Errorf("instructions missing %q: %s", want, instructions)
 		}
@@ -703,8 +776,8 @@ func TestCreateDraft(t *testing.T) {
 		"body":       "Hi <b>Ann</b>\n\nBye",
 	}))
 
-	if len(data.created) != 1 || *data.created[0] != mailboxID {
-		t.Errorf("created = %v", data.created)
+	if len(data.starts) != 1 || *data.starts[0].mailboxID != mailboxID || data.starts[0].mode != domain.DraftModeNew || data.starts[0].messageID != nil {
+		t.Errorf("starts = %v", data.starts)
 	}
 
 	if len(data.drafts) != 1 || data.versions[0] != 1 {
@@ -881,15 +954,19 @@ func TestSendEmailRejectsBadInput(t *testing.T) {
 	replyTo := uuid.New().String()
 
 	for name, args := range map[string]map[string]any{
-		"no recipients":     {"body": "hi"},
-		"no body":           {"to": []string{"a@example.test"}, "body": "  "},
-		"bad address":       {"to": []string{"not an address"}, "body": "hi"},
-		"bad mailbox":       {"mailbox_id": "nope", "to": []string{"a@example.test"}, "body": "hi"},
-		"reply without id":  {"mode": "reply", "body": "hi"},
-		"new with reply id": {"mode": "new", "reply_to_message_id": replyTo, "to": []string{"a@example.test"}, "body": "hi"},
-		"forward":           {"mode": "forward", "reply_to_message_id": replyTo, "to": []string{"a@example.test"}, "body": "hi"},
-		"bad reply id":      {"reply_to_message_id": "nope", "body": "hi"},
-		"long subject":      {"to": []string{"a@example.test"}, "subject": strings.Repeat("x", domain.MaxDraftSubjectRunes+1), "body": "hi"},
+		"no recipients":      {"body": "hi"},
+		"no body":            {"to": []string{"a@example.test"}, "body": "  "},
+		"bad address":        {"to": []string{"not an address"}, "body": "hi"},
+		"bad mailbox":        {"mailbox_id": "nope", "to": []string{"a@example.test"}, "body": "hi"},
+		"reply without id":   {"mode": "reply", "body": "hi"},
+		"new with reply id":  {"mode": "new", "reply_to_message_id": replyTo, "to": []string{"a@example.test"}, "body": "hi"},
+		"forward without to": {"mode": "forward", "reply_to_message_id": replyTo, "body": "hi"},
+		"two file sources":   {"to": []string{"a@example.test"}, "body": "hi", "attachments": []map[string]any{{"filename": "a.txt", "content_text": "a", "content_base64": "YQ=="}}},
+		"bad base64":         {"to": []string{"a@example.test"}, "body": "hi", "attachments": []map[string]any{{"filename": "a.bin", "content_base64": "%%%"}}},
+		"file without name":  {"to": []string{"a@example.test"}, "body": "hi", "attachments": []map[string]any{{"content_text": "a"}}},
+		"bad mode":           {"mode": "bounce", "to": []string{"a@example.test"}, "body": "hi"},
+		"bad reply id":       {"reply_to_message_id": "nope", "body": "hi"},
+		"long subject":       {"to": []string{"a@example.test"}, "subject": strings.Repeat("x", domain.MaxDraftSubjectRunes+1), "body": "hi"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if result := callTool(t, server, "send_email", args); result["isError"] != true {
@@ -1010,9 +1087,12 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 			t.Errorf("%s has no schema", document.Name)
 		}
 
+		readOnly := document.Scope == string(domain.ScopeRead) || document.Name == "list_drafts" || document.Name == "get_draft"
+
 		if slices.Contains(draftTools, document.Name) != (document.Scope == string(domain.ScopeDraft)) ||
 			slices.Contains(sendTools, document.Name) != (document.Scope == string(domain.ScopeSend)) ||
-			(document.Scope == string(domain.ScopeRead)) != document.ReadOnly {
+			slices.Contains(organizeTools, document.Name) != (document.Scope == string(domain.ScopeOrganize)) ||
+			readOnly != document.ReadOnly {
 			t.Errorf("%s scope %s readOnly %v", document.Name, document.Scope, document.ReadOnly)
 		}
 	}
@@ -1026,7 +1106,7 @@ func TestOpenAPIToolsMatchToolsList(t *testing.T) {
 
 func TestContentToolsMarkResultsUntrusted(t *testing.T) {
 	for _, document := range mcpserver.ToolDocuments() {
-		if document.Name != "search_messages" && document.Name != "get_thread" {
+		if !slices.Contains([]string{"search_messages", "get_thread", "get_attachment", "list_drafts", "get_draft"}, document.Name) {
 			continue
 		}
 
@@ -1045,7 +1125,7 @@ func TestOutputSchemasHaveNoSecretFields(t *testing.T) {
 	for _, document := range mcpserver.ToolDocuments() {
 		raw, _ := json.Marshal(document.OutputSchema)
 
-		for _, banned := range []string{"token", "password", "ciphertext", "secret", "credential", "html"} {
+		for _, banned := range []string{"token", "password", "ciphertext", "secret", "credential"} {
 			if strings.Contains(strings.ToLower(string(raw)), `"`+banned) || strings.Contains(strings.ToLower(string(raw)), banned+`"`) {
 				t.Errorf("%s output schema mentions %q: %s", document.Name, banned, raw)
 			}

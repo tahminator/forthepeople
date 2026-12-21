@@ -4,18 +4,33 @@ import { TermsText } from "@/components/terms-text";
 import { clearLocalData } from "@/lib/mail-cache";
 import { serverPaths } from "@/server-paths";
 
-function limits(allowed: string[]): string {
-  const drafts = allowed.includes("eml:draft");
-
-  if (allowed.includes("eml:send")) {
-    return drafts
-      ? "It can create drafts and send email as you, but it can never delete or move mail."
-      : "It can send email as you, but it can never delete or move mail.";
+function never(send: boolean, organize: boolean): string {
+  if (send) {
+    return organize ? "delete mail forever" : "move or delete mail";
   }
 
-  return drafts
-    ? "It can leave drafts for you to review, but it can never send or delete mail."
-    : "It can only read. It cannot send, delete or change any mail.";
+  return organize ? "send mail or delete it forever" : "send, move or delete mail";
+}
+
+function limits(allowed: string[]): string {
+  const drafts = allowed.includes("eml:draft");
+  const send = allowed.includes("eml:send");
+  const organize = allowed.includes("eml:organize");
+
+  const can = [
+    drafts ? "leave drafts for you to review" : null,
+    send ? "send email as you" : null,
+    organize ? "archive, trash, star and mark your mail" : null,
+  ].filter((phrase) => phrase !== null);
+
+  if (can.length === 0) {
+    return "It can only read. It cannot send, delete or change any mail.";
+  }
+
+  const last = can.pop() ?? "";
+  const capabilities = can.length === 0 ? last : `${can.join(", ")} and ${last}`;
+
+  return `It can ${capabilities}, but it can never ${never(send, organize)}.`;
 }
 
 export const appConfig: AppConfig = {
@@ -48,6 +63,14 @@ export const appConfig: AppConfig = {
         title: "Send email as you",
         subtitle: "It can send new emails, replies and drafts from your connected mailboxes",
         short: "send",
+        defaultAllowed: false,
+      },
+      {
+        scope: "eml:organize",
+        title: "Organize your mail",
+        subtitle:
+          "It can archive, trash, star and mark threads read or unread. Nothing is deleted forever",
+        short: "organize",
         defaultAllowed: false,
       },
     ],

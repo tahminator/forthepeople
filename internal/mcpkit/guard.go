@@ -36,7 +36,10 @@ type Guard struct {
 	ReadScope           oauth.Scope
 	TermsMessage        string
 	TermsUpdatedAt      time.Time
+	MaxRequestBytes     int64
 }
+
+const defaultMaxRequestBytes = 1 << 20
 
 func DefaultCallLimit() ratelimit.Limit {
 	return ratelimit.Limit{Scope: "mcp_grant", Max: 120, Window: time.Minute}
@@ -46,6 +49,11 @@ type grantKey struct{}
 
 func NewHandler(guard Guard, newServer func(grant oauth.AccessGrant, cache *mcp.SchemaCache) *mcp.Server) http.Handler {
 	cache := mcp.NewSchemaCache()
+
+	maxRequestBytes := guard.MaxRequestBytes
+	if maxRequestBytes <= 0 {
+		maxRequestBytes = defaultMaxRequestBytes
+	}
 
 	streamable := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		grant, ok := r.Context().Value(grantKey{}).(oauth.AccessGrant)
@@ -58,7 +66,7 @@ func NewHandler(guard Guard, newServer func(grant oauth.AccessGrant, cache *mcp.
 		Stateless:                  true,
 		JSONResponse:               true,
 		DisableLocalhostProtection: true,
-		MaxRequestBodyBytes:        1 << 20,
+		MaxRequestBodyBytes:        maxRequestBytes,
 	})
 
 	return requireBearer(guard, streamable)
