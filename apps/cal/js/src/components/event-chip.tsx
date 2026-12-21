@@ -1,4 +1,4 @@
-import { VideoIcon } from "lucide-react";
+import { PlaneIcon, VideoIcon } from "lucide-react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
@@ -30,12 +30,16 @@ export function EventChip({
 }: EventChipProps) {
   const declined = isDeclined(event);
   const invitation = isInvitation(event);
+  const away = event.eventType === "outOfOffice";
   const title = event.summary === "" ? "Untitled event" : event.summary;
   const content = (
     <>
       <span aria-hidden="true" className="w-0.75 shrink-0 self-stretch rounded-full bg-event" />
       <span className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <span className={cn("flex gap-1", wrap ? "items-start" : "items-center")}>
+          {away && !narrow ? (
+            <PlaneIcon aria-hidden="true" className="size-3 shrink-0 self-center text-event" />
+          ) : null}
           <span
             className={cn(
               "font-medium",
@@ -68,6 +72,7 @@ export function EventChip({
     "flex w-full min-w-0 items-stretch overflow-hidden rounded-lg event-tint py-0.5 text-left text-foreground transition-opacity active:opacity-80",
     narrow ? "gap-1 px-1" : "gap-1.5 px-1.5",
     invitation && "outline-1 -outline-offset-1 outline-event outline-dashed",
+    away && "event-away",
     declined && "opacity-60",
     className,
   );

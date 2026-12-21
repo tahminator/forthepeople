@@ -147,6 +147,58 @@ func TestEventData(t *testing.T) {
 				EventType:               "default",
 			},
 		},
+		{
+			name: "out of office on whole local days becomes all day",
+			item: &calendarapi.Event{
+				Id:        "ooo",
+				Status:    "confirmed",
+				Summary:   "Out of office",
+				Start:     &calendarapi.EventDateTime{DateTime: "2026-12-24T00:00:00-05:00", TimeZone: "America/New_York"},
+				End:       &calendarapi.EventDateTime{DateTime: "2026-12-27T00:00:00-05:00", TimeZone: "America/New_York"},
+				EventType: "outOfOffice",
+				OutOfOfficeProperties: &calendarapi.EventOutOfOfficeProperties{
+					AutoDeclineMode: "declineAllConflictingInvitations",
+					DeclineMessage:  "Away",
+				},
+			},
+			want: domain.EventData{
+				ExternalID:              "ooo",
+				Status:                  domain.EventStatusConfirmed,
+				Summary:                 "Out of office",
+				Start:                   time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC),
+				End:                     time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC),
+				AllDay:                  true,
+				TimeZone:                "America/New_York",
+				Attendees:               []domain.Attendee{},
+				GuestsCanSeeOtherGuests: true,
+				Transparency:            "opaque",
+				EventType:               "outOfOffice",
+				OutOfOffice:             domain.OutOfOffice{DeclineMode: domain.DeclineModeAll, DeclineMessage: "Away"},
+			},
+		},
+		{
+			name: "out of office within a day stays timed",
+			item: &calendarapi.Event{
+				Id:                    "ooo-afternoon",
+				Status:                "confirmed",
+				Start:                 &calendarapi.EventDateTime{DateTime: "2026-12-24T13:00:00-05:00", TimeZone: "America/New_York"},
+				End:                   &calendarapi.EventDateTime{DateTime: "2026-12-24T17:00:00-05:00", TimeZone: "America/New_York"},
+				EventType:             "outOfOffice",
+				OutOfOfficeProperties: &calendarapi.EventOutOfOfficeProperties{AutoDeclineMode: "bogus"},
+			},
+			want: domain.EventData{
+				ExternalID:              "ooo-afternoon",
+				Status:                  domain.EventStatusConfirmed,
+				Start:                   time.Date(2026, 12, 24, 18, 0, 0, 0, time.UTC),
+				End:                     time.Date(2026, 12, 24, 22, 0, 0, 0, time.UTC),
+				TimeZone:                "America/New_York",
+				Attendees:               []domain.Attendee{},
+				GuestsCanSeeOtherGuests: true,
+				Transparency:            "opaque",
+				EventType:               "outOfOffice",
+				OutOfOffice:             domain.OutOfOffice{DeclineMode: domain.DeclineModeNone},
+			},
+		},
 	}
 
 	for _, tt := range tests {

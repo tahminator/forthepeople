@@ -22,6 +22,8 @@ const (
 	maxGuests     = 100
 )
 
+const DefaultDeclineMessage = "Declined because I am out of office"
+
 type EventDraftStart struct {
 	Mode       domain.EventDraftMode
 	CalendarID *uuid.UUID
@@ -31,6 +33,7 @@ type EventDraftStart struct {
 	End        *time.Time
 	AllDay     bool
 	TimeZone   string
+	EventType  string
 }
 
 type EventDraftPage struct {
@@ -120,6 +123,15 @@ func (s *DraftService) Create(ctx context.Context, user users.User, input EventD
 }
 
 func (s *DraftService) createNew(ctx context.Context, user users.User, input EventDraftStart) (domain.EventDraft, error) {
+	eventType := input.EventType
+	if eventType == "" {
+		eventType = domain.EventTypeDefault
+	}
+
+	if eventType != domain.EventTypeDefault && eventType != domain.EventTypeOutOfOffice {
+		return domain.EventDraft{}, fmt.Errorf("%w: eventType must be default or outOfOffice", errs.ErrInvalid)
+	}
+
 	cal, err := s.resolveNewCalendar(ctx, user.ID, input.CalendarID)
 	if err != nil {
 		return domain.EventDraft{}, err
@@ -159,19 +171,26 @@ func (s *DraftService) createNew(ctx context.Context, user users.User, input Eve
 		calendarID = &cal.ID
 	}
 
+	fields := domain.EventFields{
+		Start:                   start,
+		End:                     end,
+		AllDay:                  input.AllDay,
+		TimeZone:                zone,
+		Guests:                  []domain.Guest{},
+		GuestsCanSeeOtherGuests: true,
+		EventType:               eventType,
+	}
+
+	if fields.IsOutOfOffice() {
+		fields.OutOfOffice = domain.OutOfOffice{DeclineMode: domain.DeclineModeAll, DeclineMessage: DefaultDeclineMessage}
+	}
+
 	return s.drafts.Create(ctx, user.ID, domain.EventDraft{
 		CalendarID:  calendarID,
 		Mode:        domain.EventDraftModeNew,
 		Scope:       domain.EditScopeInstance,
 		SendUpdates: true,
-		Fields: domain.EventFields{
-			Start:                   start,
-			End:                     end,
-			AllDay:                  input.AllDay,
-			TimeZone:                zone,
-			Guests:                  []domain.Guest{},
-			GuestsCanSeeOtherGuests: true,
-		},
+		Fields:      fields,
 	})
 }
 
@@ -200,13 +219,22 @@ func (s *DraftService) createEdit(ctx context.Context, user users.User, eventID 
 
 	data := event.EventData
 
-	if scope == domain.EditScopeSeries && event.RecurringEventID != nil {
+	liveID := ""
+
+	switch {
+	case scope == domain.EditScopeSeries && event.RecurringEventID != nil:
+		liveID = *event.RecurringEventID
+	case event.IsOutOfOffice() && !event.OutOfOffice.DeclineMode.Valid():
+		liveID = event.ExternalID
+	}
+
+	if liveID != "" {
 		open, err := s.access.Open(ctx, user, cal.AccountID)
 		if err != nil {
 			return domain.EventDraft{}, err
 		}
 
-		master, err := open.Provider.Event(ctx, open.Credentials, cal.ExternalID, *event.RecurringEventID)
+		master, err := open.Provider.Event(ctx, open.Credentials, cal.ExternalID, liveID)
 		recordProviderCall(s.recorder, metrics.ProviderOperationEvent, err)
 
 		if err != nil {
@@ -243,6 +271,8 @@ func (s *DraftService) createEdit(ctx context.Context, user users.User, eventID 
 			Guests:                  guestsFromAttendees(data.Attendees),
 			GuestsCanSeeOtherGuests: data.GuestsCanSeeOtherGuests,
 			AddConference:           data.ConferenceURL != "",
+			EventType:               event.EventType,
+			OutOfOffice:             data.OutOfOffice,
 		},
 	})
 }
@@ -288,6 +318,16 @@ func (s *DraftService) Save(ctx context.Context, user users.User, id uuid.UUID) 
 
 	if !cal.AccessRole.Writable() {
 		return domain.Event{}, fmt.Errorf("%w: this calendar is read-only", errs.ErrNotAllowed)
+	}
+
+	if fields.IsOutOfOffice() {
+		if err := s.allowOutOfOffice(ctx, user.ID, cal); err != nil {
+			return domain.Event{}, err
+		}
+
+		fields.Guests = []domain.Guest{}
+		fields.AddConference = false
+		fields.Location = ""
 	}
 
 	if err := allowEventWrite(ctx, s.limiter, user.ID); err != nil {
@@ -347,6 +387,23 @@ func (s *DraftService) Save(ctx context.Context, user users.User, id uuid.UUID) 
 	}
 
 	return stored[0], nil
+}
+
+func (s *DraftService) allowOutOfOffice(ctx context.Context, userID uuid.UUID, cal domain.Calendar) error {
+	if !cal.IsPrimary || cal.AccessRole != domain.CalendarAccessOwner {
+		return fmt.Errorf("%w: out of office can only be set on your own primary calendar", errs.ErrInvalid)
+	}
+
+	account, err := s.accounts.Find(ctx, userID, cal.AccountID)
+	if err != nil {
+		return err
+	}
+
+	if account.GoogleHostedDomain == nil {
+		return fmt.Errorf("%w: Google only offers out of office on Workspace accounts", errs.ErrInvalid)
+	}
+
+	return nil
 }
 
 func (s *DraftService) resolveNewCalendar(ctx context.Context, userID uuid.UUID, requested *uuid.UUID) (*domain.Calendar, error) {
@@ -416,6 +473,12 @@ func validateEventFields(fields domain.EventFields) (domain.EventFields, error) 
 	}
 
 	fields.TimeZone = zone
+
+	if fields.OutOfOffice.DeclineMode != "" && !fields.OutOfOffice.DeclineMode.Valid() {
+		return domain.EventFields{}, fmt.Errorf("%w: unknown decline mode", errs.ErrInvalid)
+	}
+
+	fields.OutOfOffice.DeclineMessage = strings.TrimSpace(fields.OutOfOffice.DeclineMessage)
 
 	if len(fields.Guests) > maxGuests {
 		return domain.EventFields{}, fmt.Errorf("%w: at most %d guests are allowed", errs.ErrInvalid, maxGuests)

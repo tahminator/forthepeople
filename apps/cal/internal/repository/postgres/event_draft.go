@@ -42,6 +42,9 @@ const eventDraftColumns = `
     d.guests_can_see_other_guests,
     d.add_conference,
     d.send_updates,
+    d.event_type,
+    d.out_of_office_decline_mode,
+    d.out_of_office_decline_message,
     d.version,
     d.created_at,
     d.updated_at`
@@ -65,6 +68,9 @@ type eventDraftRow struct {
 	GuestsCanSeeOtherGuests bool                  `db:"guests_can_see_other_guests"`
 	AddConference           bool                  `db:"add_conference"`
 	SendUpdates             bool                  `db:"send_updates"`
+	EventType               string                `db:"event_type"`
+	DeclineMode             domain.DeclineMode    `db:"out_of_office_decline_mode"`
+	DeclineMessage          string                `db:"out_of_office_decline_message"`
 	Version                 int                   `db:"version"`
 	CreatedAt               time.Time             `db:"created_at"`
 	UpdatedAt               time.Time             `db:"updated_at"`
@@ -90,6 +96,8 @@ func (r eventDraftRow) domain() domain.EventDraft {
 			Guests:                  r.Attendees.domain(),
 			GuestsCanSeeOtherGuests: r.GuestsCanSeeOtherGuests,
 			AddConference:           r.AddConference,
+			EventType:               r.EventType,
+			OutOfOffice:             domain.OutOfOffice{DeclineMode: r.DeclineMode, DeclineMessage: r.DeclineMessage},
 		},
 		SendUpdates: r.SendUpdates,
 		Version:     r.Version,
@@ -130,7 +138,10 @@ INSERT INTO event_drafts AS d (
     attendees,
     guests_can_see_other_guests,
     add_conference,
-    send_updates
+    send_updates,
+    event_type,
+    out_of_office_decline_mode,
+    out_of_office_decline_message
 )
 SELECT
     u.id,
@@ -149,7 +160,10 @@ SELECT
     $14::jsonb,
     $15,
     $16,
-    $17
+    $17,
+    $18,
+    $19,
+    $20
 FROM users AS u
 WHERE u.id = $1
   AND (
@@ -194,6 +208,9 @@ func (r *EventDraftRepository) Create(ctx context.Context, userID uuid.UUID, dra
 		fields.GuestsCanSeeOtherGuests,
 		fields.AddConference,
 		draft.SendUpdates,
+		fields.EventType,
+		fields.OutOfOffice.DeclineMode,
+		fields.OutOfOffice.DeclineMessage,
 	)
 }
 
@@ -224,6 +241,8 @@ SET calendar_id                 = $4,
     guests_can_see_other_guests = $15,
     add_conference              = $16,
     send_updates                = $17,
+    out_of_office_decline_mode    = $18,
+    out_of_office_decline_message = $19,
     version                     = d.version + 1,
     updated_at                  = now()
 WHERE d.user_id = $1
@@ -270,6 +289,8 @@ func (r *EventDraftRepository) Update(ctx context.Context, userID, id uuid.UUID,
 		fields.GuestsCanSeeOtherGuests,
 		fields.AddConference,
 		update.SendUpdates,
+		fields.OutOfOffice.DeclineMode,
+		fields.OutOfOffice.DeclineMessage,
 	)
 	if !errors.Is(err, errs.ErrNotFound) {
 		return draft, err

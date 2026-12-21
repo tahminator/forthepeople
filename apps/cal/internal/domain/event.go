@@ -40,6 +40,33 @@ func (s EventStatus) Valid() bool {
 	return false
 }
 
+const (
+	EventTypeDefault     = "default"
+	EventTypeOutOfOffice = "outOfOffice"
+)
+
+type DeclineMode string
+
+const (
+	DeclineModeNone DeclineMode = "declineNone"
+	DeclineModeAll  DeclineMode = "declineAllConflictingInvitations"
+	DeclineModeNew  DeclineMode = "declineOnlyNewConflictingInvitations"
+)
+
+func (m DeclineMode) Valid() bool {
+	switch m {
+	case DeclineModeNone, DeclineModeAll, DeclineModeNew:
+		return true
+	}
+
+	return false
+}
+
+type OutOfOffice struct {
+	DeclineMode    DeclineMode
+	DeclineMessage string
+}
+
 type Address struct {
 	Name  string
 	Email string
@@ -82,8 +109,13 @@ type EventData struct {
 	GuestsCanModify         bool            `db:"guests_can_modify"`
 	Transparency            string          `db:"transparency"`
 	EventType               string          `db:"event_type"`
-	ETag                    string          `db:"etag"`
-	RemoteUpdatedAt         *time.Time      `db:"remote_updated_at"`
+	OutOfOffice             OutOfOffice
+	ETag                    string     `db:"etag"`
+	RemoteUpdatedAt         *time.Time `db:"remote_updated_at"`
+}
+
+func (e EventData) IsOutOfOffice() bool {
+	return e.EventType == EventTypeOutOfOffice
 }
 
 func (e EventData) Recurring() bool {
@@ -127,6 +159,12 @@ type EventFields struct {
 	Guests                  []Guest
 	GuestsCanSeeOtherGuests bool
 	AddConference           bool
+	EventType               string
+	OutOfOffice             OutOfOffice
+}
+
+func (f EventFields) IsOutOfOffice() bool {
+	return f.EventType == EventTypeOutOfOffice
 }
 
 type EventDraftMode string

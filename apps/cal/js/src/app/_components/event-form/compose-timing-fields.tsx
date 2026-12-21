@@ -8,7 +8,7 @@ import { Switch } from "@forthepeople/ui/components/ui/switch";
 import { DateTimeRow } from "@/app/_components/event-form/date-time-row";
 import { FormRow } from "@/app/_components/event-form/form-row";
 import { InlineSelect } from "@/app/_components/event-form/inline-select";
-import { recurrenceOptions, shiftEndWithStart } from "@/lib/draft-fields";
+import { recurrenceOptions, shiftEndWithStart, withAllDay } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 
 const noRepeat = "none";
@@ -31,7 +31,7 @@ export function ComposeTimingFields({
           id={`${baseId}-allday`}
           checked={form.allDay}
           onCheckedChange={(checked) => {
-            onChange({ ...form, allDay: checked });
+            onChange(withAllDay(form, checked));
           }}
         />
       </FormRow>

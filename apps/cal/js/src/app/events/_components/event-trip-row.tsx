@@ -5,7 +5,7 @@ import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 
 import { TripIcon, TripSkeleton, TripText } from "@/app/events/_components/event-trip-text";
 import { TripModeSelect } from "@/app/events/_components/trip-mode-select";
-import { EventDetailRow } from "@/components/event-card/event-details";
+import { EventDetailRow } from "@/components/event-card/event-detail-rows";
 import { useTravelSettings, useTrip } from "@/lib/queries/travel";
 import { directionsHref, isOnlineEvent, tripPlan } from "@/lib/travel-format";
 import type { TravelMode } from "@/lib/types/api";

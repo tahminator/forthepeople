@@ -132,7 +132,9 @@ INSERT INTO events AS e (
     transparency,
     event_type,
     etag,
-    remote_updated_at
+    remote_updated_at,
+    out_of_office_decline_mode,
+    out_of_office_decline_message
 )
 SELECT
     c.user_id,
@@ -160,7 +162,9 @@ SELECT
     $23,
     $24,
     $25,
-    $26
+    $26,
+    $27,
+    $28
 FROM calendars AS c
 WHERE c.user_id = $1
   AND c.account_id = $2
@@ -188,6 +192,8 @@ SET ical_uid                    = EXCLUDED.ical_uid,
     event_type                  = EXCLUDED.event_type,
     etag                        = EXCLUDED.etag,
     remote_updated_at           = EXCLUDED.remote_updated_at,
+    out_of_office_decline_mode    = EXCLUDED.out_of_office_decline_mode,
+    out_of_office_decline_message = EXCLUDED.out_of_office_decline_message,
     reminded_at                 = CASE WHEN e.start_at = EXCLUDED.start_at THEN e.reminded_at END,
     updated_at                  = now()
 RETURNING` + eventColumns + `;
@@ -228,6 +234,8 @@ func (r *EventRepository) Upsert(ctx context.Context, userID, accountID, calenda
 			event.EventType,
 			event.ETag,
 			event.RemoteUpdatedAt,
+			event.OutOfOffice.DeclineMode,
+			event.OutOfOffice.DeclineMessage,
 		)
 	}
 

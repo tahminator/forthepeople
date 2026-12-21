@@ -31,6 +31,9 @@ type EventDraft struct {
 	GuestsCanSeeOtherGuests bool       `json:"guestsCanSeeOtherGuests"`
 	AddConference           bool       `json:"addConference"`
 	SendUpdates             bool       `json:"sendUpdates"`
+	EventType               string     `json:"eventType" enum:"default,outOfOffice"`
+	DeclineMode             string     `json:"declineMode" enum:",declineNone,declineAllConflictingInvitations,declineOnlyNewConflictingInvitations"`
+	DeclineMessage          string     `json:"declineMessage"`
 	Version                 int        `json:"version"`
 	UpdatedAt               time.Time  `json:"updatedAt"`
 }
@@ -63,9 +66,20 @@ func newEventDraft(draft domain.EventDraft) EventDraft {
 		GuestsCanSeeOtherGuests: draft.Fields.GuestsCanSeeOtherGuests,
 		AddConference:           draft.Fields.AddConference,
 		SendUpdates:             draft.SendUpdates,
+		EventType:               draftEventType(draft.Fields.EventType),
+		DeclineMode:             string(draft.Fields.OutOfOffice.DeclineMode),
+		DeclineMessage:          draft.Fields.OutOfOffice.DeclineMessage,
 		Version:                 draft.Version,
 		UpdatedAt:               draft.UpdatedAt,
 	}
+}
+
+func draftEventType(eventType string) string {
+	if eventType == domain.EventTypeOutOfOffice {
+		return domain.EventTypeOutOfOffice
+	}
+
+	return domain.EventTypeDefault
 }
 
 type EventDraftPage struct {
@@ -98,6 +112,7 @@ type CreateDraftBody struct {
 	End        *time.Time `json:"end,omitempty" required:"false"`
 	AllDay     bool       `json:"allDay,omitempty" required:"false"`
 	TimeZone   string     `json:"timeZone,omitempty" maxLength:"100" required:"false"`
+	EventType  string     `json:"eventType,omitempty" enum:"default,outOfOffice" required:"false"`
 }
 
 type CreateDraftInput struct {
@@ -119,6 +134,8 @@ type UpdateDraftBody struct {
 	GuestsCanSeeOtherGuests bool       `json:"guestsCanSeeOtherGuests"`
 	AddConference           bool       `json:"addConference"`
 	SendUpdates             bool       `json:"sendUpdates"`
+	DeclineMode             string     `json:"declineMode,omitempty" enum:"declineNone,declineAllConflictingInvitations,declineOnlyNewConflictingInvitations" required:"false"`
+	DeclineMessage          string     `json:"declineMessage,omitempty" maxLength:"1000" required:"false"`
 	Version                 int        `json:"version" minimum:"1"`
 }
 

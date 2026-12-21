@@ -27,6 +27,14 @@
   );
 }
 
+@utility event-away {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in oklab, var(--event-color, var(--event-fallback)) 22%, transparent) 5px 10px
+  );
+}
+
 [data-dragging] {
   z-index: 30;
   cursor: grabbing;

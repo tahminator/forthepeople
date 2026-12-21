@@ -1,3 +1,4 @@
+import { outOfOfficeCalendars } from "@/lib/out-of-office";
 import { useAccounts } from "@/lib/queries/accounts";
 import { useCalendars } from "@/lib/queries/calendars";
 import type { Account, Calendar } from "@/lib/types/api";
@@ -14,9 +15,11 @@ export function useNewEventCalendars() {
   const accounts = useAccounts();
   const calendars = useCalendars();
   const items = calendars.data?.items ?? [];
+  const accountItems = accounts.data?.items ?? [];
 
   return {
     calendars: items,
-    defaultCalendarId: defaultCalendarId(accounts.data?.items ?? [], items),
+    outOfOfficeCalendars: outOfOfficeCalendars(accountItems, items),
+    defaultCalendarId: defaultCalendarId(accountItems, items),
   };
 }

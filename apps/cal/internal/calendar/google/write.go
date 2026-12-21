@@ -26,12 +26,17 @@ func (p *Provider) CreateEvent(ctx context.Context, credentials calendar.Credent
 	}
 
 	body := eventBody(write.Fields)
-	body.Attendees = guestAttendees(write.Fields.Guests, nil)
 	body.Recurrence = recurrenceLines(write.Fields.RecurrenceRule)
+
+	if write.Fields.IsOutOfOffice() {
+		body.EventType = domain.EventTypeOutOfOffice
+	} else {
+		body.Attendees = guestAttendees(write.Fields.Guests, nil)
+	}
 
 	call := service.Events.Insert(calendarID, body).SendUpdates(sendUpdates(write.SendUpdates)).Context(ctx)
 
-	if write.Fields.AddConference {
+	if write.Fields.AddConference && !write.Fields.IsOutOfOffice() {
 		body.ConferenceData = p.conferenceRequest()
 		call.ConferenceDataVersion(conferenceDataVersion)
 	}
@@ -56,7 +61,10 @@ func (p *Provider) UpdateEvent(ctx context.Context, credentials calendar.Credent
 	}
 
 	body := eventBody(write.Fields)
-	body.Attendees = guestAttendees(write.Fields.Guests, current.Attendees)
+
+	if current.EventType != domain.EventTypeOutOfOffice {
+		body.Attendees = guestAttendees(write.Fields.Guests, current.Attendees)
+	}
 
 	if current.RecurringEventId == "" {
 		body.Recurrence = recurrenceLines(write.Fields.RecurrenceRule)
@@ -64,7 +72,7 @@ func (p *Provider) UpdateEvent(ctx context.Context, credentials calendar.Credent
 
 	call := service.Events.Patch(calendarID, eventID, body).SendUpdates(sendUpdates(write.SendUpdates)).Context(ctx)
 
-	if write.Fields.AddConference && current.ConferenceData == nil && current.HangoutLink == "" {
+	if write.Fields.AddConference && !write.Fields.IsOutOfOffice() && current.ConferenceData == nil && current.HangoutLink == "" {
 		body.ConferenceData = p.conferenceRequest()
 		call.ConferenceDataVersion(conferenceDataVersion)
 	}
@@ -138,6 +146,10 @@ func (p *Provider) conferenceRequest() *calendarapi.ConferenceData {
 }
 
 func eventBody(fields domain.EventFields) *calendarapi.Event {
+	if fields.IsOutOfOffice() {
+		return outOfOfficeBody(fields)
+	}
+
 	return &calendarapi.Event{
 		Summary:                 fields.Summary,
 		Description:             fields.Description,
@@ -147,6 +159,44 @@ func eventBody(fields domain.EventFields) *calendarapi.Event {
 		GuestsCanSeeOtherGuests: new(fields.GuestsCanSeeOtherGuests),
 		ForceSendFields:         []string{"Summary", "Description", "Location", "GuestsCanSeeOtherGuests", "Attendees"},
 	}
+}
+
+func outOfOfficeBody(fields domain.EventFields) *calendarapi.Event {
+	start, end := fields.Start, fields.End
+
+	if fields.AllDay {
+		start, end = zonedMidnight(start, fields.TimeZone), zonedMidnight(end, fields.TimeZone)
+	}
+
+	mode := fields.OutOfOffice.DeclineMode
+	if !mode.Valid() {
+		mode = domain.DeclineModeNone
+	}
+
+	return &calendarapi.Event{
+		Summary:      fields.Summary,
+		Description:  fields.Description,
+		Start:        eventDateTime(start, false, fields.TimeZone),
+		End:          eventDateTime(end, false, fields.TimeZone),
+		Transparency: defaultTransparency,
+		OutOfOfficeProperties: &calendarapi.EventOutOfOfficeProperties{
+			AutoDeclineMode: string(mode),
+			DeclineMessage:  strings.TrimSpace(fields.OutOfOffice.DeclineMessage),
+			ForceSendFields: []string{"DeclineMessage"},
+		},
+		ForceSendFields: []string{"Summary", "Description"},
+	}
+}
+
+func zonedMidnight(date time.Time, zone string) time.Time {
+	location, err := time.LoadLocation(zone)
+	if err != nil {
+		location = time.UTC
+	}
+
+	day := date.UTC()
+
+	return time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, location)
 }
 
 func eventDateTime(value time.Time, allDay bool, zone string) *calendarapi.EventDateTime {

@@ -155,6 +155,10 @@ func eventData(item *calendarapi.Event, calendarZone, rule string) (domain.Event
 		zone = item.Start.TimeZone
 	}
 
+	if item.EventType == domain.EventTypeOutOfOffice && !allDay {
+		start, end, allDay = wholeDays(start, end, zone)
+	}
+
 	attendees, selfStatus := eventAttendees(item.Attendees)
 
 	data := domain.EventData{
@@ -178,6 +182,7 @@ func eventData(item *calendarapi.Event, calendarZone, rule string) (domain.Event
 		GuestsCanModify:         item.GuestsCanModify,
 		Transparency:            withDefault(item.Transparency, defaultTransparency),
 		EventType:               withDefault(item.EventType, defaultEventType),
+		OutOfOffice:             outOfOffice(item.OutOfOfficeProperties),
 		ETag:                    item.Etag,
 	}
 
@@ -190,6 +195,43 @@ func eventData(item *calendarapi.Event, calendarZone, rule string) (domain.Event
 	}
 
 	return data, nil
+}
+
+func wholeDays(start, end time.Time, zone string) (time.Time, time.Time, bool) {
+	location, err := time.LoadLocation(zone)
+	if err != nil || zone == "" || !end.After(start) {
+		return start, end, false
+	}
+
+	localStart := start.In(location)
+	localEnd := end.In(location)
+
+	if !isMidnight(localStart) || !isMidnight(localEnd) {
+		return start, end, false
+	}
+
+	return dateOnly(localStart), dateOnly(localEnd), true
+}
+
+func isMidnight(value time.Time) bool {
+	return value.Hour() == 0 && value.Minute() == 0 && value.Second() == 0
+}
+
+func dateOnly(value time.Time) time.Time {
+	return time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func outOfOffice(value *calendarapi.EventOutOfOfficeProperties) domain.OutOfOffice {
+	if value == nil {
+		return domain.OutOfOffice{}
+	}
+
+	mode := domain.DeclineMode(value.AutoDeclineMode)
+	if !mode.Valid() {
+		mode = domain.DeclineModeNone
+	}
+
+	return domain.OutOfOffice{DeclineMode: mode, DeclineMessage: value.DeclineMessage}
 }
 
 func eventTime(value *calendarapi.EventDateTime) (time.Time, bool, error) {

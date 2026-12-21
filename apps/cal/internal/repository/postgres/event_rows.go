@@ -130,6 +130,8 @@ const eventColumns = `
     e.guests_can_modify,
     e.transparency,
     e.event_type,
+    e.out_of_office_decline_mode,
+    e.out_of_office_decline_message,
     e.etag,
     e.remote_updated_at,
     e.reminded_at,
@@ -162,6 +164,8 @@ type eventRow struct {
 	GuestsCanModify         bool                   `db:"guests_can_modify"`
 	Transparency            string                 `db:"transparency"`
 	EventType               string                 `db:"event_type"`
+	DeclineMode             domain.DeclineMode     `db:"out_of_office_decline_mode"`
+	DeclineMessage          string                 `db:"out_of_office_decline_message"`
 	ETag                    string                 `db:"etag"`
 	RemoteUpdatedAt         *time.Time             `db:"remote_updated_at"`
 	RemindedAt              *time.Time             `db:"reminded_at"`
@@ -197,6 +201,7 @@ func (r eventRow) domain() domain.Event {
 			GuestsCanModify:         r.GuestsCanModify,
 			Transparency:            r.Transparency,
 			EventType:               r.EventType,
+			OutOfOffice:             domain.OutOfOffice{DeclineMode: r.DeclineMode, DeclineMessage: r.DeclineMessage},
 			ETag:                    r.ETag,
 			RemoteUpdatedAt:         r.RemoteUpdatedAt,
 		},
