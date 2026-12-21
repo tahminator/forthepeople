@@ -250,7 +250,7 @@ export function withEventType(
   const keep = eligible.some((cal) => cal.id === form.calendarId);
   const calendarId = outOfOffice && !keep ? (eligible[0]?.id ?? "") : form.calendarId;
 
-  return withAllDay({ ...form, eventType, calendarId }, outOfOffice);
+  return { ...form, eventType, calendarId };
 }
 
 export function allDayRange(form: DraftFormState, fallback: Date): { start: Date; end: Date } {

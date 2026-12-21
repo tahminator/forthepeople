@@ -4,6 +4,7 @@ import { Button } from "@forthepeople/ui/components/ui/button";
 import { Spinner } from "@forthepeople/ui/components/ui/spinner";
 
 import { DeclineModeRow } from "@/app/_components/event-form/out-of-office-section";
+import { OutOfOfficeTimes } from "@/app/_components/event-form/out-of-office-times";
 import { GuestField } from "@/components/guest-field";
 import { slotWhenLabel } from "@/lib/calendar-format";
 import { outOfOfficeTitle } from "@/lib/draft-fields";
@@ -123,25 +124,30 @@ export function QuickCreatePeekFields({
     <>
       <TitleField form={form} onChange={onChange} onSave={onSave} />
       <div className="mx-4 mt-3 divide-y divide-border/40 overflow-hidden rounded-2xl bg-card/80">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={onExpand}
-          className={`${rowClass} text-foreground`}
-        >
-          <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-          {whenLabel(draft)}
-        </button>
         {form.eventType === "outOfOffice" ? (
-          <DeclineModeRow form={form} onChange={onChange} />
+          <>
+            <OutOfOfficeTimes form={form} onChange={onChange} />
+            <DeclineModeRow form={form} onChange={onChange} />
+          </>
         ) : (
-          <GuestField
-            label="Guests"
-            guests={form.requiredGuests}
-            onChange={(requiredGuests) => {
-              onChange({ ...form, requiredGuests });
-            }}
-          />
+          <>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={onExpand}
+              className={`${rowClass} text-foreground`}
+            >
+              <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+              {whenLabel(draft)}
+            </button>
+            <GuestField
+              label="Guests"
+              guests={form.requiredGuests}
+              onChange={(requiredGuests) => {
+                onChange({ ...form, requiredGuests });
+              }}
+            />
+          </>
         )}
       </div>
     </>

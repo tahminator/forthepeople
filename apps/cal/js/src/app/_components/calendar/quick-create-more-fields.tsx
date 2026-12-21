@@ -28,7 +28,7 @@ export function QuickCreateMoreFields({
 
   return (
     <div className="flex flex-col gap-5 pt-5">
-      <ComposeTimingFields form={form} zones={zones} onChange={onChange} />
+      <ComposeTimingFields form={form} zones={zones} withRange={!outOfOffice} onChange={onChange} />
       {writable.length > 0 ? (
         <ComposeCalendarSection
           form={{ ...form, calendarId }}
