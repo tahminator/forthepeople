@@ -17,6 +17,8 @@ func mapError(_ context.Context, failure mcpkit.Failure, err error) error {
 	switch {
 	case errors.Is(err, errs.ErrInvalid):
 		return mcpkit.Reject(err, errs.ErrInvalid)
+	case errors.Is(err, errs.ErrUnsupported):
+		return mcpkit.Reject(err, errs.ErrUnsupported)
 	case errors.Is(err, errs.ErrReauthRequired):
 		return mcpkit.Public("this mailbox needs to be reconnected in eml")
 	case errors.Is(err, errs.ErrUnavailable):
@@ -41,6 +43,29 @@ func defineDraft[In, Out any](name metrics.MCPTool, title, description string, i
 	return definition
 }
 
+func defineDraftRead[In, Out any](name metrics.MCPTool, title, description string) mcpkit.ToolDefinition {
+	definition := defineDraft[In, Out](name, title, description, true, nil)
+	definition.Tool.Annotations.ReadOnlyHint = true
+
+	return definition
+}
+
+func defineDeleteDraft[In, Out any](name metrics.MCPTool, title, description string) mcpkit.ToolDefinition {
+	definition := defineDraft[In, Out](name, title, description, true, nil)
+	destructive := true
+	definition.Tool.Annotations.DestructiveHint = &destructive
+
+	return definition
+}
+
+func defineOrganize[In, Out any](name metrics.MCPTool, title, description string, enums map[string][]any) mcpkit.ToolDefinition {
+	definition := define[In, Out](name, title, description, domain.ScopeOrganize, enums)
+	openWorld := false
+	definition.Tool.Annotations.OpenWorldHint = &openWorld
+
+	return definition
+}
+
 func defineSend[In, Out any](name metrics.MCPTool, title, description string, enums map[string][]any) mcpkit.ToolDefinition {
 	definition := define[In, Out](name, title, description, domain.ScopeSend, enums)
 	definition.Tool.Annotations.IdempotentHint = false
@@ -48,8 +73,14 @@ func defineSend[In, Out any](name metrics.MCPTool, title, description string, en
 	return definition
 }
 
-func addTool[In, Out any](server *mcp.Server, t *toolset, name metrics.MCPTool, handler func(ctx context.Context, input In) (Out, error)) {
-	call := mcpkit.Call[metrics.MCPTool]{Recorder: t.deps.Recorder, Now: t.deps.Now, Grant: t.grant, MapError: mapError}
+func (t *toolset) call() mcpkit.Call[metrics.MCPTool] {
+	return mcpkit.Call[metrics.MCPTool]{Recorder: t.deps.Recorder, Now: t.deps.Now, Grant: t.grant, MapError: mapError}
+}
 
-	mcpkit.AddTool(server, call, name, Definitions()[name], handler)
+func addTool[In, Out any](server *mcp.Server, t *toolset, name metrics.MCPTool, handler func(ctx context.Context, input In) (Out, error)) {
+	mcpkit.AddTool(server, t.call(), name, Definitions()[name], handler)
+}
+
+func addContentTool[In, Out any](server *mcp.Server, t *toolset, name metrics.MCPTool, handler func(ctx context.Context, input In) (Out, []mcp.Content, error)) {
+	mcpkit.AddToolWithContent(server, t.call(), name, Definitions()[name], handler)
 }

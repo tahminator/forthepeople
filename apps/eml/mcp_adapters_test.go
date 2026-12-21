@@ -21,6 +21,9 @@ type fakeServices struct {
 	start   service.DraftStart
 	version int
 	sent    service.SendResult
+	change  domain.ThreadChange
+	upload  service.NewAttachment
+	cursor  string
 }
 
 func (f *fakeServices) ListThreads(_ context.Context, _ users.User, request service.ThreadListRequest) (service.ThreadPage, error) {
@@ -80,6 +83,39 @@ func (f *fakeServices) Delete(context.Context, users.User, uuid.UUID) error {
 	return errFake
 }
 
+func (f *fakeServices) Attachment(context.Context, users.User, uuid.UUID, uuid.UUID) (service.AttachmentContent, error) {
+	f.calls = append(f.calls, "attachment")
+
+	return service.AttachmentContent{Attachment: domain.Attachment{Filename: "a.pdf"}, Data: []byte("pdf")}, nil
+}
+
+func (f *fakeServices) UpdateThread(_ context.Context, _ users.User, _ uuid.UUID, change domain.ThreadChange) error {
+	f.calls = append(f.calls, "update")
+	f.change = change
+
+	return errFake
+}
+
+func (f *fakeServices) List(_ context.Context, _ users.User, _ *uuid.UUID, cursor string) (service.DraftPage, error) {
+	f.calls = append(f.calls, "drafts")
+	f.cursor = cursor
+
+	return service.DraftPage{}, errFake
+}
+
+func (f *fakeServices) AddAttachment(_ context.Context, _ users.User, _ uuid.UUID, attachment service.NewAttachment) (domain.DraftAttachment, error) {
+	f.calls = append(f.calls, "attach")
+	f.upload = attachment
+
+	return domain.DraftAttachment{}, errFake
+}
+
+func (f *fakeServices) RemoveAttachment(context.Context, users.User, uuid.UUID, uuid.UUID) error {
+	f.calls = append(f.calls, "detach")
+
+	return errFake
+}
+
 func TestMCPSenderAdapterForwardsToTheDraftService(t *testing.T) {
 	threadID := uuid.New()
 	fake := &fakeServices{sent: service.SendResult{MailboxID: uuid.New(), ThreadID: &threadID}}
@@ -126,11 +162,19 @@ func TestMCPAdaptersForwardToTheServices(t *testing.T) {
 	errs = append(errs, err)
 	_, err = messages.UnreadCounts(t.Context(), user)
 	errs = append(errs, err)
-	_, err = drafts.NewDraft(t.Context(), user, &mailboxID)
+	_, err = drafts.StartDraft(t.Context(), user, &mailboxID, domain.DraftModeNew, nil)
 	errs = append(errs, err)
 	_, err = drafts.GetDraft(t.Context(), user, uuid.New())
 	errs = append(errs, err)
 	_, err = drafts.SaveDraft(t.Context(), user, uuid.New(), 7, domain.DraftContent{})
+	errs = append(errs, err)
+	err = messages.UpdateThread(t.Context(), user, uuid.New(), domain.ThreadChange{Starred: new(true)})
+	errs = append(errs, err)
+	_, err = drafts.ListDrafts(t.Context(), user, nil, "next")
+	errs = append(errs, err)
+	_, err = drafts.AddAttachment(t.Context(), user, uuid.New(), mcpserver.NewAttachment{Filename: "notes.txt", MIMEType: "text/plain", Content: []byte("hi")})
+	errs = append(errs, err)
+	err = drafts.RemoveAttachment(t.Context(), user, uuid.New(), uuid.New())
 	errs = append(errs, err)
 
 	for i, err := range errs {
@@ -139,7 +183,7 @@ func TestMCPAdaptersForwardToTheServices(t *testing.T) {
 		}
 	}
 
-	want := []string{"list", "thread", "body", "unread", "create", "get", "save"}
+	want := []string{"list", "thread", "body", "unread", "create", "get", "save", "update", "drafts", "attach", "detach"}
 	if len(fake.calls) != len(want) {
 		t.Fatalf("calls = %v, want %v", fake.calls, want)
 	}
@@ -160,5 +204,18 @@ func TestMCPAdaptersForwardToTheServices(t *testing.T) {
 
 	if fake.version != 7 {
 		t.Errorf("save version = %d, want 7", fake.version)
+	}
+
+	if fake.change.Starred == nil || !*fake.change.Starred || fake.cursor != "next" {
+		t.Errorf("change = %+v, cursor = %q", fake.change, fake.cursor)
+	}
+
+	if fake.upload.Filename != "notes.txt" || fake.upload.MIMEType != "text/plain" || string(fake.upload.Content) != "hi" {
+		t.Errorf("upload = %+v", fake.upload)
+	}
+
+	content, err := messages.Attachment(t.Context(), user, uuid.New(), uuid.New())
+	if err != nil || content.Attachment.Filename != "a.pdf" || string(content.Data) != "pdf" {
+		t.Errorf("attachment = %+v, %v", content, err)
 	}
 }

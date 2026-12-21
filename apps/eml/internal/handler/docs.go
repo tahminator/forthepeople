@@ -9,8 +9,9 @@ const TermsDescription = "Records that the user agrees the operator uses their m
 
 func ScopeDescriptions() map[oauth.Scope]string {
 	return map[oauth.Scope]string{
-		domain.ScopeRead:  "Read your mailboxes, messages and unread counts. Assistants will read mail written by other people",
-		domain.ScopeDraft: "Create and edit drafts you can review in eml",
-		domain.ScopeSend:  "Send new emails and drafts on your behalf",
+		domain.ScopeRead:     "Read your mailboxes, messages and unread counts. Assistants will read mail written by other people",
+		domain.ScopeDraft:    "Create and edit drafts you can review in eml",
+		domain.ScopeSend:     "Send new emails and drafts on your behalf",
+		domain.ScopeOrganize: "Archive, trash, star and mark your mail read or unread",
 	}
 }

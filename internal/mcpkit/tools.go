@@ -2,6 +2,7 @@ package mcpkit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -97,10 +98,18 @@ type Call[N fmt.Stringer] struct {
 }
 
 func AddTool[N fmt.Stringer, In, Out any](server *mcp.Server, call Call[N], name N, definition ToolDefinition, handler func(ctx context.Context, input In) (Out, error)) {
+	AddToolWithContent(server, call, name, definition, func(ctx context.Context, input In) (Out, []mcp.Content, error) {
+		output, err := handler(ctx, input)
+
+		return output, nil, err
+	})
+}
+
+func AddToolWithContent[N fmt.Stringer, In, Out any](server *mcp.Server, call Call[N], name N, definition ToolDefinition, handler func(ctx context.Context, input In) (Out, []mcp.Content, error)) {
 	mcp.AddTool(server, definition.Tool, func(ctx context.Context, _ *mcp.CallToolRequest, input In) (*mcp.CallToolResult, Out, error) {
 		started := call.Now()
 
-		output, err := handler(ctx, input)
+		output, extra, err := handler(ctx, input)
 
 		failure := Failure{Tool: name.String(), Scope: definition.Scope, Grant: call.Grant}
 
@@ -116,7 +125,20 @@ func AddTool[N fmt.Stringer, In, Out any](server *mcp.Server, call Call[N], name
 			return nil, zero, publicError(ctx, failure, err)
 		}
 
-		return nil, output, nil
+		if len(extra) == 0 {
+			return nil, output, nil
+		}
+
+		encoded, err := json.Marshal(output)
+		if err != nil {
+			var zero Out
+
+			return nil, zero, fmt.Errorf("encode %s output: %w", name, err)
+		}
+
+		content := append([]mcp.Content{&mcp.TextContent{Text: string(encoded)}}, extra...)
+
+		return &mcp.CallToolResult{Content: content}, output, nil
 	})
 }
 
