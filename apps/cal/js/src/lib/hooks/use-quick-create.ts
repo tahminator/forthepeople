@@ -5,12 +5,15 @@ import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 import { HOUR_MS } from "@/lib/calendar-time";
 import {
+  allDayRange,
+  draftSummary,
   formStateToBody,
   fromInputValue,
   newEventFormState,
+  withEventType,
   withTimedRange,
 } from "@/lib/draft-fields";
-import type { DraftFormState } from "@/lib/draft-fields";
+import type { DraftEventType, DraftFormState } from "@/lib/draft-fields";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
 import { newEventStart } from "@/lib/new-event-start";
 import { useCreateDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
@@ -34,6 +37,19 @@ function timedRange(form: DraftFormState, prev: QuickDraft): { start: Date; end:
   return end > start ? { start, end } : { start, end: new Date(start.getTime() + HOUR_MS) };
 }
 
+function placeholderFor(quick: QuickDraft) {
+  const { form } = quick;
+  const range = form.allDay ? allDayRange(form, quick.start) : quick;
+
+  return placeholderEvent({
+    start: range.start,
+    end: range.end,
+    summary: draftSummary(form) || "New event",
+    allDay: form.allDay,
+    eventType: form.eventType,
+  });
+}
+
 function usePersistQuickDraft() {
   const createDraft = useCreateDraft();
   const updateDraft = useUpdateDraft();
@@ -47,13 +63,14 @@ function usePersistQuickDraft() {
         end: quick.end.toISOString(),
         allDay: false,
         timeZone: quick.form.timeZone,
+        eventType: quick.form.eventType,
       },
     });
 
     return updateDraft.mutateAsync({
       params: { path: { draftId: created.id } },
       body: formStateToBody(
-        { ...quick.form, summary: quick.form.summary.trim(), calendarId },
+        { ...quick.form, summary: draftSummary(quick.form), calendarId },
         created,
         created.version,
       ),
@@ -67,7 +84,7 @@ export function useQuickCreateState() {
   const { persist, persisting } = usePersistQuickDraft();
   const saveDraft = useSaveDraft();
   const cache = useOptimisticEvents();
-  const { calendars, defaultCalendarId } = useNewEventCalendars();
+  const { calendars, outOfOfficeCalendars, defaultCalendarId } = useNewEventCalendars();
   const [draft, setDraft] = useState<QuickDraft | null>(null);
 
   const save = async () => {
@@ -76,9 +93,7 @@ export function useQuickCreateState() {
     }
 
     const pending = draft;
-    const rollback = cache.insert(
-      placeholderEvent(pending.start, pending.end, pending.form.summary.trim() || "New event"),
-    );
+    const rollback = cache.insert(placeholderFor(pending));
 
     setDraft(null);
 
@@ -104,10 +119,27 @@ export function useQuickCreateState() {
     }));
   };
 
+  const setType = (eventType: DraftEventType) => {
+    setDraft((prev) =>
+      prev === null
+        ? prev
+        : {
+            ...prev,
+            form: withEventType(
+              { ...prev.form, calendarId: prev.form.calendarId || defaultCalendarId },
+              eventType,
+              outOfOfficeCalendars,
+            ),
+          },
+    );
+  };
+
   return {
     draft,
     busy: persisting,
     calendars,
+    outOfOfficeCalendars,
+    setType,
     calendarId: draft === null ? "" : draft.form.calendarId || defaultCalendarId,
     begin,
     beginOn: (date: Date, today: Date) => {

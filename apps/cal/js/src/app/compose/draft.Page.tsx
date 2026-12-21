@@ -82,18 +82,27 @@ function DraftEditor({ state, loaded, editor }: DraftEditorProps) {
   );
 }
 
+function panelTitle(outOfOffice: boolean, editing: boolean): string {
+  if (outOfOffice) {
+    return "Out of office";
+  }
+
+  return editing ? "Edit event" : "New event";
+}
+
 export function DraftComposePage() {
   const { draftId = "" } = useParams();
   const backLabel = useBackLabel("Back");
   const state = useDraftEditor(draftId);
   const editing = state.draft.data?.mode === "edit";
+  const outOfOffice = state.draft.data?.eventType === "outOfOffice";
   const location = useLocation();
   const entered =
     typeof location.state === "object" && location.state !== null && "entered" in location.state;
 
   return (
     <DetailPanel
-      title={editing ? "Edit event" : "New event"}
+      title={panelTitle(outOfOffice, editing)}
       backLabel={backLabel}
       backTo="/"
       dismiss="close"

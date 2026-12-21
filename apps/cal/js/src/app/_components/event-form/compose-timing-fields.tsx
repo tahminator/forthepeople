@@ -8,7 +8,7 @@ import { Switch } from "@forthepeople/ui/components/ui/switch";
 import { DateTimeRow } from "@/app/_components/event-form/date-time-row";
 import { FormRow } from "@/app/_components/event-form/form-row";
 import { InlineSelect } from "@/app/_components/event-form/inline-select";
-import { recurrenceOptions, shiftEndWithStart } from "@/lib/draft-fields";
+import { recurrenceOptions, shiftEndWithStart, withAllDay } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 
 const noRepeat = "none";
@@ -16,10 +16,12 @@ const noRepeat = "none";
 export function ComposeTimingFields({
   form,
   zones,
+  withRange = true,
   onChange,
 }: {
   form: DraftFormState;
   zones: string[];
+  withRange?: boolean;
   onChange: (next: DraftFormState) => void;
 }) {
   const baseId = useId();
@@ -31,26 +33,30 @@ export function ComposeTimingFields({
           id={`${baseId}-allday`}
           checked={form.allDay}
           onCheckedChange={(checked) => {
-            onChange({ ...form, allDay: checked });
+            onChange(withAllDay(form, checked));
           }}
         />
       </FormRow>
-      <DateTimeRow
-        label="Starts"
-        value={form.startValue}
-        allDay={form.allDay}
-        onChange={(startValue) => {
-          onChange({ ...form, startValue, endValue: shiftEndWithStart(form, startValue) });
-        }}
-      />
-      <DateTimeRow
-        label="Ends"
-        value={form.endValue}
-        allDay={form.allDay}
-        onChange={(endValue) => {
-          onChange({ ...form, endValue });
-        }}
-      />
+      {withRange ? (
+        <>
+          <DateTimeRow
+            label="Starts"
+            value={form.startValue}
+            allDay={form.allDay}
+            onChange={(startValue) => {
+              onChange({ ...form, startValue, endValue: shiftEndWithStart(form, startValue) });
+            }}
+          />
+          <DateTimeRow
+            label="Ends"
+            value={form.endValue}
+            allDay={form.allDay}
+            onChange={(endValue) => {
+              onChange({ ...form, endValue });
+            }}
+          />
+        </>
+      ) : null}
       {form.allDay ? null : (
         <FormRow icon={<GlobeIcon />} label="Time zone" htmlFor={`${baseId}-zone`}>
           <InlineSelect

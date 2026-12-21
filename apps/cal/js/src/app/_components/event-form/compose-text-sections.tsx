@@ -48,14 +48,19 @@ function LocationRows({ form, onChange }: SectionProps) {
   );
 }
 
-export function TitleSection({ form, onChange }: SectionProps) {
+export function TitleSection({
+  form,
+  onChange,
+  withLocation = true,
+  placeholder = "Title",
+}: SectionProps & { withLocation?: boolean; placeholder?: string }) {
   return (
     <ListSection>
       <ListRow className="py-3">
         <input
           aria-label="Title"
           name="summary"
-          placeholder="Title"
+          placeholder={placeholder}
           value={form.summary}
           onChange={(event) => {
             onChange({ ...form, summary: event.target.value });
@@ -63,7 +68,7 @@ export function TitleSection({ form, onChange }: SectionProps) {
           className="w-full bg-transparent type-title3 font-semibold outline-none placeholder:text-muted-foreground"
         />
       </ListRow>
-      <LocationRows form={form} onChange={onChange} />
+      {withLocation ? <LocationRows form={form} onChange={onChange} /> : null}
     </ListSection>
   );
 }

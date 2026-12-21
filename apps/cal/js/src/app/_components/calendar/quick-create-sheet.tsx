@@ -2,12 +2,13 @@ import { createPortal } from "react-dom";
 
 import { useKeyboardInset } from "@forthepeople/ui/lib/hooks/use-keyboard-inset";
 
+import { EventTypeSwitch } from "@/app/_components/calendar/event-type-switch";
 import { QuickCreateMoreFields } from "@/app/_components/calendar/quick-create-more-fields";
 import {
   QuickCreateHeader,
   QuickCreatePeekFields,
 } from "@/app/_components/calendar/quick-create-peek-fields";
-import type { DraftFormState } from "@/lib/draft-fields";
+import type { DraftEventType, DraftFormState } from "@/lib/draft-fields";
 import type { QuickDraft } from "@/lib/hooks/use-quick-create";
 import { useSheetDrag } from "@/lib/hooks/use-sheet-drag";
 import type { Calendar } from "@/lib/types/api";
@@ -17,7 +18,9 @@ interface QuickCreateSheetProps {
   busy: boolean;
   calendarId: string;
   calendars: Calendar[];
+  outOfOfficeCalendars: Calendar[];
   onChange: (form: DraftFormState) => void;
+  onTypeChange: (eventType: DraftEventType) => void;
   onCancel: () => void;
   onSave: () => void;
 }
@@ -27,7 +30,9 @@ export function QuickCreateSheet({
   busy,
   calendarId,
   calendars,
+  outOfOfficeCalendars,
   onChange,
+  onTypeChange,
   onCancel,
   onSave,
 }: QuickCreateSheetProps) {
@@ -52,6 +57,9 @@ export function QuickCreateSheet({
         className="shrink-0 touch-none pb-[calc(env(safe-area-inset-bottom)+1rem)] select-none"
       >
         <QuickCreateHeader snap={snap} busy={busy} onCancel={onCancel} onSave={onSave} />
+        {outOfOfficeCalendars.length > 0 ? (
+          <EventTypeSwitch value={draft.form.eventType} onChange={onTypeChange} />
+        ) : null}
         <QuickCreatePeekFields
           draft={draft}
           expanded={snap === "full"}
@@ -65,6 +73,7 @@ export function QuickCreateSheet({
           form={draft.form}
           calendarId={calendarId}
           calendars={calendars}
+          outOfOfficeCalendars={outOfOfficeCalendars}
           onChange={onChange}
         />
       </div>

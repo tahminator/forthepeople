@@ -8,7 +8,15 @@ import type { Event, EventList } from "@/lib/types/api";
 
 const listsKey = ["get", "/api/events"];
 
-export function placeholderEvent(start: Date, end: Date, summary: string): Event {
+interface Placeholder {
+  start: Date;
+  end: Date;
+  summary: string;
+  allDay: boolean;
+  eventType: Event["eventType"];
+}
+
+export function placeholderEvent({ start, end, summary, allDay, eventType }: Placeholder): Event {
   return {
     id: `${pendingPrefix}${crypto.randomUUID()}`,
     accountId: "",
@@ -21,7 +29,7 @@ export function placeholderEvent(start: Date, end: Date, summary: string): Event
     location: "",
     start: start.toISOString(),
     end: end.toISOString(),
-    allDay: false,
+    allDay,
     timezone: "",
     isRecurring: false,
     recurrence: "",
@@ -31,7 +39,7 @@ export function placeholderEvent(start: Date, end: Date, summary: string): Event
     attendees: [],
     guestsCanSeeOtherGuests: true,
     transparency: "opaque",
-    eventType: "default",
+    eventType,
   };
 }
 

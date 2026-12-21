@@ -24,30 +24,49 @@ type Attendee struct {
 }
 
 type Event struct {
-	ID                      string     `json:"id" doc:"UUID, or empty for a live-only event outside the stored window"`
-	AccountID               uuid.UUID  `json:"accountId"`
-	CalendarID              uuid.UUID  `json:"calendarId"`
-	ExternalID              string     `json:"externalId"`
-	ICalUID                 string     `json:"icalUid"`
-	Status                  string     `json:"status" enum:"confirmed,tentative,cancelled"`
-	Summary                 string     `json:"summary"`
-	Description             string     `json:"description"`
-	Location                string     `json:"location"`
-	Start                   time.Time  `json:"start"`
-	End                     time.Time  `json:"end"`
-	AllDay                  bool       `json:"allDay"`
-	TimeZone                string     `json:"timezone"`
-	IsRecurring             bool       `json:"isRecurring"`
-	Recurrence              string     `json:"recurrence"`
-	RecurrenceRule          string     `json:"recurrenceRule"`
-	HTMLLink                string     `json:"htmlLink"`
-	ConferenceURL           string     `json:"conferenceUrl"`
-	Organizer               *Address   `json:"organizer,omitempty" required:"false"`
-	Attendees               []Attendee `json:"attendees" nullable:"false"`
-	SelfStatus              *string    `json:"selfStatus,omitempty" enum:"accepted,declined,tentative,needs-action" required:"false"`
-	GuestsCanSeeOtherGuests bool       `json:"guestsCanSeeOtherGuests"`
-	Transparency            string     `json:"transparency" enum:"opaque,transparent"`
-	EventType               string     `json:"eventType" enum:"default,outOfOffice,focusTime,workingLocation,birthday,fromGmail"`
+	ID                      string       `json:"id" doc:"UUID, or empty for a live-only event outside the stored window"`
+	AccountID               uuid.UUID    `json:"accountId"`
+	CalendarID              uuid.UUID    `json:"calendarId"`
+	ExternalID              string       `json:"externalId"`
+	ICalUID                 string       `json:"icalUid"`
+	Status                  string       `json:"status" enum:"confirmed,tentative,cancelled"`
+	Summary                 string       `json:"summary"`
+	Description             string       `json:"description"`
+	Location                string       `json:"location"`
+	Start                   time.Time    `json:"start"`
+	End                     time.Time    `json:"end"`
+	AllDay                  bool         `json:"allDay"`
+	TimeZone                string       `json:"timezone"`
+	IsRecurring             bool         `json:"isRecurring"`
+	Recurrence              string       `json:"recurrence"`
+	RecurrenceRule          string       `json:"recurrenceRule"`
+	HTMLLink                string       `json:"htmlLink"`
+	ConferenceURL           string       `json:"conferenceUrl"`
+	Organizer               *Address     `json:"organizer,omitempty" required:"false"`
+	Attendees               []Attendee   `json:"attendees" nullable:"false"`
+	SelfStatus              *string      `json:"selfStatus,omitempty" enum:"accepted,declined,tentative,needs-action" required:"false"`
+	GuestsCanSeeOtherGuests bool         `json:"guestsCanSeeOtherGuests"`
+	Transparency            string       `json:"transparency" enum:"opaque,transparent"`
+	EventType               string       `json:"eventType" enum:"default,outOfOffice,focusTime,workingLocation,birthday,fromGmail"`
+	OutOfOffice             *OutOfOffice `json:"outOfOffice,omitempty" required:"false"`
+}
+
+type OutOfOffice struct {
+	DeclineMode    string `json:"declineMode" enum:"declineNone,declineAllConflictingInvitations,declineOnlyNewConflictingInvitations"`
+	DeclineMessage string `json:"declineMessage"`
+}
+
+func newOutOfOffice(event domain.Event) *OutOfOffice {
+	if !event.IsOutOfOffice() {
+		return nil
+	}
+
+	mode := event.OutOfOffice.DeclineMode
+	if !mode.Valid() {
+		mode = domain.DeclineModeNone
+	}
+
+	return &OutOfOffice{DeclineMode: string(mode), DeclineMessage: event.OutOfOffice.DeclineMessage}
 }
 
 func newEvent(event domain.Event) Event {
@@ -104,6 +123,7 @@ func newEvent(event domain.Event) Event {
 		GuestsCanSeeOtherGuests: event.GuestsCanSeeOtherGuests,
 		Transparency:            event.Transparency,
 		EventType:               event.EventType,
+		OutOfOffice:             newOutOfOffice(event),
 	}
 }
 

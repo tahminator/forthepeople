@@ -97,6 +97,41 @@ func TestCreateEventBody(t *testing.T) {
 			wantQuery: map[string]string{"sendUpdates": "all"},
 			noQuery:   []string{"conferenceDataVersion"},
 		},
+		{
+			name: "all day out of office drops guests and meet",
+			write: calendar.EventWrite{
+				Fields: domain.EventFields{
+					Summary:       "Out of office",
+					Location:      "Beach",
+					Start:         time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC),
+					End:           time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC),
+					AllDay:        true,
+					TimeZone:      "America/New_York",
+					Guests:        []domain.Guest{{Email: "ann@example.com"}},
+					AddConference: true,
+					EventType:     domain.EventTypeOutOfOffice,
+					OutOfOffice: domain.OutOfOffice{
+						DeclineMode:    domain.DeclineModeNew,
+						DeclineMessage: "  Back on the 27th  ",
+					},
+				},
+				SendUpdates: true,
+			},
+			wantBody: map[string]any{
+				"summary":      "Out of office",
+				"description":  "",
+				"eventType":    "outOfOffice",
+				"transparency": "opaque",
+				"start":        map[string]any{"date": nil, "dateTime": "2026-12-24T05:00:00Z", "timeZone": "America/New_York"},
+				"end":          map[string]any{"date": nil, "dateTime": "2026-12-27T05:00:00Z", "timeZone": "America/New_York"},
+				"outOfOfficeProperties": map[string]any{
+					"autoDeclineMode": "declineOnlyNewConflictingInvitations",
+					"declineMessage":  "Back on the 27th",
+				},
+			},
+			wantQuery: map[string]string{"sendUpdates": "all"},
+			noQuery:   []string{"conferenceDataVersion"},
+		},
 	}
 
 	for _, tt := range tests {

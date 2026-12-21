@@ -47,6 +47,10 @@ export type EventTransparency = Event["transparency"];
 
 export type EventType = Event["eventType"];
 
+export type OutOfOffice = Schemas["OutOfOffice"];
+
+export type DeclineMode = OutOfOffice["declineMode"];
+
 export type EventList = Schemas["EventList"];
 
 export type EventSearchPage = Schemas["EventSearchPage"];

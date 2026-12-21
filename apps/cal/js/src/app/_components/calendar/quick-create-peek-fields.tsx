@@ -3,8 +3,11 @@ import { ClockIcon, XIcon } from "lucide-react";
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { Spinner } from "@forthepeople/ui/components/ui/spinner";
 
+import { DeclineModeRow } from "@/app/_components/event-form/out-of-office-section";
+import { OutOfOfficeTimes } from "@/app/_components/event-form/out-of-office-times";
 import { GuestField } from "@/components/guest-field";
 import { slotWhenLabel } from "@/lib/calendar-format";
+import { outOfOfficeTitle } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 import type { QuickDraft } from "@/lib/hooks/use-quick-create";
 import type { SheetSnap } from "@/lib/hooks/use-sheet-drag";
@@ -71,7 +74,7 @@ function TitleField({
     >
       <input
         aria-label="Title"
-        placeholder="New Event"
+        placeholder={form.eventType === "outOfOffice" ? outOfOfficeTitle : "New Event"}
         value={form.summary}
         enterKeyHint="done"
         onChange={(event) => {
@@ -83,9 +86,20 @@ function TitleField({
   );
 }
 
+const dayRangeFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
 function whenLabel(draft: QuickDraft): string {
   if (draft.form.allDay) {
-    return slotWhenLabel(new Date(`${draft.form.startValue}T00:00`), draft.end, true);
+    const first = new Date(`${draft.form.startValue.slice(0, 10)}T00:00`);
+    const last = new Date(`${draft.form.endValue.slice(0, 10)}T00:00`);
+
+    return last > first
+      ? `${dayRangeFormat.formatRange(first, last)} · All day`
+      : slotWhenLabel(first, first, true);
   }
 
   return slotWhenLabel(draft.start, draft.end);
@@ -110,22 +124,31 @@ export function QuickCreatePeekFields({
     <>
       <TitleField form={form} onChange={onChange} onSave={onSave} />
       <div className="mx-4 mt-3 divide-y divide-border/40 overflow-hidden rounded-2xl bg-card/80">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={onExpand}
-          className={`${rowClass} text-foreground`}
-        >
-          <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-          {whenLabel(draft)}
-        </button>
-        <GuestField
-          label="Guests"
-          guests={form.requiredGuests}
-          onChange={(requiredGuests) => {
-            onChange({ ...form, requiredGuests });
-          }}
-        />
+        {form.eventType === "outOfOffice" ? (
+          <>
+            <OutOfOfficeTimes form={form} onChange={onChange} />
+            <DeclineModeRow form={form} onChange={onChange} />
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={onExpand}
+              className={`${rowClass} text-foreground`}
+            >
+              <ClockIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+              {whenLabel(draft)}
+            </button>
+            <GuestField
+              label="Guests"
+              guests={form.requiredGuests}
+              onChange={(requiredGuests) => {
+                onChange({ ...form, requiredGuests });
+              }}
+            />
+          </>
+        )}
       </div>
     </>
   );

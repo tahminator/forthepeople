@@ -24,6 +24,7 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
   - [text-size.md](agents/plan/text-size.md): the Settings text size control that scales all text from the device's size.
   - [mcp.md](agents/plan/mcp.md): MCP calendar tools and the OAuth scopes, including eml's `cal:embed`.
   - [decline-note.md](agents/plan/decline-note.md): the optional note sent with an RSVP, the inline note field under No, and guest notes.
+  - [out-of-office.md](agents/plan/out-of-office.md): setting out of office on a Workspace primary calendar, auto-declining meetings and how it shows.
   - [context-menu.md](agents/plan/context-menu.md): the right-click menu on events, shared with eml through `packages/ui`.
 
 ## Working with the plans

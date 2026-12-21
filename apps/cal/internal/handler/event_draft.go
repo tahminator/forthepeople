@@ -102,6 +102,7 @@ func (h *EventDraftHandler) create(ctx context.Context, input *CreateDraftInput)
 		End:        input.Body.End,
 		AllDay:     input.Body.AllDay,
 		TimeZone:   input.Body.TimeZone,
+		EventType:  input.Body.EventType,
 	})
 	if err != nil {
 		return nil, problem(ctx, err)
@@ -155,6 +156,10 @@ func (h *EventDraftHandler) update(ctx context.Context, input *UpdateDraftInput)
 			Guests:                  guests,
 			GuestsCanSeeOtherGuests: input.Body.GuestsCanSeeOtherGuests,
 			AddConference:           input.Body.AddConference,
+			OutOfOffice: domain.OutOfOffice{
+				DeclineMode:    domain.DeclineMode(input.Body.DeclineMode),
+				DeclineMessage: input.Body.DeclineMessage,
+			},
 		},
 	})
 	if err != nil {
