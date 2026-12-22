@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 
 import { useSwipePager } from "@forthepeople/ui/lib/hooks/use-swipe-pager";
+import { SwipeTouchContext } from "@forthepeople/ui/lib/swipe-touch";
 import { cn } from "@forthepeople/ui/lib/utils";
 
 interface SwipePagerProps {
-  onNext: () => void;
-  onPrev: () => void;
+  onNext: (() => void) | undefined;
+  onPrev: (() => void) | undefined;
   prev: ReactNode;
   next: ReactNode;
   children: ReactNode;
@@ -13,7 +14,7 @@ interface SwipePagerProps {
 }
 
 export function SwipePager({ onNext, onPrev, prev, next, children, className }: SwipePagerProps) {
-  const { trackRef, neighbor, handlers } = useSwipePager(onNext, onPrev);
+  const { trackRef, neighbor, touchTarget, handlers } = useSwipePager(onNext, onPrev);
 
   return (
     <div className="flex flex-1 flex-col overflow-x-clip">
@@ -30,7 +31,7 @@ export function SwipePager({ onNext, onPrev, prev, next, children, className }: 
             {prev}
           </div>
         ) : null}
-        {children}
+        <SwipeTouchContext value={touchTarget}>{children}</SwipeTouchContext>
         {neighbor === 1 ? (
           <div
             aria-hidden="true"

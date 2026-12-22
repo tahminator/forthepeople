@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
-import type { RefObject, TouchEvent, TransitionEvent } from "react";
+import type { RefObject, TransitionEvent } from "react";
 
+import { useTouchForwarder } from "@forthepeople/ui/lib/hooks/use-touch-forwarder";
 import { useWheelSwipe } from "@forthepeople/ui/lib/hooks/use-wheel-swipe";
+import type { SwipeTouch } from "@forthepeople/ui/lib/swipe-touch";
 
 const edgeWidth = 32;
 const lockDistance = 8;
@@ -77,10 +79,7 @@ function resolveSwipeEnd(
   return { commitDir: dir, targetOffset: dir === 1 ? -width : width };
 }
 
-function createTouchStart(
-  event: TouchEvent<HTMLDivElement>,
-  isSettling: boolean,
-): DragState | null {
+function createTouchStart(event: SwipeTouch, isSettling: boolean): DragState | null {
   if (isSettling || event.touches.length !== 1 || isInteractiveDragTarget(event.target)) {
     return null;
   }
@@ -159,9 +158,43 @@ function usePagerWheel(
   });
 }
 
+function usePagerTouch(settling: RefObject<boolean>, { follow, settle }: PagerMotion) {
+  const drag = useRef<DragState | null>(null);
+
+  function onTouchStart(event: SwipeTouch) {
+    drag.current = createTouchStart(event, settling.current);
+  }
+
+  function onTouchMove(event: SwipeTouch) {
+    const { current } = drag;
+    const touch = event.touches.item(0);
+
+    if (current === null || event.touches.length !== 1 || touch === null) {
+      return;
+    }
+
+    if (follow(current, touch)) {
+      drag.current = null;
+    }
+  }
+
+  function onTouchEnd() {
+    const { current } = drag;
+
+    drag.current = null;
+
+    if (current?.active === true) {
+      settle(current);
+    }
+  }
+
+  const handlers = { onTouchStart, onTouchMove, onTouchEnd };
+
+  return { handlers, forwarder: useTouchForwarder(handlers) };
+}
+
 export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => void) | undefined) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<DragState | null>(null);
   const pending = useRef<SwipeNeighbor>(0);
   const settling = useRef(false);
   const [neighbor, setNeighbor] = useState<SwipeNeighbor>(0);
@@ -213,32 +246,7 @@ export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => v
 
   usePagerWheel(trackRef, settling, { follow, settle });
 
-  function onTouchStart(event: TouchEvent<HTMLDivElement>) {
-    drag.current = createTouchStart(event, settling.current);
-  }
-
-  function onTouchMove(event: TouchEvent<HTMLDivElement>) {
-    const { current } = drag;
-    const touch = event.touches.item(0);
-
-    if (current === null || event.touches.length !== 1 || touch === null) {
-      return;
-    }
-
-    if (follow(current, touch)) {
-      drag.current = null;
-    }
-  }
-
-  function onTouchEnd() {
-    const { current } = drag;
-
-    drag.current = null;
-
-    if (current?.active === true) {
-      settle(current);
-    }
-  }
+  const touch = usePagerTouch(settling, { follow, settle });
 
   function onTransitionEnd(event: TransitionEvent<HTMLDivElement>) {
     if (
@@ -258,6 +266,7 @@ export function useSwipePager(onNext: (() => void) | undefined, onPrev: (() => v
   return {
     trackRef,
     neighbor,
-    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd, onTransitionEnd },
+    touchTarget: touch.forwarder,
+    handlers: { ...touch.handlers, onTouchCancel: touch.handlers.onTouchEnd, onTransitionEnd },
   };
 }

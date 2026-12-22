@@ -6,7 +6,7 @@ import { useOnDwell } from "@forthepeople/ui/lib/hooks/use-on-dwell";
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { SenderAvatar } from "@/components/sender-avatar";
-import { threadPath } from "@/lib/mail-folders";
+import { useThreadLink } from "@/lib/hooks/use-thread-link";
 import { usePrefetchThread } from "@/lib/queries/threads";
 import { addressLabel, sentRecipients } from "@/lib/recipients";
 import type { Address, ThreadFolder, ThreadSummary } from "@/lib/types/api";
@@ -126,6 +126,8 @@ export function ThreadRowLink({
   selected,
   onToggleSelect,
 }: ThreadRowLinkProps) {
+  const link = useThreadLink(thread.id, backLabel, folder);
+
   const prefetch = usePrefetchThread();
   const ref = useOnDwell<HTMLAnchorElement>(() => {
     prefetch(thread);
@@ -157,8 +159,8 @@ export function ThreadRowLink({
           onPointerDown={() => {
             prefetch(thread);
           }}
-          to={threadPath(thread.id)}
-          state={{ backLabel, folder }}
+          to={link.to}
+          state={link.state}
           preventScrollReset
           className={rowTextClass}
         >
