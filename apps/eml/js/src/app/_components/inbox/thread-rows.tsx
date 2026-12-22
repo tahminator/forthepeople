@@ -7,6 +7,7 @@ import { useThreadRows } from "@/app/_hooks/use-thread-rows";
 import { trashLabel } from "@/lib/delete-forever";
 import type { MailboxScope } from "@/lib/hooks/use-mailbox-scope";
 import { folderLabel, scopeName } from "@/lib/mail-folders";
+import { ThreadQueueContext } from "@/lib/thread-queue";
 import type { ThreadSummary } from "@/lib/types/api";
 
 interface Paging {
@@ -27,8 +28,10 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
   const { actions, selection, bulk } = useThreadRows(scope, threads);
   const byId = new Map(scope.mailboxes.map((mailbox) => [mailbox.id, mailbox]));
 
+  const queue = threads.map((thread) => thread.id);
+
   return (
-    <>
+    <ThreadQueueContext value={queue}>
       <PagedListSection
         label={`${folderLabel(scope.folder)} conversations`}
         hasMore={paging.hasNext}
@@ -65,6 +68,6 @@ export function ThreadRows({ scope, threads, paging }: ThreadRowsProps) {
           onToggleRead={bulk.toggleRead}
         />
       ) : null}
-    </>
+    </ThreadQueueContext>
   );
 }

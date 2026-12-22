@@ -1,5 +1,7 @@
 import {
   ArchiveIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ForwardIcon,
   InboxIcon,
   MailIcon,
@@ -35,6 +37,44 @@ export function StarButton({ starred, onStar }: StarButtonProps) {
     >
       <StarIcon className={cn(starred ? "fill-warning text-warning" : null)} />
     </Button>
+  );
+}
+
+interface QueueButtonsProps {
+  onPrev: (() => void) | undefined;
+  onNext: (() => void) | undefined;
+}
+
+export function QueueButtons({ onPrev, onNext }: QueueButtonsProps) {
+  if (onPrev === undefined && onNext === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="flex items-center gap-2 pointer-coarse:hidden">
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-full glass-sm text-foreground"
+        aria-label="Previous conversation"
+        aria-keyshortcuts="ArrowLeft"
+        disabled={onPrev === undefined}
+        onClick={onPrev}
+      >
+        <ChevronLeftIcon />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-full glass-sm text-foreground"
+        aria-label="Next conversation"
+        aria-keyshortcuts="ArrowRight"
+        disabled={onNext === undefined}
+        onClick={onNext}
+      >
+        <ChevronRightIcon />
+      </Button>
+    </div>
   );
 }
 

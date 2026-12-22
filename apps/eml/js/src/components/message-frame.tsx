@@ -1,6 +1,10 @@
+import { useContext } from "react";
+
 import { useIsDark } from "@forthepeople/ui/lib/hooks/use-is-dark";
+import { SwipeTouchContext } from "@forthepeople/ui/lib/swipe-touch";
 
 import { routeFrameLinks } from "@/lib/frame-links";
+import { forwardFrameSwipes } from "@/lib/frame-swipe";
 import { useFrameFit } from "@/lib/hooks/use-frame-fit";
 
 const csp =
@@ -67,6 +71,7 @@ interface MessageFrameProps {
 export function MessageFrame({ html, text, title }: MessageFrameProps) {
   const dark = useIsDark();
   const { ref, height, onLoad } = useFrameFit();
+  const swipe = useContext(SwipeTouchContext);
 
   return (
     <iframe
@@ -76,6 +81,7 @@ export function MessageFrame({ html, text, title }: MessageFrameProps) {
       srcDoc={messageDocument(html, text, dark)}
       onLoad={() => {
         routeFrameLinks(ref.current);
+        forwardFrameSwipes(ref.current, swipe);
         onLoad();
       }}
       className="block w-full border-0"

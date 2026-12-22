@@ -10,6 +10,8 @@ interface ThreadShortcutOptions {
   onStar: () => void;
   onMarkUnread: () => void;
   onBack: () => void;
+  onPrev: (() => void) | undefined;
+  onNext: (() => void) | undefined;
 }
 
 const noop = () => {};
@@ -21,6 +23,8 @@ export function useThreadShortcuts({
   onStar,
   onMarkUnread,
   onBack,
+  onPrev,
+  onNext,
 }: ThreadShortcutOptions) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +46,8 @@ export function useThreadShortcuts({
       ["s", onStar],
       ["u", onMarkUnread],
       ["Escape", onBack],
+      ["ArrowLeft", onPrev ?? noop],
+      ["ArrowRight", onNext ?? noop],
     ]),
   );
 }

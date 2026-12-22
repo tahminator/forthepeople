@@ -34,7 +34,7 @@ eml catches up with cal's bar for speed and touch: no loader after the first ope
 With no dialog open and focus outside a text field:
 
 - Inbox: **J**/**K** move between rows, **Enter** opens, **E** archive, **#** trash, **X** select, **Esc** clear the selection, **C** compose, **/** search.
-- Thread: **R** reply, **A** reply all, **F** forward, **E** archive, **#** trash, **S** star, **U** mark unread, **Esc** back.
+- Thread: **R** reply, **A** reply all, **F** forward, **E** archive, **#** trash, **S** star, **U** mark unread, **←**/**→** previous and next conversation ([thread-paging.md](thread-paging.md)), **Esc** back.
 
 ## 7. Fixes after launch (Dec 2026)
 

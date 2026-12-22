@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
@@ -7,6 +7,7 @@ import { replyPath, threadPath } from "@/lib/mail-folders";
 import type { ReplyMode } from "@/lib/mail-folders";
 import { useUpdateThread } from "@/lib/queries/threads";
 import { formatAddresses } from "@/lib/recipients";
+import { ThreadQueueContext } from "@/lib/thread-queue";
 import type { Address, ThreadFolder, ThreadSummary } from "@/lib/types/api";
 
 export interface EmailContextTarget {
@@ -97,6 +98,7 @@ function useMoveToInbox(target: EmailContextTarget) {
 }
 
 export function useEmailContextActions(target: EmailContextTarget) {
+  const queue = useContext(ThreadQueueContext);
   const navigate = useNavigate();
   const update = useUpdateThread();
   const [selectedText, setSelectedText] = useState("");
@@ -138,7 +140,7 @@ export function useEmailContextActions(target: EmailContextTarget) {
       target.folder === "archive" || target.folder === "trash" || target.folder === "spam",
     onOpenChange,
     open: () => {
-      const state = { backLabel: target.backLabel, folder: target.folder };
+      const state = { backLabel: target.backLabel, folder: target.folder, queue };
 
       void navigate(threadPath(target.threadId), { state });
     },
