@@ -4,9 +4,8 @@ import { QueryContent } from "@forthepeople/ui/components/query-content";
 import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
 import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
 
-import { CalEventEmbed } from "@/app/threads/_components/cal-event-embed";
 import { ImagesBar } from "@/app/threads/_components/images-bar";
-import { UnsubscribeBar } from "@/app/threads/_components/unsubscribe-bar";
+import { MessageBars } from "@/app/threads/_components/message-bars";
 import { MessageFrame } from "@/components/message-frame";
 import { useAllowImages, useMessageBody } from "@/lib/queries/threads";
 import type { MessageBody as MessageBodyData, ThreadMessage } from "@/lib/types/api";
@@ -38,16 +37,7 @@ export function MessageBody({ message, mailboxId }: { message: ThreadMessage; ma
     <QueryContent query={body} skeleton={<BodySkeleton />}>
       {(data) => (
         <div className="flex flex-col gap-3">
-          {data.calendarEvent === undefined ? null : (
-            <CalEventEmbed
-              event={data.calendarEvent}
-              subject={message.subject}
-              mailboxId={mailboxId}
-            />
-          )}
-          {data.unsubscribe === undefined ? null : (
-            <UnsubscribeBar messageId={message.id} option={data.unsubscribe} />
-          )}
+          <MessageBars message={message} body={data} mailboxId={mailboxId} />
           {data.hasRemoteImages && !data.imagesAllowed ? (
             <ImagesBar
               pending={allow.isPending || body.isFetching}

@@ -20,6 +20,7 @@ eml is a PWA email client for Google and custom-domain mailboxes, one of the thr
   - [feel.md](agents/plan/feel.md): instant open, immediate moves with undo, multi-select, the thread action bar, the compose sheet and keyboard shortcuts.
   - [mcp-tools.md](agents/plan/mcp-tools.md): the fuller MCP toolset: organizing threads under `eml:organize`, reply and forward drafts, listing and deleting drafts, reading and adding attachments, and HTML bodies.
   - [unsubscribe.md](agents/plan/unsubscribe.md): one-tap unsubscribe from List-Unsubscribe headers (one-click, email or the sender's page), in the thread view and over MCP.
+  - [copy-codes.md](agents/plan/copy-codes.md): a bar with a Copy button for verification codes and temporary passwords found in a message.
 
 ## Working with the plans
 
