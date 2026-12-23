@@ -14,6 +14,7 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
   - [sync.md](agents/plan/sync.md): calendar list and event sync, the stored window, live reads outside it, and the read API.
   - [views.md](agents/plan/views.md): Schedule, Day, Week and Month views, the account switcher and All calendars, the event view and the shared event card.
   - [navigation.md](agents/plan/navigation.md): the 3 Day view, swiping, quick create and event view (its toolbar and drawer are replaced by identity.md).
+  - [grid-zoom.md](agents/plan/grid-zoom.md): pinching the Day, 3 Day and Week hour grid taller or shorter.
   - [identity.md](agents/plan/identity.md): the shell shared with fin and eml (toolbar pill, tab bar, large title, Calendars sheet), the Up next card, keyboard shortcuts and grid chips. The shell pieces now live in `packages/ui` ([STYLEGUIDE.md](../../STYLEGUIDE.md#shared-design-language)).
   - [events.md](agents/plan/events.md): creating, editing, deleting and answering events, guests, optional guests, hidden guest lists, Meet, repeats, and event drafts.
   - [search.md](agents/plan/search.md): the event search syntax and execution.

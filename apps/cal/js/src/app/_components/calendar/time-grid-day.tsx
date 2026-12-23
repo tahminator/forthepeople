@@ -1,22 +1,20 @@
-import { cn } from "@forthepeople/ui/lib/utils";
-
 import { BusyBlocks } from "@/app/_components/calendar/busy-blocks";
 import type { BusyMinutes } from "@/app/_components/calendar/busy-blocks";
 import { DraftBlock } from "@/app/_components/calendar/time-grid-draft";
-import { EventChip } from "@/components/event-chip";
-import { formatTime, formatTimeRange } from "@/lib/calendar-format";
+import { PlacedEvent } from "@/app/_components/calendar/time-grid-event";
+import type { MoveEventHandler } from "@/app/_components/calendar/time-grid-event";
+import { formatTime } from "@/lib/calendar-format";
 import { minutesToOffset } from "@/lib/calendar-layout";
 import type { TimedPlacement } from "@/lib/calendar-layout";
 import { MINUTE_MS, formatDateParam } from "@/lib/calendar-time";
 import type { DraftDragBegin } from "@/lib/hooks/use-draft-drag";
-import { useEventDrag } from "@/lib/hooks/use-event-drag";
-import type { DragTarget } from "@/lib/hooks/use-event-drag";
 import type { Event } from "@/lib/types/calendar";
 
 const slotStepMinutes = 30;
 const slotsPerHour = 60 / slotStepMinutes;
 
 export { busyForDay } from "@/app/_components/calendar/busy-blocks";
+export type { MoveEventHandler } from "@/app/_components/calendar/time-grid-event";
 
 export interface DraftMinutes {
   start: number;
@@ -73,70 +71,6 @@ function SlotGrid({
         />
       );
     }),
-  );
-}
-
-export type MoveEventHandler = (event: Event, target: DragTarget) => void;
-
-function PlacedEvent({
-  placement,
-  calendarColors,
-  showTime,
-  narrow,
-  onSelectEvent,
-  onMoveEvent,
-}: {
-  placement: TimedPlacement<Event>;
-  calendarColors: ReadonlyMap<string, string>;
-  showTime: boolean;
-  narrow: boolean;
-  onSelectEvent: (event: Event) => void;
-  onMoveEvent: MoveEventHandler | undefined;
-}) {
-  const drag = useEventDrag(
-    { start: new Date(placement.item.start), end: new Date(placement.item.end) },
-    onMoveEvent === undefined
-      ? undefined
-      : (target) => {
-          onMoveEvent(placement.item, target);
-        },
-  );
-  const width = 100 / placement.columns;
-  const left = width * placement.column;
-  const duration = Math.max(placement.end - placement.start, 20);
-  const roomy = duration >= 45;
-
-  return (
-    <div
-      {...drag}
-      className={cn(
-        "absolute z-1 px-px pb-0.5",
-        onMoveEvent !== undefined && "touch-manipulation select-none [-webkit-touch-callout:none]",
-      )}
-      style={{
-        top: minutesToOffset(placement.start),
-        height: minutesToOffset(duration),
-        left: `${left}%`,
-        width: `${width}%`,
-      }}
-    >
-      <EventChip
-        event={placement.item}
-        color={calendarColors.get(placement.item.calendarId)}
-        timeLabel={
-          roomy && showTime
-            ? formatTimeRange(new Date(placement.item.start), new Date(placement.item.end))
-            : undefined
-        }
-        compact
-        wrap={roomy || narrow}
-        narrow={narrow}
-        className={roomy ? "h-full items-start py-1" : "h-full items-start py-0"}
-        onClick={() => {
-          onSelectEvent(placement.item);
-        }}
-      />
-    </div>
   );
 }
 
