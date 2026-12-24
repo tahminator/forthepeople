@@ -129,7 +129,9 @@ function startSession(event: PointerEvent<HTMLElement>, range: DragTarget): Drag
 
   if (event.pointerType === "touch") {
     next.timer = globalThis.setTimeout(() => {
-      activate(next);
+      if (element.closest("[data-pinching]") === null) {
+        activate(next);
+      }
     }, holdMs);
   }
 
@@ -187,6 +189,10 @@ export function useEventDrag(
   }
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (!event.isPrimary) {
+      return;
+    }
+
     if (event.button !== 0) {
       session.current = null;
 

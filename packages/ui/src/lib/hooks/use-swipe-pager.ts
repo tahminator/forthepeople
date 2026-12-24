@@ -162,6 +162,13 @@ function usePagerTouch(settling: RefObject<boolean>, { follow, settle }: PagerMo
   const drag = useRef<DragState | null>(null);
 
   function onTouchStart(event: SwipeTouch) {
+    const { current } = drag;
+
+    if (current?.active === true) {
+      current.dx = 0;
+      settle(current);
+    }
+
     drag.current = createTouchStart(event, settling.current);
   }
 

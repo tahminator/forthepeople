@@ -40,6 +40,11 @@ export function usePullToRefresh(onRefresh: () => Promise<unknown>, enabled = tr
 
       startY.current =
         atTop && !refreshing.current ? (event.touches.item(0)?.clientY ?? null) : null;
+
+      if (distance.current > 0) {
+        distance.current = 0;
+        setState(idle);
+      }
     };
 
     const move = (event: TouchEvent) => {

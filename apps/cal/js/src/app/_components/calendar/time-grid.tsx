@@ -5,7 +5,7 @@ import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 import { DayColumn, busyForDay } from "@/app/_components/calendar/time-grid-day";
 import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
 import { AllDayStrip, DayHeaders, columnsStyle } from "@/app/_components/calendar/time-grid-header";
-import { formatHour } from "@/lib/calendar-format";
+import { ZoomableHours } from "@/app/_components/calendar/time-grid-zoom";
 import { hourHeightValue, layoutSpans, layoutTimed, minutesToOffset } from "@/lib/calendar-layout";
 import type { SpanPlacement, TimedPlacement } from "@/lib/calendar-layout";
 import {
@@ -96,24 +96,6 @@ function draftForDay(draft: DateRange | null | undefined, day: Date): DraftMinut
   return { start: minutesIntoDay(draft.start, day), end: minutesIntoDay(draft.end, day) };
 }
 
-function HourGutter({ hours }: { hours: readonly Date[] }) {
-  return (
-    <div className="relative w-14 shrink-0 select-none">
-      {hours.map((hour, index) =>
-        index === 0 ? null : (
-          <span
-            key={hour.getTime()}
-            className="absolute right-2 -translate-y-1/2 type-caption1 whitespace-nowrap text-muted-foreground tabular-nums"
-            style={{ top: `calc(var(--hour-height) * ${index})` }}
-          >
-            {formatHour(hour)}
-          </span>
-        ),
-      )}
-    </div>
-  );
-}
-
 export function TimeGrid({
   days,
   events,
@@ -130,7 +112,6 @@ export function TimeGrid({
   const nowTimestamp = useNow();
   const anchorRef = useRef<HTMLDivElement>(null);
   const anchor = days[0] ?? today;
-  const hours = hourMarks(anchor);
   const spans = allDaySpans(events, days);
   const now = new Date(nowTimestamp);
   const showsToday = days.some((day) => isSameDay(day, now));
@@ -162,37 +143,38 @@ export function TimeGrid({
           onSelectEvent={onSelectEvent}
         />
       </div>
-      <div className="relative flex pt-3 pb-4">
+      <div className="relative pt-3 pb-4 [overflow-anchor:none]">
         <div
           ref={anchorRef}
           aria-hidden="true"
           className="pointer-events-none absolute h-px w-px"
           style={{ top: `calc(${minutesToOffset(scrollMinutes)} + 0.75rem)` }}
         />
-        <HourGutter hours={hours} />
-        <div
-          ref={gridRef}
-          className="grid flex-1 border-r border-border/40"
-          style={columnsStyle(days.length)}
-        >
-          {days.map((day) => (
-            <DayColumn
-              key={formatDateParam(day)}
-              day={day}
-              hours={hourMarks(day)}
-              wide={days.length <= 3}
-              placements={timedForDay(events, day)}
-              nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
-              draft={draftForDay(draft, day)}
-              busy={busyForDay(busy, day)}
-              calendarColors={calendarColors}
-              onSelectEvent={onSelectEvent}
-              onSelectSlot={onSelectSlot}
-              onMoveEvent={onMoveEvent}
-              onDraftDragStart={canDrag ? beginDraftDrag : undefined}
-            />
-          ))}
-        </div>
+        <ZoomableHours hours={hourMarks(anchor)}>
+          <div
+            ref={gridRef}
+            className="grid flex-1 border-r border-border/40"
+            style={columnsStyle(days.length)}
+          >
+            {days.map((day) => (
+              <DayColumn
+                key={formatDateParam(day)}
+                day={day}
+                hours={hourMarks(day)}
+                wide={days.length <= 3}
+                placements={timedForDay(events, day)}
+                nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
+                draft={draftForDay(draft, day)}
+                busy={busyForDay(busy, day)}
+                calendarColors={calendarColors}
+                onSelectEvent={onSelectEvent}
+                onSelectSlot={onSelectSlot}
+                onMoveEvent={onMoveEvent}
+                onDraftDragStart={canDrag ? beginDraftDrag : undefined}
+              />
+            ))}
+          </div>
+        </ZoomableHours>
       </div>
     </div>
   );

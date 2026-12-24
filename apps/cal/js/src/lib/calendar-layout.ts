@@ -120,5 +120,5 @@ export function minutesToOffset(minutes: number): string {
 }
 
 export function hourHeightValue(hourHeight = HOUR_HEIGHT): string {
-  return `calc(${hourHeight}px * var(--type-scale))`;
+  return `calc(${hourHeight}px * var(--grid-zoom, 1) * var(--type-scale))`;
 }

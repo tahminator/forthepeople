@@ -128,6 +128,10 @@ export function useDraftDrag(
   const session = useRef<DraftDragSession | null>(null);
 
   const begin = (event: PointerEvent<HTMLElement>, mode: DraftDragMode) => {
+    if (!event.isPrimary) {
+      return;
+    }
+
     const grid = gridRef.current;
     const next =
       grid === null ? null : startDraftSession(event, grid, { mode, days, range: draft });
@@ -145,7 +149,9 @@ export function useDraftDrag(
       activate(next, handlers);
     } else if (next.touch) {
       next.timer = globalThis.setTimeout(() => {
-        activate(next, handlers);
+        if (grid?.closest("[data-pinching]") === null) {
+          activate(next, handlers);
+        }
       }, holdMs);
     } else {
       event.preventDefault();
