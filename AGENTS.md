@@ -10,6 +10,7 @@ forthepeople is one repository for three self-hosted PWAs: [cal](apps/cal) (cale
   - [apps/eml/AGENTS.md](apps/eml/AGENTS.md)
   - [apps/fin/AGENTS.md](apps/fin/AGENTS.md)
 - The app's plans in `apps/<app>/agents/plan/`, the source of truth for behavior, endpoints, configuration and deployment. The CI/CD contract for all three apps is [agents/plan/ci-cd.md](agents/plan/ci-cd.md) §12 (cal's and eml's `ci-cd.md` and fin's `init.md` §12 point to it), and the PR slash commands are in [.agents/skills/pr-slash-commands/SKILL.md](.agents/skills/pr-slash-commands/SKILL.md).
+- [.agents/skills/new-app/SKILL.md](.agents/skills/new-app/SKILL.md) when adding a new app: the whole process, from its subdomain and database to testing it in production.
 
 ## Layout
 
