@@ -9,11 +9,11 @@ A new app joins cal, eml and fin in this monorepo. It follows the same [STYLEGUI
 
 The work spans three repositories:
 
-| Repository                | What changes                                 |
-| ------------------------- | -------------------------------------------- |
-| `tahminator/omnis`        | DNS record for the subdomain                 |
-| `tahminator/forthepeople` | The app, its migrations and its CI/CD entry  |
-| `tahminator/k8s-personal` | Kubernetes manifests and production secrets  |
+| Repository                | What changes                                                    |
+| ------------------------- | --------------------------------------------------------------- |
+| `tahminator/omnis`        | DNS record for the subdomain, the database and its credentials |
+| `tahminator/forthepeople` | The app, its migrations and its CI/CD entry                     |
+| `tahminator/k8s-personal` | Kubernetes manifests and production secrets                     |
 
 Below, "the user" is whoever asked for the app, and tahminator owns the infrastructure. They may be the same person. Two steps can only be done by tahminator, so stop there and hand the user a message they can forward. If you can't push to `omnis` or `k8s-personal`, ask the user for access or open the PR from a fork.
 
@@ -23,23 +23,34 @@ Agree on the name with the user first. It becomes the directory, subdomain, data
 
 ## 2. Subdomain and database
 
-Open a PR in `tahminator/omnis` that adds one record to `RECORDS["tahmid.io"].A` in `src/cloudflare/dns/inputs.ts`, after `cal`:
+Open one PR in `tahminator/omnis` with three changes. Its README's Postgres section explains how they work.
 
-```ts
-{
-  name: "<app>",
-  value: K8S_IP_ADDR,
-},
-```
+1. One record in `RECORDS["tahmid.io"].A` in `src/cloudflare/dns/inputs.ts`, after `cal`:
 
-Leave out `bootstrapId`, which only imports records that already exist. Run `bun run test`, and check that the PR's Pulumi preview creates one DNS record and changes nothing else. Merging applies it.
+   ```ts
+   {
+     name: "<app>",
+     value: K8S_IP_ADDR,
+   },
+   ```
 
-**Hand back to the user.** Give them the PR link and ask them to have tahminator:
+   Leave out `bootstrapId`, which only imports records that already exist.
 
-1. Approve and merge the DNS PR.
-2. Create an empty production database named exactly `<app>`, and give the shared migration role and the app's own role access to it. Migrations create the tables.
+2. The database in `DATABASES` in `src/postgres/databases/inputs.ts`, owned by `forthepeople-sa`, the role that owns every forthepeople database and that both migrations and the apps connect as:
 
-You can write the plan and build the app while you wait. Both must be done before the manifests merge in step 6.
+   ```ts
+   "<app>": { connectionLimit: -1, owner: "forthepeople-sa", bootstrap: false },
+   ```
+
+3. `<app>` in the list of apps in `forthepeople-sa`'s `manifests` in `src/postgres/roles/inputs.ts`.
+
+Run `bun run test`, and check that the PR's Pulumi preview creates one DNS record and one database and changes nothing else.
+
+Merging applies it. The deploy creates the empty database; migrations create the tables later. It also writes `base/production/<app>/secrets.yaml` in `k8s-personal`, an encrypted `Secret` named `<app>-production-secrets` holding `POSTGRES_{HOST,PORT,DATABASE,USERNAME,PASSWORD}` for `forthepeople-sa`, and merges that itself.
+
+**Hand back to the user.** Give them the PR link and ask them to have tahminator approve and merge it.
+
+You can write the plan and build the app while you wait. It must be merged before you start step 5.
 
 ## 3. Plan
 
@@ -80,7 +91,7 @@ Then add the app everywhere the repository lists its apps:
 
 This list can go stale, so also run `git grep -nw fin -- ':!apps'` and check every hit.
 
-GitHub Actions needs no new secrets: the migration credentials are shared, and the database name comes from the app name.
+GitHub Actions needs no new secrets: `forthepeople-sa` owns every app's database, omnis publishes its credentials as the shared `PRODUCTION_MIGRATION_DATABASE_*` secrets, and the database name comes from the app name.
 
 Open one PR with the app and its first migrations. The DB-only rule starts once main has migrations for the app. Run `just lint <app>`, `just test <app>` and `just <app> docker-build`, include the mobile screenshots, and wait for CI to push the staging image. It touches shared files, so CI runs for every app.
 
@@ -88,47 +99,32 @@ Don't merge this PR yet. Merging starts CD, which fails while `k8s-personal` has
 
 ## 5. Manifests and secrets
 
-Once the app PR is ready to test, open a PR in `tahminator/k8s-personal`, even if no secret values exist yet. Copy an existing app and rename it:
+Once the app PR is ready to test, open a PR in `tahminator/k8s-personal`, even if no secret values exist yet. Branch from a `main` that already has the `base/production/<app>/secrets.yaml` omnis wrote in step 2. Copy an existing app and rename it:
 
-- `base/production/<app>/`: `certificate.yaml`, `deployment.yaml`, `ingress.yaml`, `kustomization.yaml`, `monitor.yaml`, `secrets.yaml` and `service.yaml`. In `deployment.yaml`, drop the other app's own variables, such as `EMBED_ALLOWED_ORIGINS` or `CAL_URL`, and add the new app's non-secret ones.
+- `base/production/<app>/`: `certificate.yaml`, `deployment.yaml`, `ingress.yaml`, `kustomization.yaml`, `monitor.yaml` and `service.yaml`. Keep `secrets.yaml` in `kustomization.yaml`'s resources, but don't copy or rewrite the file. In `deployment.yaml`, drop the other app's own variables, such as `EMBED_ALLOWED_ORIGINS` or `CAL_URL`, and add the new app's non-secret ones. Keep the `DATABASE_URL` entry, which builds the connection string from the secret's `POSTGRES_*` keys:
+
+  ```yaml
+  - name: DATABASE_URL
+    value: postgres://$(POSTGRES_USERNAME):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DATABASE)?sslmode=require
+  ```
 - `environments/production/<app>/`: `kustomization.yaml` and `sync.yaml`.
 - `environments/production/kustomization.yaml`: add `./<app>`.
 
 In `kustomization.yaml`, set `newTag` to `sha-<full commit SHA>` of the app PR's latest built commit. CI pushes the same image as `staging-<short SHA>`, but `/try` refuses to deploy a tag production already runs, so starting from the `staging-` tag blocks the first `/try` of that commit.
 
-Write `secrets.yaml` from scratch instead of copying an encrypted one. Leave it unencrypted, with every key correct and every value `changeme`:
-
-```yaml
-apiVersion: v1
-kind: Secret
-metadata:
-  name: <app>-production-secrets
-  namespace: production
-type: Opaque
-stringData:
-  DATABASE_URL: changeme
-  GOOGLE_CLIENT_ID: changeme
-  GOOGLE_CLIENT_SECRET: changeme
-  SECRET_KEY: changeme
-  VAPID_PUBLIC_KEY: changeme
-  VAPID_PRIVATE_KEY: changeme
-  VAPID_SUBJECT: changeme
-```
-
-Add the app's own secrets from the plan, and check the keys against its `config.go` and `internal/envconfig/base.go`. The repository is public, so never commit a real value in plain text. Its pre-commit hook rejects unencrypted secrets, but a fresh clone doesn't have the hook until `just encrypt` or `just edit` installs it, so commit the placeholders from a fresh clone.
+`secrets.yaml` is already encrypted, so the other secrets can only be added by someone who can decrypt it. List every key the app still needs: the ones below plus the app's own secrets from the plan, checked against its `config.go` and `internal/envconfig/base.go`. Never add or edit the `POSTGRES_*` keys, because omnis overwrites them on every deploy.
 
 Check that `kubectl kustomize base/production/<app>` and `kubectl kustomize environments/production` both render.
 
 **Hand back to the user.** Give them the PR link and ask them to pass it to tahminator, who needs to:
 
 1. Register `https://<app>.tahmid.io/auth/google/callback` with Google, plus any other callbacks in the plan.
-2. Replace every `changeme`, then run `just encrypt base/production/<app>/secrets.yaml` **before committing**, and push to the PR branch.
+2. Add the listed keys with `just edit base/production/<app>/secrets.yaml`, which decrypts and re-encrypts the file, and push to the PR branch.
 
 Say where each value comes from:
 
 | Key                              | Value                                                                                                     |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                   | The app's connection string for the database from step 2                                                  |
 | `GOOGLE_CLIENT_ID`, `_SECRET`    | The Google OAuth client                                                                                   |
 | `SECRET_KEY`                     | Exactly 32 random characters, using the command in `.env.example`. It must never change after launch       |
 | `VAPID_PUBLIC_KEY`, `_PRIVATE_KEY` | `just <app> vapid-keys`                                                                                 |
@@ -138,9 +134,8 @@ Say where each value comes from:
 
 Before merging, check that:
 
-- the DNS PR is merged and `<app>.tahmid.io` resolves, because the TLS certificate depends on it;
-- tahminator has created the database;
-- `secrets.yaml` on the PR branch has a `sops:` block and no `changeme` left. The app refuses to start with placeholder values.
+- the omnis PR is merged and `<app>.tahmid.io` resolves, because the TLS certificate depends on it;
+- `secrets.yaml` on the PR branch still has its `sops:` block and now holds every listed key. The app refuses to start without them.
 
 Then merge the PR, or let tahminator merge it. Flux applies it within a few minutes. The app should start and answer on `/version`, but sign-in fails until the first `/try` creates the tables.
 
