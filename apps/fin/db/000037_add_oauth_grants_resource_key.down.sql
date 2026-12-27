@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS oauth_grants_user_id_client_id_resource_key;

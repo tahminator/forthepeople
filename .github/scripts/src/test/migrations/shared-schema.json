@@ -25,6 +25,7 @@
   },
   "sessions": {
     "columns": {
+      "auth_session_id": "uuid",
       "created_at": "timestamp with time zone NOT NULL DEFAULT now()",
       "expires_at": "timestamp with time zone NOT NULL",
       "id": "uuid NOT NULL DEFAULT uuidv7()",
@@ -32,6 +33,7 @@
       "user_id": "uuid NOT NULL"
     },
     "indexes": {
+      "sessions_auth_session_id_idx": "CREATE INDEX sessions_auth_session_id_idx ON public.sessions USING btree (auth_session_id)",
       "sessions_pkey": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)",
       "sessions_token_hash_key": "CREATE UNIQUE INDEX sessions_token_hash_key ON public.sessions USING btree (token_hash)",
       "sessions_user_id_idx": "CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id)"
@@ -137,7 +139,8 @@
     "indexes": {
       "oauth_grants_client_id_idx": "CREATE INDEX oauth_grants_client_id_idx ON public.oauth_grants USING btree (client_id)",
       "oauth_grants_pkey": "CREATE UNIQUE INDEX oauth_grants_pkey ON public.oauth_grants USING btree (id)",
-      "oauth_grants_user_id_client_id_key": "CREATE UNIQUE INDEX oauth_grants_user_id_client_id_key ON public.oauth_grants USING btree (user_id, client_id)"
+      "oauth_grants_user_id_client_id_key": "CREATE UNIQUE INDEX oauth_grants_user_id_client_id_key ON public.oauth_grants USING btree (user_id, client_id)",
+      "oauth_grants_user_id_client_id_resource_key": "CREATE UNIQUE INDEX oauth_grants_user_id_client_id_resource_key ON public.oauth_grants USING btree (user_id, client_id, resource)"
     },
     "constraints": {
       "oauth_grants_client_id_fkey": "FOREIGN KEY (client_id) REFERENCES oauth_clients(id) ON DELETE CASCADE",
