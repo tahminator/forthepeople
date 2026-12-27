@@ -19,6 +19,7 @@ interface AppViteOptions {
   serverPaths: RegExp[];
   plugins?: PluginOption[];
   entries?: string[];
+  pwa?: boolean;
 }
 
 function devServer(options: AppViteOptions): NonNullable<UserConfig["server"]> {
@@ -47,46 +48,50 @@ function buildInputs(options: AppViteOptions): NonNullable<UserConfig["build"]> 
   };
 }
 
+function pwa(options: AppViteOptions): PluginOption {
+  return VitePWA({
+    strategies: "injectManifest",
+    srcDir: "src",
+    filename: "sw.ts",
+    registerType: "prompt",
+    injectRegister: false,
+    includeAssets: [
+      "favicon.ico",
+      "apple-touch-icon-180x180.png",
+      "apple-touch-icon-180x180-dark.png",
+      "logo.svg",
+    ],
+    manifest: {
+      name: options.name,
+      short_name: options.name,
+      description: options.description,
+      display: "standalone",
+      start_url: "/",
+      scope: "/",
+      theme_color: themeColor,
+      background_color: themeColor,
+      icons: [
+        { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
+        { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+        { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+        {
+          src: "maskable-icon-512x512.png",
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
+      ],
+    },
+  });
+}
+
 export function defineAppConfig(options: AppViteOptions): UserConfig {
   return defineConfig({
     plugins: [
       ...(options.plugins ?? []),
       react(),
       tailwindcss(),
-      VitePWA({
-        strategies: "injectManifest",
-        srcDir: "src",
-        filename: "sw.ts",
-        registerType: "prompt",
-        injectRegister: false,
-        includeAssets: [
-          "favicon.ico",
-          "apple-touch-icon-180x180.png",
-          "apple-touch-icon-180x180-dark.png",
-          "logo.svg",
-        ],
-        manifest: {
-          name: options.name,
-          short_name: options.name,
-          description: options.description,
-          display: "standalone",
-          start_url: "/",
-          scope: "/",
-          theme_color: themeColor,
-          background_color: themeColor,
-          icons: [
-            { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
-            { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
-            { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
-            {
-              src: "maskable-icon-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "maskable",
-            },
-          ],
-        },
-      }),
+      ...(options.pwa === false ? [] : [pwa(options)]),
     ],
     ...(options.entries === undefined ? {} : { build: buildInputs(options) }),
     resolve: {

@@ -91,6 +91,48 @@ linters:
               desc: mcpkit never depends on Postgres
             - pkg: github.com/jackc/pgx
               desc: mcpkit never depends on Postgres
+        auth-handlers:
+          files:
+            - "**/apps/auth/internal/handler/**"
+            - "**/apps/auth/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: handlers never encrypt or decrypt; app keys are sealed in AppKeyService
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: handlers depend on the services, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: handlers depend on the services, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/repository/postgres
+              desc: handlers depend on the services, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/notify
+              desc: handlers never call the apps; events go through EventService
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/kube
+              desc: handlers reach app identity only through AppKeyService
+        auth-repositories:
+          files:
+            - "**/apps/auth/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/service
+              desc: repositories sit below the services
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/notify
+              desc: repositories never call the apps
+        auth-kube:
+          files:
+            - "**/apps/auth/internal/kube/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/repository
+              desc: the token reviewer is stateless
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/service
+              desc: the token reviewer sits below the service layer
+        auth-notify:
+          files:
+            - "**/apps/auth/internal/notify/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/repository
+              desc: the notifier is stateless; EventService loads and deletes events
+            - pkg: github.com/tahminator/forthepeople/apps/auth/internal/service
+              desc: the notifier sits below the service layer
         cal-handlers:
           files:
             - "**/apps/cal/internal/handler/**"

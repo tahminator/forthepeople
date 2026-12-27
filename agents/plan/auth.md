@@ -49,7 +49,7 @@ From then on cal checks its own session on every request, as it does today. auth
 
 ### 2.3 Back-channel events
 
-auth tells apps about changes with `POST https://<app>/auth/events`. The body is signed with auth's Ed25519 key (HKDF-SHA256 from `SECRET_KEY`, info `forthepeople auth signing key v1`): headers `SSO-Key-Id` and `SSO-Signature`. Apps verify against `https://auth.tahmid.io/.well-known/jwks.json` (cached, refetched at most once a minute for an unknown key), accept `issuedAt` within 5 minutes, and acknowledge an event ID they already applied without applying it again.
+auth tells apps about changes with `POST https://<app>/auth/events`. The body is signed with auth's Ed25519 key (HKDF-SHA256 from `SECRET_KEY`, info `forthepeople auth signing key v1`): headers `SSO-Key-Id` and `SSO-Signature`. Every body carries `id`, `iss` (auth's URL), `app` (the app it is for), `kind` and `issuedAt`. Apps verify against `https://auth.tahmid.io/.well-known/jwks.json` (cached; an unknown key is refetched at most once a minute, and a failed fetch is retried after 5 seconds), refuse an event whose `app` isn't their own client ID or whose `iss` isn't their `SSO_URL` (so an event signed for fin can't be replayed to cal), and accept `issuedAt` within 5 minutes. Each app records the event ID in its `sso_applied_events` table in a transaction held while it applies the change, and commits it only once the change succeeded: a replay after a restart or a duplicate that arrives while the first copy is still being applied is acknowledged without applying it again. IDs are kept 10 minutes (twice the accepted age), after which a replayed body is refused as expired anyway.
 
 | Kind | Body | The app |
 | ---- | ---- | ------- |
@@ -57,18 +57,18 @@ auth tells apps about changes with `POST https://<app>/auth/events`. The body is
 | `access_updated` | `email`, `isAdmin` | Updates the local user's `is_admin` |
 | `access_removed` | `email` | Deletes the local user and all of their data, like the old admin **Remove** |
 
-Events are written to an outbox in the request that causes them, delivered at once, and retried every minute with backoff until the app answers `2xx`, in order per app.
+Events are written to an outbox in the same transaction as the change that causes them, delivered once it commits, and retried every minute with backoff until the app answers `2xx`, in order per app. Requests and the retry loop deliver an app's events under one per-app advisory lock, so no row is ever sent twice at once. Leaving an app (`/sso/leave`) sends that app nothing: it deletes the person's data itself once auth answers.
 
 ### 2.4 Logout, deletion and rate limits
 
 - **Sign out in an app** deletes that app's session and calls `POST /sso/logout` with the session proof recomputed from the request's cookie. auth finds the link, deletes its session and sends `logout` to every other app on that device. If auth can't be reached, the app's own sign-out still succeeds.
 - **Delete account in an app** calls `POST /sso/leave` with the proof; auth removes access to that app (and its MCP grants), then the app deletes its data. If auth is down, nothing is deleted (503). A session with no link (from before the switch) gets 409, "sign out and sign in again"; the cleanup PR removes such sessions anyway.
 - **Delete account in auth** removes the person everywhere. The last global admin can't delete themselves.
-- **Rate limits**: `/sso/authorize`, `/sso/token`, `/sso/logout`, `/sso/leave`, `/oauth/authorize` and `/oauth/token` 60 per minute per IP; `/oauth/register` 10 per hour.
+- **Rate limits**: `/sso/authorize`, `/oauth/authorize` and `/oauth/token` 60 per minute per IP; `/sso/token`, `/sso/logout` and `/sso/leave` 60 per minute per app (`client_id`) and IP, since every app calls them from the cluster's one address; `/oauth/register` 10 per hour.
 
 ### 2.5 App keys and identity
 
-No app holds a secret of its own. Each app's 32-byte `SECRET_KEY` (and, for cal and eml, the Google client ID and secret) is kept by auth, encrypted under auth's own `SECRET_KEY` in `app_keys`. At startup an app reads its projected Kubernetes service account token (audience `auth`, `/var/run/secrets/tokens/auth`) and calls `GET http://auth.production.svc:8081/internal/app-config`, retrying with backoff until auth answers, and keeps the key in memory. auth validates the token with a `TokenReview` (audience `auth`), maps `system:serviceaccount:production:<app>` to the app, logs the fetch (app and service account, never values) and answers with `Cache-Control: no-store`. The internal port is never routed by the ingress. `just auth import-key <app>` loads each app's current key once, so existing ciphertext stays readable; an app without a key gets a random one on first fetch. In development `SSO_DEV_IDENTITY=true` sends `dev:<app>`, which auth accepts only with `SSO_DEV_IDENTITIES=true` and `APP_ENV=development`.
+No app holds a secret of its own. Each app's 32-byte `SECRET_KEY` (and, for cal and eml, the Google client ID and secret) is kept by auth, encrypted under auth's own `SECRET_KEY` in `app_keys`. At startup an app reads its projected Kubernetes service account token (audience `auth`, `/var/run/secrets/tokens/auth`) and calls `GET http://auth.production.svc:8081/internal/app-config`, retrying with backoff until auth answers, and keeps the key in memory. auth validates the token with a `TokenReview` (audience `auth`), maps `system:serviceaccount:production:<app>` to the app, logs the fetch (app and service account, never values) and answers with `Cache-Control: no-store`. The internal port is never routed by the ingress. `just auth import-key <app>` loads each app's current key once, so existing ciphertext stays readable; an app without a key gets 503 until then; `import-key -generate` gives a brand-new app a random key. In development `SSO_DEV_IDENTITY=true` sends `dev:<app>`, which auth accepts only with `SSO_DEV_IDENTITIES=true` and `APP_ENV=development`.
 
 TokenReview over the cluster's OIDC JWKS: no issuer discovery to expose or trust, and it honours pod and service account deletion at once; it needs `system:auth-delegator` for auth's service account.
 
@@ -80,7 +80,7 @@ auth is the only OAuth 2.1 authorization server for every app's MCP server and c
 
 ### 3.1 auth's database (`auth`)
 
-The shared tables (`users`, `sessions`, `rate_limits`, `push_subscriptions`, the four `oauth_*`), now used by auth's MCP server, plus:
+The shared tables (`users`, `sessions`, `rate_limits`, `push_subscriptions`, the four `oauth_*`, `sso_applied_events`), now used by auth's MCP server, plus:
 
 | Table | Notes |
 | ----- | ----- |
@@ -94,7 +94,7 @@ The apps are configuration: `SSO_CLIENTS=cal=https://cal.tahmid.io,...`.
 
 ### 3.2 Every app's database
 
-Shared-table changes, the same migrations in every app and auth: `sessions.auth_session_id` with an index; a unique index on `oauth_grants (user_id, client_id, resource)`; later the old `(user_id, client_id)` constraint is dropped. The cleanup DB PR deletes sessions without `auth_session_id` and every row of the apps' `oauth_*` tables (by deleting `oauth_clients`). Nothing else: users, their foreign keys, terms, settings and saved data stay.
+Shared-table changes, the same migrations in every app and auth: `sessions.auth_session_id` with an index; a unique index on `oauth_grants (user_id, client_id, resource)`; the `sso_applied_events (id, applied_at)` table of applied event IDs (§2.3); later the old `(user_id, client_id)` constraint is dropped. The cleanup DB PR deletes sessions without `auth_session_id` and every row of the apps' `oauth_*` tables (by deleting `oauth_clients`). Nothing else: users, their foreign keys, terms, settings and saved data stay.
 
 ## 4. Per-app access and admins
 
@@ -147,11 +147,11 @@ Terms (`TermsUpdatedAt`, `users.terms_accepted_at`), sessions and their TTL, the
 | - | ------------ | ---- | -------- | ---------- |
 | 1 | Plan | Docs | This file | Reviewed |
 | 2 | CI | CI | The data-preservation check (`-- data-change: <reason>`), `shared-schema.json` allowed in DB PRs, scripts tests in CI | Reviewed |
-| 3 | DB | DB | `sessions.auth_session_id` and the `oauth_grants` per-resource index in every app | After 2, `/try` and merge per app |
-| 4 | auth | App | `apps/auth` with migrations 1–15, seed, import, import-key | After 3 and the infra (§9) |
+| 3 | DB | DB | `sessions.auth_session_id`, the `oauth_grants` per-resource index and `sso_applied_events` in every app | After 2, `/try` and merge per app |
+| 4 | auth | App | `apps/auth` with migrations 1–16, seed, import, import-key | After 3 and the infra (§9) |
 | 5 | Switch | App | Sign-in through auth, app keys from auth, signed events | After 4 is live and every key is imported |
 | 6 | MCP | App | auth as the only MCP authorization server, `internal/catalog`, consent and connected apps in auth | After 5; release auth first, then each app |
-| 7 | Cleanup | DB | Delete unlinked sessions and the apps' `oauth_*` rows; drop the old grants constraint (auth 16) | After 6 is live in every app |
+| 7 | Cleanup | DB | Delete unlinked sessions and the apps' `oauth_*` rows; drop the old grants constraint (auth 17) | After 6 is live in every app |
 | 8 | Move oauthserver | App | `internal/oauthserver` → `apps/auth/internal/oauthserver` | After 7 |
 
 Order of operations:
@@ -183,7 +183,8 @@ Outside this repository, done by tahminator; nothing in omnis or k8s-personal ch
 - **auth's secrets** (`auth-production-secrets`): the `POSTGRES_*` keys from omnis, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SECRET_KEY`. Nothing else.
 - **auth's deployment** (`base/production/auth/`: certificate, deployment, ingress, kustomization, monitor, service; `environments/production/auth/`): `PUBLIC_URL=https://auth.tahmid.io`, `COOKIE_DOMAIN=auth.tahmid.io`, `SSO_CLIENTS`, `SSO_GOOGLE_CLIENTS=cal,eml`. The Service exposes `8080` (http, behind the ingress) and `8081` (`internal`, cluster only; the ingress never routes it). The ingress blocks `/healthz`, `/readyz`, `/metrics`.
 - **RBAC**: a `ServiceAccount` `auth` in `production` for auth's pod, and a `ClusterRoleBinding` from `system:auth-delegator` to it, so it can create `TokenReview`s.
-- **Every app**: a `ServiceAccount` named after the app in `production`, `serviceAccountName: <app>` on its deployment, and a projected volume `serviceAccountToken` with `audience: auth` and `expirationSeconds: 3600` mounted at `/var/run/secrets/tokens/auth`. Its env needs nothing new (`SSO_URL` defaults to `https://auth.tahmid.io`); its secrets shrink to the `POSTGRES_*` keys from omnis.
+- **Every app**: a `ServiceAccount` named after the app in `production`, `serviceAccountName: <app>` on its deployment, and a projected volume `serviceAccountToken` with `audience: auth` and `expirationSeconds: 600` mounted at `/var/run/secrets/tokens/auth`. Its env needs nothing new (`SSO_URL` defaults to `https://auth.tahmid.io`); its secrets shrink to the `POSTGRES_*` keys from omnis.
+- **Internal listener**: plain HTTP inside the cluster for now; a NetworkPolicy lets only the app pods reach auth's port `8081`, and the projected tokens live 600 seconds.
 - **Startup dependency**: the deployments use `strategy: Recreate`. An app that starts while auth is down retries the key fetch with backoff (up to 30 seconds apart) and becomes ready only once auth answers, so restart auth first, and expect apps to wait during an auth outage at start.
 - **Google OAuth client**: register `https://auth.tahmid.io/auth/google/callback` (sign-in, the only sign-in callback) and keep `https://cal.tahmid.io/accounts/google/callback` and `https://eml.tahmid.io/mailboxes/google/callback` (account linking, still with the same client). Remove the four `https://<app>.tahmid.io/auth/google/callback` after PR 5.
 

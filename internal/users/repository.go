@@ -6,7 +6,6 @@ import (
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/pgkit"
@@ -15,11 +14,11 @@ import (
 const duplicateEmail = "a user with this email already exists"
 
 type UserRepository struct {
-	pool *pgxpool.Pool
+	db pgkit.DB
 }
 
-func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
-	return &UserRepository{pool: pool}
+func NewUserRepository(db pgkit.DB) *UserRepository {
+	return &UserRepository{db: db}
 }
 
 const findUserByEmail = `
@@ -83,7 +82,7 @@ WHERE id = $1;
 `
 
 func (r *UserRepository) SetGoogleSub(ctx context.Context, id uuid.UUID, googleSub string, name *string) error {
-	tag, err := r.pool.Exec(ctx, setUserGoogleSub, id, googleSub, name)
+	tag, err := r.db.Exec(ctx, setUserGoogleSub, id, googleSub, name)
 	if err != nil {
 		return fmt.Errorf("set google sub: %w", err)
 	}
@@ -101,7 +100,7 @@ FROM users;
 `
 
 func (r *UserRepository) Count(ctx context.Context) (int, error) {
-	return pgkit.Count(ctx, r.pool, countUsers)
+	return pgkit.Count(ctx, r.db, countUsers)
 }
 
 const countAdmins = `
@@ -111,7 +110,7 @@ WHERE u.is_admin;
 `
 
 func (r *UserRepository) CountAdmins(ctx context.Context) (int, error) {
-	return pgkit.Count(ctx, r.pool, countAdmins)
+	return pgkit.Count(ctx, r.db, countAdmins)
 }
 
 const listUsers = `
@@ -130,7 +129,7 @@ OFFSET $2;
 `
 
 func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]User, int, error) {
-	rows, err := r.pool.Query(ctx, listUsers, limit, offset)
+	rows, err := r.db.Query(ctx, listUsers, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query users: %w", err)
 	}
@@ -140,7 +139,7 @@ func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]User, i
 		return nil, 0, fmt.Errorf("collect users: %w", err)
 	}
 
-	total, err := pgkit.Count(ctx, r.pool, countUsers)
+	total, err := pgkit.Count(ctx, r.db, countUsers)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -218,7 +217,7 @@ FROM deleted_user;
 `
 
 func (r *UserRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	deleted, err := pgkit.Count(ctx, r.pool, deleteUser, id)
+	deleted, err := pgkit.Count(ctx, r.db, deleteUser, id)
 	if err != nil {
 		return fmt.Errorf("delete user: %w", err)
 	}
@@ -249,7 +248,7 @@ func (r *UserRepository) AcceptTerms(ctx context.Context, id uuid.UUID) (User, e
 }
 
 func (r *UserRepository) findOne(ctx context.Context, query string, args ...any) (User, error) {
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return User{}, fmt.Errorf("query user: %w", err)
 	}
@@ -263,7 +262,7 @@ func (r *UserRepository) findOne(ctx context.Context, query string, args ...any)
 }
 
 func (r *UserRepository) findWithConflict(ctx context.Context, query string, args ...any) (User, error) {
-	rows, err := r.pool.Query(ctx, query, args...)
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return User{}, pgkit.Conflict(fmt.Errorf("query user: %w", err), duplicateEmail)
 	}
