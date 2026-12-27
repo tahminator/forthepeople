@@ -1,6 +1,6 @@
 # cal — CI/CD plan
 
-cal's pipeline was carried over from eml's `agents/plan/ci-cd.md` with every name changed from eml to cal. Since cal, eml and fin moved into the forthepeople monorepo, one pipeline in the root `.github/` builds, tags and deploys all three apps. Its contract, §12 with the same section numbers (§12.11 for the PR slash commands), is in [the root ci-cd.md](../../../../agents/plan/ci-cd.md), and §12.12 there lists what changed from the per-repository pipeline.
+cal's pipeline was carried over from eml's `agents/plan/ci-cd.md` with every name changed from eml to cal. Since cal, eml and fin moved into the forthepeople monorepo, one pipeline in the root `.github/` builds, tags and deploys every app. Its contract, §12 with the same section numbers (§12.11 for the PR slash commands), is in [the root ci-cd.md](../../../../agents/plan/ci-cd.md), and §12.12 there lists what changed from the per-repository pipeline.
 
 For cal specifically:
 

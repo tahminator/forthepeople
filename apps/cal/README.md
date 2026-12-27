@@ -50,7 +50,7 @@ cal started as a copy of [eml](../eml) and keeps its stack, tooling, CI/CD and d
   - [Goto `js/`](./js/)
 - The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
   - [Goto `infra/`](./infra/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by all three apps. PRs that affect cal build a staging image, `main` tags a `cal-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=cal` on a PR deploys its image.
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect cal build a staging image, `main` tags a `cal-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=cal` on a PR deploys its image.
   - [Goto `.github/`](../../.github/)
 - Design docs live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 

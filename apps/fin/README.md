@@ -48,7 +48,7 @@ fin lives in the [forthepeople](../../README.md) monorepo with [eml](../eml) and
   - [Goto `js/`](./js/)
 - The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
   - [Goto `infra/`](./infra/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by all three apps. PRs that affect fin build a staging image, `main` tags a `fin-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=fin` on a PR deploys its image.
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect fin build a staging image, `main` tags a `fin-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=fin` on a PR deploys its image.
   - [Goto `.github/`](../../.github/)
 - Design docs for every feature live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 

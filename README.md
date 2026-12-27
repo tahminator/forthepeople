@@ -1,12 +1,13 @@
 # forthepeople
 
-Self-hosted, installable, mobile-first PWAs for a small allow-list of people. Three apps live here, in one Go module and one pnpm workspace:
+Self-hosted, installable, mobile-first PWAs for a small allow-list of people. Four apps live here, in one Go module and one pnpm workspace:
 
 | App                    | What it is                                                                                                  | Production                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | [cal](apps/cal/README.md) | Calendar for the people: Google calendars from several accounts in one place, plus the event widget eml embeds | [cal.tahmid.io](https://cal.tahmid.io) |
 | [eml](apps/eml/README.md) | Email for the people: Gmail, Google Workspace and custom-domain mailboxes in one inbox                    | [eml.tahmid.io](https://eml.tahmid.io)     |
 | [fin](apps/fin/README.md) | A personal finance tracker over Plaid and Alpaca                                                           | [fin.tahmid.io](https://fin.tahmid.io)     |
+| [sklcreds](apps/sklcreds/README.md) | School logins for your AI assistant: a school email, password and authenticator codes over MCP | [sklcreds.tahmid.io](https://sklcreds.tahmid.io) |
 
 They share their sign-in, admin allow-list, operator terms, account deletion, push notifications, MCP OAuth server, settings pages and design language. Each app keeps its own database, migrations, image and release.
 

@@ -1,13 +1,13 @@
 ---
 name: pr-slash-commands
-description: How the PR slash commands /try and /revert deploy one app (cal, eml or fin) from a PR to production and roll it back, including migrations. Use when changing slash.yaml, try-command.yml, revert-command.yml, src/resolve-app, src/try or src/revert, or when running /try or /revert on a PR.
+description: How the PR slash commands /try and /revert deploy one app (cal, eml, fin or sklcreds) from a PR to production and roll it back, including migrations. Use when changing slash.yaml, try-command.yml, revert-command.yml, src/resolve-app, src/try or src/revert, or when running /try or /revert on a PR.
 ---
 
 # PR slash commands
 
 `slash.yaml` uses `tahminator/pipeline/actions/commands`, which checks that the commenter has write access and dispatches `try-command.yml` or `revert-command.yml` on the PR head ref. Each command acts on one app:
 
-- `/try app=<app>` and `/revert app=<app>`, where `<app>` is `cal`, `eml` or `fin`. Only named arguments reach the workflow, so `/try eml` does not name the app.
+- `/try app=<app>` and `/revert app=<app>`, where `<app>` is `cal`, `eml`, `fin` or `sklcreds`. Only named arguments reach the workflow, so `/try eml` does not name the app.
 - `/try` and `/revert` without `app=` infer the app from the PR's changes against the default branch (`src/resolve-app`, using `affectedApps` in `src/lib/changes.ts`): the PR's changes must affect exactly one app. A change counts for every app whose Go packages (`go list -deps -test`) or JS workspace dependencies reach it; root files that no app owns (`.github/`, `cmd/`, `tools/`, Go and pnpm manifests, root `Justfile`, `.dockerignore`) count for every app, and `*.md` files anywhere and `.agents/` count for none. Otherwise the command fails and comments which `app=` values to use.
 
 The resolved app picks everything else: the `tahminator/<app>` image, `base/production/<app>/kustomization.yaml` in `k8s-personal`, migrations in `apps/<app>/db`, and the production database named after the app (for example `eml`), reached as its owner, `forthepeople-sa`, through the shared `PRODUCTION_MIGRATION_DATABASE_{HOST,PORT,USERNAME,PASSWORD}` secrets, which omnis publishes and the setup action exposes as environment variables (`productionDatabaseUrl` in `src/lib/env.ts` builds the URL). Both workflows deploy in a job that shares the `deploy-production-<app>` concurrency group with CD, and report through a per-app PR comment and a per-app status check on the PR head, so different apps can be tried from the same PR.

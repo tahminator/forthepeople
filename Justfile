@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-apps := "cal eml fin"
+apps := "cal eml fin sklcreds"
 shared_go := "./internal/... ./cmd/... ./tools/..."
 
 [doc("Calendar app recipes: just cal <recipe>")]
@@ -11,6 +11,9 @@ mod eml 'apps/eml'
 
 [doc("Finance app recipes: just fin <recipe>")]
 mod fin 'apps/fin'
+
+[doc("School login app recipes: just sklcreds <recipe>")]
+mod sklcreds 'apps/sklcreds'
 
 [doc("List recipes")]
 default:

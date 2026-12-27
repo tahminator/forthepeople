@@ -6,7 +6,7 @@ export const STAGING_TAG_PREFIX = "staging-";
 export const IMAGE_WAIT_INTERVAL_MS = 15_000;
 export const IMAGE_WAIT_ATTEMPTS = 120;
 
-export const APPS = ["cal", "eml", "fin"] as const;
+export const APPS = ["cal", "eml", "fin", "sklcreds"] as const;
 export type App = (typeof APPS)[number];
 
 export const FIRST_VERSION = "2.0.0";

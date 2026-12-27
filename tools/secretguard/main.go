@@ -28,6 +28,9 @@ var (
 		"apps/eml/internal/mail/",
 		"apps/eml/internal/cal/",
 		"apps/fin/internal/service/",
+		"apps/sklcreds/internal/service/",
+		"apps/sklcreds/internal/handler/",
+		"apps/sklcreds/internal/mcpserver/",
 	}
 
 	ciphertextAllowed = []string{
@@ -41,6 +44,9 @@ var (
 		"apps/fin/internal/repository/",
 		"apps/fin/internal/service/",
 		"apps/fin/cmd/sandbox-reset-login/",
+		"apps/sklcreds/internal/domain/",
+		"apps/sklcreds/internal/repository/",
+		"apps/sklcreds/internal/service/",
 	}
 
 	sensitiveNames = map[string]bool{
