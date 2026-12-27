@@ -262,6 +262,68 @@ linters:
               desc: the MCP server depends on narrow interfaces, not the pgx implementation
             - pkg: github.com/plaid/plaid-go
               desc: the MCP server must never call Plaid
+        sklcreds-handlers:
+          files:
+            - "**/apps/sklcreds/internal/handler/**"
+            - "**/apps/sklcreds/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: handlers never encrypt or decrypt; the school login is sealed and opened in the service layer
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: handlers depend on the service, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: handlers depend on the service, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/repository/postgres
+              desc: handlers depend on the service, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/totp
+              desc: handlers never parse authenticator keys or make codes; go through CredentialService
+        sklcreds-repositories:
+          files:
+            - "**/apps/sklcreds/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: repositories store opaque ciphertext; encryption belongs to the service layer
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/totp
+              desc: repositories store authenticator settings, they never make codes
+        sklcreds-domain:
+          files:
+            - "**/apps/sklcreds/internal/domain/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: domain types carry ciphertext and secret.String, never a cipher
+        sklcreds-totp:
+          files:
+            - "**/apps/sklcreds/internal/totp/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: totp takes the decrypted key as bytes and never decrypts anything itself
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/repository
+              desc: totp is stateless; the service loads and saves the credential set
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/service
+              desc: totp sits below the service layer
+        sklcreds-mcpserver:
+          files:
+            - "**/apps/sklcreds/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/service
+              desc: depend on the narrow CredentialReader declared in mcpserver, not on the service that can save or delete the login
+            - pkg: github.com/tahminator/forthepeople/apps/sklcreds/internal/totp
+              desc: the MCP server gets codes from CredentialReader and never sees the authenticator key
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the MCP server must never see ciphertext or decrypt anything
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: session services mint sessions; the MCP server only gets narrow interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: the OAuth server mints and revokes tokens; the MCP server only gets a narrow verifier through mcpkit
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: the MCP server never manages push subscriptions
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: the MCP server never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
 
     forbidigo:
       forbid:
@@ -281,6 +343,10 @@ linters:
       - path: internal/encryption/cipher\.go
         linters: [gosec]
         text: G407
+
+      - path: apps/sklcreds/internal/totp/totp\.go
+        linters: [gosec]
+        text: (G401|G505)
 
       - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go)
         linters: [gosec]

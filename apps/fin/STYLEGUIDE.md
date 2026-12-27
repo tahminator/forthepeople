@@ -1,6 +1,6 @@
 # fin Style Guide
 
-Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared by the three apps: general rules, Go structure, API, persistence, security, quality and tests, the frontend stack, data and components, the shared design language, database changes and CI/CD. This guide adds only fin's own rules, collected from the plans under [agents/plan](agents/plan) ([init.md](agents/plan/init.md) for the base app, [mcp.md](agents/plan/mcp.md) for the MCP server). Paths are relative to `apps/fin` unless they start with `internal/` at the repository root, `packages/` or `tools/`.
+Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared by the apps: general rules, Go structure, API, persistence, security, quality and tests, the frontend stack, data and components, the shared design language, database changes and CI/CD. This guide adds only fin's own rules, collected from the plans under [agents/plan](agents/plan) ([init.md](agents/plan/init.md) for the base app, [mcp.md](agents/plan/mcp.md) for the MCP server). Paths are relative to `apps/fin` unless they start with `internal/` at the repository root, `packages/` or `tools/`.
 
 ## Go backend
 

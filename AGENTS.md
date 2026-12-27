@@ -1,6 +1,6 @@
 # AGENTS.md
 
-forthepeople is one repository for three self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email) and [fin](apps/fin) (personal finance). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
+forthepeople is one repository for four self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email), [fin](apps/fin) (personal finance) and [sklcreds](apps/sklcreds) (school logins for AI assistants). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
 
 ## Read first
 
@@ -9,7 +9,8 @@ forthepeople is one repository for three self-hosted PWAs: [cal](apps/cal) (cale
   - [apps/cal/AGENTS.md](apps/cal/AGENTS.md)
   - [apps/eml/AGENTS.md](apps/eml/AGENTS.md)
   - [apps/fin/AGENTS.md](apps/fin/AGENTS.md)
-- The app's plans in `apps/<app>/agents/plan/`, the source of truth for behavior, endpoints, configuration and deployment. The CI/CD contract for all three apps is [agents/plan/ci-cd.md](agents/plan/ci-cd.md) §12 (cal's and eml's `ci-cd.md` and fin's `init.md` §12 point to it), and the PR slash commands are in [.agents/skills/pr-slash-commands/SKILL.md](.agents/skills/pr-slash-commands/SKILL.md).
+  - [apps/sklcreds/AGENTS.md](apps/sklcreds/AGENTS.md)
+- The app's plans in `apps/<app>/agents/plan/`, the source of truth for behavior, endpoints, configuration and deployment. The CI/CD contract for every app is [agents/plan/ci-cd.md](agents/plan/ci-cd.md) §12 (cal's, eml's and sklcreds' `ci-cd.md` and fin's `init.md` §12 point to it), and the PR slash commands are in [.agents/skills/pr-slash-commands/SKILL.md](.agents/skills/pr-slash-commands/SKILL.md).
 - [.agents/skills/new-app/SKILL.md](.agents/skills/new-app/SKILL.md) when adding a new app: the whole process, from its subdomain and database to testing it in production.
 
 ## Layout
@@ -17,7 +18,7 @@ forthepeople is one repository for three self-hosted PWAs: [cal](apps/cal) (cale
 ```
 .
 ├── apps/
-│   └── <app>/                 cal, eml or fin
+│   └── <app>/                 cal, eml, fin or sklcreds
 │       ├── *.go               package main: main.go, serve.go (wiring), openapi.go
 │       ├── internal/          app code: config, domain, handler, service, repository, server, metrics, mcpserver, providers
 │       ├── cmd/               app-only commands (fin: sandbox-reset-login)
@@ -63,7 +64,7 @@ just install                 # Go modules and JS dependencies
 just gen                     # openapi.json and TypeScript API types for every app
 just lint [app]              # lint-go and lint-js, for everything or one app plus the shared code it uses
 just lint-go [app]           # golangci-lint, nocomments, secretguard and bccguard
-just lint-js [app]           # codegen for every app (platform types check against all three), then typecheck, oxlint and oxfmt --check
+just lint-js [app]           # codegen for every app (platform types check against every app), then typecheck, oxlint and oxfmt --check
 just fmt-check-go [app]      # Go formatting without changing files
 just fmt                     # format Go and JS
 just fix                     # apply lint autofixes
@@ -103,8 +104,8 @@ Each app recipe loads `apps/<app>/.env`. For one JS package, `pnpm --dir apps/<a
 
 ## Shared tables
 
-`users` (its core columns `id`, `email`, `google_sub`, `name`, `is_admin`, `terms_accepted_at`, `created_at`), `sessions`, `rate_limits`, `push_subscriptions`, `oauth_clients`, `oauth_grants`, `oauth_authorizations` and `oauth_tokens` are read and written by shared Go code, so they must have the same schema in all three databases.
+`users` (its core columns `id`, `email`, `google_sub`, `name`, `is_admin`, `terms_accepted_at`, `created_at`), `sessions`, `rate_limits`, `push_subscriptions`, `oauth_clients`, `oauth_grants`, `oauth_authorizations` and `oauth_tokens` are read and written by shared Go code, so they must have the same schema in every app's database.
 
-- Change a shared table only through coordinated migrations in all three apps: the same change, one new migration in each `apps/<app>/db`, in one DB PR, deployed to every app before any code uses it.
+- Change a shared table only through coordinated migrations in every app: the same change, one new migration in each `apps/<app>/db`, in one DB PR, deployed to every app before any code uses it.
 - CI's migration test compares each app's migrated shared tables with [`.github/scripts/src/test/migrations/shared-schema.json`](.github/scripts/src/test/migrations/shared-schema.json) and fails on any difference. After an intended change, regenerate the snapshot with `bun run .github/scripts/src/test/migrations --app <app> --updateSharedSchema` (it needs Docker for its local Postgres) and commit it with the migrations.
 - App-specific columns on `users` (such as cal's and eml's extra columns) and app tables are not part of the snapshot.

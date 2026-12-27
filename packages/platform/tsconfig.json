@@ -4,6 +4,7 @@
     { "path": "./tsconfig.cal.json" },
     { "path": "./tsconfig.eml.json" },
     { "path": "./tsconfig.fin.json" },
+    { "path": "./tsconfig.sklcreds.json" },
     { "path": "./tsconfig.sw.json" }
   ]
 }

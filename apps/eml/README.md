@@ -55,7 +55,7 @@ Planned, in order (see [`agents/plan/`](./agents/plan/)):
   - [Goto `js/`](./js/)
 - The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
   - [Goto `infra/`](./infra/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by all three apps. PRs that affect eml build a staging image, `main` tags an `eml-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=eml` on a PR deploys its image.
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect eml build a staging image, `main` tags an `eml-<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=eml` on a PR deploys its image.
   - [Goto `.github/`](../../.github/)
 - Design docs live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 

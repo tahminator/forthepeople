@@ -1,0 +1,16 @@
+name: sklcreds
+
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: sklcreds
+      POSTGRES_PASSWORD: sklcreds
+      POSTGRES_DB: sklcreds
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

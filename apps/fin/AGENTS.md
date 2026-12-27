@@ -1,14 +1,14 @@
 # AGENTS.md
 
-fin is a personal finance tracker, one of the three apps in the forthepeople monorepo: a Go `package main` (`./`, app code in `./internal/`, the dev-only `./cmd/sandbox-reset-login`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). Shared Go lives in the root `internal/`, shared frontend code in `packages/`.
+fin is a personal finance tracker, one of the apps in the forthepeople monorepo: a Go `package main` (`./`, app code in `./internal/`, the dev-only `./cmd/sandbox-reset-login`), a Vite + React PWA (`./js/`), Postgres migrations (`./db/`) and the container build (`./infra/`). Shared Go lives in the root `internal/`, shared frontend code in `packages/`.
 
 ## Read first
 
 - The repository [AGENTS.md](../../AGENTS.md): layout, where shared and app code go, commands, pull request rules and the shared-table rule.
-- The repository [STYLEGUIDE.md](../../STYLEGUIDE.md): the conventions and hard rules all three apps share (no comments, natural blank lines, layering, secret handling, design language, lint, tests, database changes). Follow it for every change.
+- The repository [STYLEGUIDE.md](../../STYLEGUIDE.md): the conventions and hard rules every app shares (no comments, natural blank lines, layering, secret handling, design language, lint, tests, database changes). Follow it for every change.
 - [STYLEGUIDE.md](STYLEGUIDE.md): fin's own rules on top of it (money, Plaid and Alpaca, provider credentials).
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
-  - [init.md](agents/plan/init.md): the base application, CI/CD included (§12, now the pipeline shared by all three apps).
+  - [init.md](agents/plan/init.md): the base application, CI/CD included (§12, now the pipeline shared by every app).
   - [mcp.md](agents/plan/mcp.md): the MCP server and its OAuth authorization server at `/mcp`.
   - [investments.md](agents/plan/investments.md): investment sync, Alpaca market data and the Investments tab.
   - [onboarding.md](agents/plan/onboarding.md): per-user Plaid and Alpaca keys entered during onboarding, and the admin-managed allow-list.

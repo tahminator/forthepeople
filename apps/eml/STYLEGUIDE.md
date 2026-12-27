@@ -1,6 +1,6 @@
 # eml Style Guide
 
-Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared by the three apps: general rules, Go structure, API, persistence, security, quality and tests, the frontend stack, data and components, the shared design language, database changes and CI/CD. This guide adds only eml's own rules, collected from the plans under [agents/plan](agents/plan) ([init.md](agents/plan/init.md) for the base app and what came from fin, [mailboxes.md](agents/plan/mailboxes.md) for mail providers). Paths are relative to `apps/eml` unless they start with `internal/` at the repository root, `packages/` or `tools/`.
+Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared by the apps: general rules, Go structure, API, persistence, security, quality and tests, the frontend stack, data and components, the shared design language, database changes and CI/CD. This guide adds only eml's own rules, collected from the plans under [agents/plan](agents/plan) ([init.md](agents/plan/init.md) for the base app and what came from fin, [mailboxes.md](agents/plan/mailboxes.md) for mail providers). Paths are relative to `apps/eml` unless they start with `internal/` at the repository root, `packages/` or `tools/`.
 
 ## Go backend
 

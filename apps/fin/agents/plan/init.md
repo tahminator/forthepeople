@@ -1692,7 +1692,7 @@ Each milestone ends with `just lint && just test` green, and any business logic 
 
 ## 12. Phase 2 — CI/CD
 
-fin's per-repository pipeline was built from this section, and eml and cal copied it. Since cal, eml and fin moved into the forthepeople monorepo, one pipeline in the root `.github/` builds, tags and deploys all three apps. Its contract, §12 with the same section numbers (§12.11 for the PR slash commands), is in [the root ci-cd.md](../../../../agents/plan/ci-cd.md), and §12.12 there lists what changed from the per-repository pipeline.
+fin's per-repository pipeline was built from this section, and eml and cal copied it. Since cal, eml and fin moved into the forthepeople monorepo, one pipeline in the root `.github/` builds, tags and deploys every app. Its contract, §12 with the same section numbers (§12.11 for the PR slash commands), is in [the root ci-cd.md](../../../../agents/plan/ci-cd.md), and §12.12 there lists what changed from the per-repository pipeline.
 
 For fin specifically:
 
