@@ -3,8 +3,9 @@ package metrics
 import "github.com/tahminator/forthepeople/internal/telemetry"
 
 const (
-	namespace         = "auth"
-	RepositoryPackage = "github.com/tahminator/forthepeople/apps/auth/internal/repository/postgres"
+	namespace          = "auth"
+	RepositoryPackage  = "github.com/tahminator/forthepeople/apps/auth/internal/repository/postgres"
+	OAuthServerPackage = "github.com/tahminator/forthepeople/apps/auth/internal/oauthserver"
 )
 
 var shared = telemetry.NewPrometheus(namespace, telemetry.StandardRouteGroups())

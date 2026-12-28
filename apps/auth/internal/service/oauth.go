@@ -8,10 +8,10 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/domain"
+	"github.com/tahminator/forthepeople/apps/auth/internal/oauthserver"
 	"github.com/tahminator/forthepeople/apps/auth/internal/repository"
 	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 )
 
 type OAuthMembers struct {

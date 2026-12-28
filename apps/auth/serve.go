@@ -16,13 +16,13 @@ import (
 	"github.com/tahminator/forthepeople/apps/auth/internal/kube"
 	"github.com/tahminator/forthepeople/apps/auth/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/auth/internal/notify"
+	"github.com/tahminator/forthepeople/apps/auth/internal/oauthserver"
 	"github.com/tahminator/forthepeople/apps/auth/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/apps/auth/internal/server"
 	"github.com/tahminator/forthepeople/apps/auth/internal/service"
 	"github.com/tahminator/forthepeople/internal/encryption"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/pgkit"
 	"github.com/tahminator/forthepeople/internal/ratelimit"
 	"github.com/tahminator/forthepeople/internal/schedule"
@@ -53,7 +53,7 @@ func serve() error {
 
 	recorder := metrics.NewPrometheus()
 
-	pool, err := pgkit.Open(ctx, cfg.DatabaseURL, telemetry.NewQueryTracer(recorder, metrics.RepositoryPackage))
+	pool, err := pgkit.Open(ctx, cfg.DatabaseURL, telemetry.NewQueryTracer(recorder, metrics.RepositoryPackage, metrics.OAuthServerPackage))
 	if err != nil {
 		return err
 	}
