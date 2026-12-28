@@ -4,6 +4,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
 import { APPS, appConfig, appOption } from "../../lib/consts";
+import { checkDataPreservation } from "../../lib/data-preservation";
 
 const { app, base } = await yargs(hideBin(process.argv))
   .option("app", appOption)
@@ -19,13 +20,17 @@ const { app, base } = await yargs(hideBin(process.argv))
 const { migrationsDir } = appConfig(app);
 const MIGRATION_PATTERN = new RegExp(`^${migrationsDir}/(\\d{6})_([a-z0-9_]+)\\.(up|down)\\.sql$`);
 const SEED_DIR = `${migrationsDir}/seed`;
+const SHARED_SCHEMA = ".github/scripts/src/test/migrations/shared-schema.json";
 
 function isMigration(path: string) {
   return MIGRATION_PATTERN.test(path);
 }
 
 function isDatabaseFile(path: string) {
-  return APPS.some((other) => path.startsWith(`${appConfig(other).migrationsDir}/`));
+  return (
+    path === SHARED_SCHEMA ||
+    APPS.some((other) => path.startsWith(`${appConfig(other).migrationsDir}/`))
+  );
 }
 
 function changedPaths({ path, oldPath }: GitChangedFile) {
@@ -114,12 +119,32 @@ function checkNumbering(paths: string[]) {
   return errors;
 }
 
+async function checkAddedMigrations(changes: GitChangedFile[]) {
+  const errors: string[] = [];
+  const added = changes.filter(
+    ({ path, status }) => status === "A" && MIGRATION_PATTERN.exec(path)?.[3] === "up",
+  );
+
+  for (const { path } of added) {
+    const { violations, reasons } = checkDataPreservation(path, await Bun.file(path).text());
+    errors.push(...violations);
+
+    for (const reason of reasons) {
+      console.log(`::notice file=${path},title=Data change::${reason}`);
+      console.log(`${path} changes production data on purpose: ${reason}`);
+    }
+  }
+
+  return errors;
+}
+
 async function main() {
   const changes = Utils.required(await GitClient.create().changedFilesWithStatus({ base }));
   const baseMigrations = await listMigrations(base);
   const errors = [
     ...checkSeparation(changes, baseMigrations),
     ...checkNumbering(await listMigrations("HEAD")),
+    ...(await checkAddedMigrations(changes)),
   ];
 
   if (errors.length > 0) {

@@ -44,6 +44,23 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         run: bun run .github/scripts/src/changes --base "$BASE"
 
+  scripts:
+    name: CI scripts
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@f2a98b06de1facbf5cb31e0d6588d683cdfb53fa # 1.1.0
+        with:
+          LINT_CI: true
+
+      - name: Typecheck, lint and test the CI scripts
+        working-directory: .github/scripts
+        run: bun run test
+
   app:
     name: ${{ matrix.app }}
     needs: [changes]
@@ -62,7 +79,7 @@ jobs:
   result:
     name: CI result
     runs-on: ubuntu-26.04
-    needs: [changes, app]
+    needs: [changes, scripts, app]
     if: always()
 
     steps:
