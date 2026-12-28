@@ -4,7 +4,7 @@ import { Button } from "@forthepeople/ui/components/ui/button";
 import { useCopy } from "@forthepeople/ui/lib/hooks/use-copy";
 
 import { EventDetailRow } from "@/components/event-card/event-detail-rows";
-import { MapsButton } from "@/components/maps-button";
+import { MapsSplitButton } from "@/components/maps-split-button";
 import { useMapsApp } from "@/lib/hooks/use-maps-app";
 import { directionsHref, mapsAppLabels, placeHref } from "@/lib/maps";
 import { placeParts } from "@/lib/travel-format";
@@ -53,24 +53,26 @@ export function PlaceRow({
         </div>
         <CopyAddressButton location={location} />
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="mt-2.5 flex flex-wrap gap-x-1.5 gap-y-2">
         {withDirections ? (
-          <MapsButton
-            className="rounded-full type-subheadline"
+          <MapsSplitButton
+            label="Directions"
+            menuLabel="Choose an app for directions"
             href={(choice) => directionsHref(choice, { origin: home, destination: location, mode })}
           >
             <NavigationIcon aria-hidden="true" />
             Directions
-          </MapsButton>
+          </MapsSplitButton>
         ) : null}
-        <MapsButton
+        <MapsSplitButton
           variant="secondary"
-          className="rounded-full type-subheadline"
+          label={app === null ? "Open in Maps" : `Open in ${mapsAppLabels[app]}`}
+          menuLabel="Choose an app to open the place"
           href={(choice) => placeHref(choice, location)}
         >
           <MapIcon aria-hidden="true" />
-          {app === null ? "Maps" : mapsAppLabels[app]}
-        </MapsButton>
+          Maps
+        </MapsSplitButton>
       </div>
     </EventDetailRow>
   );
