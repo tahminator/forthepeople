@@ -12,7 +12,7 @@ The quick create sheet is the only way to start a new event. The full-page new e
 ## 2. Peek and full
 
 - **Peek** shares the screen with the calendar: grabber, **Discard** (X), **Save**, the title, the day and time, and **Guests**. The grid stays live behind it, so the draft block can be dragged and guests' free/busy shows.
-- **Full** fills the screen and shows the rest of the fields in place, below the peek ones: **All day**, **Starts**, **Ends**, **Time zone**, **Repeat**, **Calendar** (defaulting to the default account's primary calendar), **Location**, **Google Meet**, **Optional** guests, **Guests can see guest list** and **Send updates to guests** (with guests), and **Notes**.
+- **Full** fills the screen and shows the rest of the fields in place, below the peek ones: **Location**, **Google Meet**, **All day**, **Starts**, **Ends**, **Time zone**, **Repeat**, **Calendar** (defaulting to the default account's primary calendar), **Optional** guests, **Guests can see guest list** and **Send updates to guests** (with guests), and **Notes**.
 - Swipe up anywhere on the peek area (not on a field) or tap the grabber or the day and time row to go full. Swipe down from full to return to peek, and down from peek to dismiss. Flicks snap in their direction.
 - Changing the times in full moves the draft block on the grid; dragging the block updates the fields. An all-day draft shows no block on the grid.
 

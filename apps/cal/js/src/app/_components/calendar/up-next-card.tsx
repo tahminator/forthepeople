@@ -1,14 +1,15 @@
-import { MapPinIcon, VideoIcon } from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 
-import { Button } from "@forthepeople/ui/components/ui/button";
 import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import { safeHttpUrl } from "@/components/event-card/event-format";
+import { UpNextAction } from "@/app/_components/calendar/up-next-action";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { formatTimeRange } from "@/lib/calendar-format";
+import { useUpNextPlace } from "@/lib/hooks/use-up-next-place";
 import type { Event } from "@/lib/types/calendar";
 import { upNext } from "@/lib/up-next";
+import type { UpNext } from "@/lib/up-next";
 
 interface UpNextCardProps {
   events: readonly Event[];
@@ -20,18 +21,32 @@ export function UpNextCard({ events, calendarColors, onSelectEvent }: UpNextCard
   const now = new Date(useNow());
   const next = upNext(events, now);
 
-  if (next === null) {
-    return null;
-  }
+  return next === null ? null : (
+    <UpNextContent
+      next={next}
+      now={now}
+      color={calendarColors.get(next.event.calendarId)}
+      onSelectEvent={onSelectEvent}
+    />
+  );
+}
 
+interface UpNextContentProps {
+  next: UpNext;
+  now: Date;
+  color: string | undefined;
+  onSelectEvent: (event: Event) => void;
+}
+
+function UpNextContent({ next, now, color, onSelectEvent }: UpNextContentProps) {
   const { event } = next;
-  const conference = safeHttpUrl(event.conferenceUrl);
+  const { trip, line } = useUpNextPlace(event, now);
   const title = event.summary === "" ? "Untitled event" : event.summary;
 
   return (
     <section
       aria-label="Up next"
-      style={eventColorStyle(calendarColors.get(event.calendarId))}
+      style={eventColorStyle(color)}
       className="relative overflow-hidden rounded-[26px] bg-card"
     >
       <div aria-hidden="true" className="absolute inset-0 event-tint" />
@@ -56,25 +71,14 @@ export function UpNextCard({ events, calendarColors, onSelectEvent }: UpNextCard
           <span className="type-subheadline text-muted-foreground tabular-nums">
             {next.label} · {formatTimeRange(new Date(event.start), new Date(event.end))}
           </span>
-          {event.location === "" ? null : (
+          {line === "" ? null : (
             <span className="flex max-w-full items-center gap-1 type-footnote text-muted-foreground">
               <MapPinIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate">{event.location}</span>
+              <span className="truncate">{line}</span>
             </span>
           )}
         </button>
-        {conference === null ? null : (
-          <Button
-            asChild
-            size="sm"
-            className="relative z-1 shrink-0 rounded-full bg-event text-event-foreground hover:opacity-90"
-          >
-            <a href={conference.href} target="_blank" rel="noopener noreferrer">
-              <VideoIcon aria-hidden="true" />
-              Join
-            </a>
-          </Button>
-        )}
+        <UpNextAction event={event} trip={trip} />
       </div>
     </section>
   );

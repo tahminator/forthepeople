@@ -1,64 +1,33 @@
-import { MapPinIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
+import { Button } from "@forthepeople/ui/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent } from "@forthepeople/ui/components/ui/popover";
 import { cn } from "@forthepeople/ui/lib/utils";
 
+import { AddressSuggestionList } from "@/components/address-suggestion-list";
 import { useAddressInput } from "@/lib/hooks/use-address-input";
-import type { PlaceSuggestion } from "@/lib/types/api";
 
-interface AddressSuggestionListProps {
-  id: string;
-  suggestions: PlaceSuggestion[];
-  active: number;
-  onPick: (suggestion: PlaceSuggestion) => void;
-}
-
-function AddressSuggestionList({ id, suggestions, active, onPick }: AddressSuggestionListProps) {
+function ClearButton({ label, onClear }: { label: string; onClear: () => void }) {
   return (
-    <div
-      id={id}
-      role="listbox"
-      aria-label="Address suggestions"
-      className="flex max-h-72 flex-col overflow-y-auto"
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      tabIndex={-1}
+      aria-label={`Clear ${label.toLowerCase()}`}
+      className="-mr-1 text-muted-foreground"
+      onPointerDown={(event) => {
+        event.preventDefault();
+      }}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onClick={onClear}
     >
-      {suggestions.map((suggestion, index) => (
-        <button
-          key={suggestion.text}
-          id={`${id}-${index}`}
-          type="button"
-          role="option"
-          tabIndex={-1}
-          aria-selected={index === active}
-          className={cn(
-            "flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 py-1.5 text-left",
-            index === active ? "bg-accent" : null,
-          )}
-          onPointerDown={(event) => {
-            event.preventDefault();
-          }}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => {
-            onPick(suggestion);
-          }}
-        >
-          <MapPinIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate type-body">
-              {suggestion.mainText === "" ? suggestion.text : suggestion.mainText}
-            </span>
-            {suggestion.secondaryText === "" ? null : (
-              <span className="truncate type-footnote text-muted-foreground">
-                {suggestion.secondaryText}
-              </span>
-            )}
-          </span>
-        </button>
-      ))}
-    </div>
+      <XIcon />
+    </Button>
   );
 }
 
@@ -68,6 +37,7 @@ interface AddressFieldProps {
   value: string;
   placeholder: string;
   suggest: boolean;
+  withRecents?: boolean;
   leading?: ReactNode;
   className?: string;
   inputClassName?: string;
@@ -81,6 +51,7 @@ export function AddressField({
   value,
   placeholder,
   suggest,
+  withRecents = false,
   leading,
   className,
   inputClassName,
@@ -88,7 +59,7 @@ export function AddressField({
   onCommit,
 }: AddressFieldProps) {
   const listId = `${useId()}-list`;
-  const input = useAddressInput({ value, enabled: suggest, onChange, onCommit });
+  const input = useAddressInput({ value, enabled: suggest, withRecents, onChange, onCommit });
 
   return (
     <Popover open={input.open}>
@@ -109,7 +80,7 @@ export function AddressField({
               input.open && input.active >= 0 ? `${listId}-${input.active}` : undefined
             }
             className={cn(
-              "min-w-0 flex-1 bg-transparent type-body outline-none placeholder:text-muted-foreground",
+              "min-w-0 flex-1 bg-transparent type-body text-ellipsis outline-none placeholder:text-muted-foreground",
               inputClassName,
             )}
             onChange={(event) => {
@@ -119,6 +90,14 @@ export function AddressField({
             onFocus={input.onFocus}
             onBlur={input.onBlur}
           />
+          {input.focused && value !== "" ? (
+            <ClearButton
+              label={label}
+              onClear={() => {
+                input.onTextChange("");
+              }}
+            />
+          ) : null}
         </div>
       </PopoverAnchor>
       <PopoverContent

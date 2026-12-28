@@ -27,6 +27,7 @@ function LocationRows({ form, onChange }: SectionProps) {
           placeholder="Location"
           value={form.location}
           suggest={suggest}
+          withRecents
           leading={
             <MapPinIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
           }

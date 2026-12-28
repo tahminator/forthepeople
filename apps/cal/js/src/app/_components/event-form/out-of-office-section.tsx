@@ -6,7 +6,7 @@ import { SelectItem } from "@forthepeople/ui/components/ui/select";
 
 import type { SectionProps } from "@/app/_components/event-form/compose-text-sections";
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { InlineSelect } from "@/app/_components/event-form/inline-select";
+import { InlineSelect } from "@/components/inline-select";
 import { declineOptions } from "@/lib/out-of-office";
 import type { DeclineMode } from "@/lib/types/api";
 

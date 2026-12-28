@@ -28,6 +28,7 @@ export function QuickCreateMoreFields({
 
   return (
     <div className="flex flex-col gap-5 pt-5">
+      {outOfOffice ? null : <LocationSection form={form} onChange={onChange} />}
       <ComposeTimingFields form={form} zones={zones} withRange={!outOfOffice} onChange={onChange} />
       {writable.length > 0 ? (
         <ComposeCalendarSection
@@ -39,10 +40,7 @@ export function QuickCreateMoreFields({
       {outOfOffice ? (
         <DeclineMessageSection form={form} onChange={onChange} />
       ) : (
-        <>
-          <LocationSection form={form} onChange={onChange} />
-          <ComposeGuestSection form={form} optionalOnly onChange={onChange} />
-        </>
+        <ComposeGuestSection form={form} optionalOnly onChange={onChange} />
       )}
       <NotesSection form={form} onChange={onChange} />
     </div>

@@ -1,7 +1,7 @@
 import { QueryContent } from "@forthepeople/ui/components/query-content";
 import { DetailListSkeleton } from "@forthepeople/ui/components/skeletons";
 
-import { EventTripRow } from "@/app/events/_components/event-trip-row";
+import { EventPlace } from "@/app/events/_components/event-place";
 import { EventDetails } from "@/components/event-card/event-details";
 import { EditScopeDialog, EventDeleteDialog } from "@/components/event-dialogs";
 import { RsvpControl } from "@/components/rsvp-control";
@@ -36,7 +36,23 @@ function LoadedEvent({
           detail.cal === undefined ? undefined : { name: detail.cal.name, color: detail.cal.color }
         }
         accountEmail={detail.account?.email}
-        travel={<EventTripRow event={loaded} />}
+        place={
+          <EventPlace
+            event={loaded}
+            alerts={detail.account?.notify === true && detail.cal?.visible === true}
+            onAddLocation={
+              detail.canEdit
+                ? () => {
+                    if (loaded.isRecurring) {
+                      detail.setDialog("scope");
+                    } else {
+                      detail.startEdit("instance");
+                    }
+                  }
+                : undefined
+            }
+          />
+        }
         actions={
           loaded.selfStatus !== undefined && detail.cal?.writable === true ? (
             <RsvpControl

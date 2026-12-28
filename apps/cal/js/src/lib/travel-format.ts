@@ -61,22 +61,24 @@ export function isOnlineEvent(event: Event): boolean {
   return event.conferenceUrl.trim() !== "" || safeHttpUrl(event.location.trim()) !== null;
 }
 
-const mapsTravelModes: Record<TravelMode, string> = {
-  subway: "transit",
-  transit: "transit",
-  drive: "driving",
-  walk: "walking",
-  bike: "bicycling",
-  off: "transit",
-};
+export interface PlaceParts {
+  name: string;
+  detail: string;
+}
 
-export function directionsHref(origin: string, destination: string, mode: TravelMode): string {
-  const params = new URLSearchParams({
-    api: "1",
-    origin,
-    destination,
-    travelmode: mapsTravelModes[mode],
-  });
+export function placeParts(location: string): PlaceParts {
+  const [name = "", ...rest] = location
+    .split(/[,\n]/u)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
 
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
+  return { name, detail: rest.join(", ") };
+}
+
+export function isPhysicalPlace(location: string): boolean {
+  return location.trim() !== "" && safeHttpUrl(location) === null;
+}
+
+export function directionsMode(planned: TravelMode | undefined, usual: TravelMode): TravelMode {
+  return planned === undefined || planned === "off" ? usual : planned;
 }

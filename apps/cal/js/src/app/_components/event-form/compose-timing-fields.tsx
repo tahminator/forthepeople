@@ -7,7 +7,7 @@ import { Switch } from "@forthepeople/ui/components/ui/switch";
 
 import { DateTimeRow } from "@/app/_components/event-form/date-time-row";
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { InlineSelect } from "@/app/_components/event-form/inline-select";
+import { InlineSelect } from "@/components/inline-select";
 import { recurrenceOptions, shiftEndWithStart, withAllDay } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 

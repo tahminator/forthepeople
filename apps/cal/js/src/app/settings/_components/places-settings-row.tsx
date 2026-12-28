@@ -13,6 +13,10 @@ export const placesSettingsTerms = [
   "directions",
   "commute",
   "maps",
+  "apple maps",
+  "google maps",
+  "subway",
+  "drive",
 ];
 
 function placesValue(address: string | undefined): string | undefined {

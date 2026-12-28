@@ -3,51 +3,114 @@ import type { KeyboardEvent } from "react";
 
 import { useDebouncedValue } from "@forthepeople/ui/lib/hooks/use-debounced-value";
 
+import { useReadRecentPlaces } from "@/lib/queries/events";
 import { usePlaceSuggestions } from "@/lib/queries/travel";
+import { placeParts } from "@/lib/travel-format";
 import type { PlaceSuggestion } from "@/lib/types/api";
+
+export interface AddressSuggestion extends PlaceSuggestion {
+  recent: boolean;
+}
 
 interface AddressInputState {
   active: number;
   focused: boolean;
   typed: boolean;
+  dismissed: boolean;
+  recents: string[];
 }
 
-const idle: AddressInputState = { active: -1, focused: false, typed: false };
+const idle: AddressInputState = {
+  active: -1,
+  focused: false,
+  typed: false,
+  dismissed: false,
+  recents: [],
+};
 
 const suggestDebounceMs = 300;
+const minQueryLength = 3;
+const recentsWhenEmpty = 5;
+const recentsWhenTyping = 2;
 
 interface AddressInputOptions {
   value: string;
   enabled: boolean;
+  withRecents: boolean;
   onChange: (value: string) => void;
   onCommit?: ((value: string) => void) | undefined;
 }
 
-export function useAddressInput({ value, enabled, onChange, onCommit }: AddressInputOptions) {
+function recentSuggestions(state: AddressInputState, value: string): AddressSuggestion[] {
+  const query = value.trim().toLowerCase();
+
+  if (query !== "" && !state.typed) {
+    return [];
+  }
+
+  return state.recents
+    .filter((place) => place.toLowerCase().includes(query))
+    .slice(0, query === "" ? recentsWhenEmpty : recentsWhenTyping)
+    .map((place) => {
+      const { name, detail } = placeParts(place);
+
+      return { text: place, mainText: name, secondaryText: detail, recent: true };
+    });
+}
+
+function mergeSuggestions(
+  recents: AddressSuggestion[],
+  places: PlaceSuggestion[],
+): AddressSuggestion[] {
+  const known = new Set(recents.map((suggestion) => suggestion.text.toLowerCase()));
+
+  return [
+    ...recents,
+    ...places
+      .filter((place) => !known.has(place.text.toLowerCase()))
+      .map(({ text, mainText, secondaryText }) => ({
+        text,
+        mainText,
+        secondaryText,
+        recent: false,
+      })),
+  ];
+}
+
+export function useAddressInput({
+  value,
+  enabled,
+  withRecents,
+  onChange,
+  onCommit,
+}: AddressInputOptions) {
   const [state, setState] = useState(idle);
+  const readRecentPlaces = useReadRecentPlaces();
   const query = useDebouncedValue(state.typed ? value : "", suggestDebounceMs);
   const places = usePlaceSuggestions(query, enabled && state.focused && state.typed);
-  const suggestions: PlaceSuggestion[] =
-    state.typed && value.trim().length >= 3 ? (places.data?.items ?? []) : [];
-  const open = state.focused && state.typed && suggestions.length > 0;
+  const found =
+    state.typed && value.trim().length >= minQueryLength ? (places.data?.items ?? []) : [];
+  const suggestions = mergeSuggestions(recentSuggestions(state, value), found);
+  const open = state.focused && !state.dismissed && suggestions.length > 0;
 
-  const pick = (suggestion: PlaceSuggestion) => {
+  const pick = (suggestion: AddressSuggestion) => {
     onChange(suggestion.text);
-    setState((current) => ({ ...current, active: -1, typed: false }));
+    setState((current) => ({ ...current, active: -1, typed: false, dismissed: true }));
     onCommit?.(suggestion.text);
   };
 
   return {
     open,
     active: state.active,
+    focused: state.focused,
     suggestions,
     pick,
     onTextChange: (next: string) => {
       onChange(next);
-      setState((current) => ({ ...current, active: -1, typed: true }));
+      setState((current) => ({ ...current, active: -1, typed: true, dismissed: false }));
     },
     onFocus: () => {
-      setState((current) => ({ ...current, focused: true }));
+      setState({ ...idle, focused: true, recents: withRecents ? readRecentPlaces() : [] });
     },
     onBlur: () => {
       setState(idle);
@@ -58,11 +121,11 @@ export function useAddressInput({ value, enabled, onChange, onCommit }: AddressI
 
       if ((event.key === "ArrowDown" || event.key === "ArrowUp") && open) {
         event.preventDefault();
-        const step = event.key === "ArrowDown" ? 1 : -1;
+        const next = state.active + (event.key === "ArrowDown" ? 1 : -1);
 
         setState((current) => ({
           ...current,
-          active: (current.active + step + suggestions.length) % suggestions.length,
+          active: next < 0 ? suggestions.length - 1 : next % suggestions.length,
         }));
       } else if (event.key === "Enter") {
         event.preventDefault();
@@ -70,12 +133,12 @@ export function useAddressInput({ value, enabled, onChange, onCommit }: AddressI
         if (open && chosen !== undefined) {
           pick(chosen);
         } else {
-          setState((current) => ({ ...current, typed: false }));
+          setState((current) => ({ ...current, typed: false, dismissed: true }));
           onCommit?.(value);
         }
       } else if (event.key === "Escape" && open) {
         event.preventDefault();
-        setState((current) => ({ ...current, typed: false }));
+        setState((current) => ({ ...current, dismissed: true }));
       }
     },
   };

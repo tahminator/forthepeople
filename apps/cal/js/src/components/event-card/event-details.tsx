@@ -7,7 +7,6 @@ import {
   DescriptionRow,
   EventDetailRow,
   Heading,
-  LocationRow,
   OutOfOfficeRow,
 } from "@/components/event-card/event-detail-rows";
 import { safeHttpUrl } from "@/components/event-card/event-format";
@@ -21,16 +20,10 @@ interface EventDetailsProps {
   calendar?: CalendarSummary | undefined;
   accountEmail?: string | undefined;
   actions?: ReactNode;
-  travel?: ReactNode;
+  place?: ReactNode;
 }
 
-export function EventDetails({
-  event,
-  calendar,
-  accountEmail,
-  actions,
-  travel,
-}: EventDetailsProps) {
+export function EventDetails({ event, calendar, accountEmail, actions, place }: EventDetailsProps) {
   const away = event.eventType === "outOfOffice";
   const kind = away ? "event" : eventKind(event);
   const conference = safeHttpUrl(event.conferenceUrl);
@@ -53,8 +46,7 @@ export function EventDetails({
         </EventDetailRow>
       )}
       <OutOfOfficeRow event={event} />
-      <LocationRow location={event.location} conference={conference} />
-      {travel}
+      {place}
       {away ? null : <EventGuests event={event} spacious />}
       {away || actions === undefined || actions === null ? null : (
         <div className="pl-11">{actions}</div>

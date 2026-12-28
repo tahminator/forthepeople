@@ -1,9 +1,9 @@
-import { AlignLeftIcon, MapPinIcon, PlaneIcon, RepeatIcon } from "lucide-react";
+import { AlignLeftIcon, PlaneIcon, RepeatIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import { descriptionPreview, mapsHref, safeHttpUrl } from "@/components/event-card/event-format";
+import { descriptionPreview } from "@/components/event-card/event-format";
 import { eventWhenLabel } from "@/lib/calendar-format";
 import type { EventKind } from "@/lib/event-status";
 import { declineSummary } from "@/lib/out-of-office";
@@ -69,33 +69,6 @@ export function Heading({ event, kind }: { event: Event; kind: EventKind }) {
         )}
       </div>
     </div>
-  );
-}
-
-export function LocationRow({
-  location,
-  conference,
-}: {
-  location: string;
-  conference: URL | null;
-}) {
-  const url = safeHttpUrl(location);
-
-  if (location === "" || (url !== null && url.href === conference?.href)) {
-    return null;
-  }
-
-  return (
-    <EventDetailRow icon={<MapPinIcon aria-hidden="true" />}>
-      <a
-        href={url === null ? mapsHref(location) : url.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="type-body break-words text-foreground"
-      >
-        {location}
-      </a>
-    </EventDetailRow>
   );
 }
 
