@@ -11,6 +11,12 @@ import { NavigationRoute, registerRoute } from "workbox-routing";
 import type { Route } from "workbox-routing";
 import { CacheFirst } from "workbox-strategies";
 
+import {
+  notificationLinkMessage,
+  storeNotificationLink,
+} from "@forthepeople/platform/lib/pwa/notification-link";
+import type { NotificationLink } from "@forthepeople/platform/lib/pwa/notification-link";
+
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: (PrecacheEntry | string)[];
 };
@@ -81,17 +87,30 @@ const parsePushPayload = (data: PushMessageData | null): PushPayload | null => {
   return { title, body, tag, url, badge: numberField(value, "badge") };
 };
 
-const openUrl = async (url: string) => {
-  const [existing] = await self.clients.matchAll({ type: "window" });
+const focusWindow = async (link: NotificationLink) => {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const existing = windows.find((client) => client.frameType !== "nested");
 
   if (existing === undefined) {
-    await self.clients.openWindow(url);
-
-    return;
+    return false;
   }
 
-  const focused = await existing.focus();
-  await focused.navigate(url);
+  existing.postMessage({ type: notificationLinkMessage, link }, []);
+
+  const focused = await existing.focus().catch(() => null);
+
+  return focused !== null;
+};
+
+const openUrl = async (url: string) => {
+  const link = { id: crypto.randomUUID(), url, tappedAt: Date.now() };
+  const stored = storeNotificationLink(link).catch(() => null);
+
+  if (!(await focusWindow(link))) {
+    await self.clients.openWindow(url).catch(() => null);
+  }
+
+  await stored;
 };
 
 export function registerAppServiceWorker({

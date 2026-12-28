@@ -199,7 +199,7 @@ func composeInvitationMessages(accountID uuid.UUID, claim domain.InvitationClaim
 			Title: notifyAppTitle,
 			Body:  fmt.Sprintf("%d new invitations in %s", len(events), claim.AccountEmail),
 			Tag:   "account-" + accountID.String(),
-			URL:   "/?account=" + accountID.String(),
+			URL:   "/schedule?account=" + accountID.String(),
 		}}
 	}
 
