@@ -1,7 +1,5 @@
 import { toast } from "sonner";
 
-import { useRevokeGrant } from "@forthepeople/platform/lib/queries/oauth";
-import type { OAuthGrant } from "@forthepeople/platform/lib/types/api";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +14,10 @@ import {
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
-export function RevokeGrantButton({ grant }: { grant: OAuthGrant }) {
+import { useRevokeGrant } from "@/lib/queries/oauth";
+import type { OAuthGrant } from "@/lib/types/api";
+
+export function RevokeGrantButton({ grant, app }: { grant: OAuthGrant; app: string }) {
   const revoke = useRevokeGrant();
 
   return (
@@ -28,9 +29,12 @@ export function RevokeGrantButton({ grant }: { grant: OAuthGrant }) {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Disconnect {grant.clientName}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            Disconnect {grant.clientName} from {app}?
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            It loses access immediately. To use it again you’ll need to approve it again.
+            It can’t renew its access, and what it already has stops working within 10 minutes. To
+            use it again you’ll need to approve it again.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

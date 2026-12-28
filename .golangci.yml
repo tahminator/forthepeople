@@ -91,6 +91,13 @@ linters:
               desc: mcpkit never depends on Postgres
             - pkg: github.com/jackc/pgx
               desc: mcpkit never depends on Postgres
+        apps-oauth:
+          files:
+            - "**/apps/**"
+            - "!**/apps/auth/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: auth is the only OAuth authorization server; apps verify its access tokens with session.ResourceVerifier
         auth-handlers:
           files:
             - "**/apps/auth/internal/handler/**"

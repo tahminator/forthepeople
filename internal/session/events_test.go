@@ -164,7 +164,7 @@ func TestEvents(t *testing.T) {
 			}}
 			accounts := &accountEvents{admins: map[string]bool{}}
 
-			rec := postEvent(t, NewSSOHandler(tt.opener, sessions, newAppliedEvents(), accounts, "https://auth.example.com/admin"))
+			rec := postEvent(t, NewSSOHandler(tt.opener, sessions, newAppliedEvents(), accounts, "https://auth.example.com"))
 
 			if rec.Code != tt.status {
 				t.Fatalf("status = %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
@@ -255,11 +255,22 @@ func TestEventsRetriesAnEventThatFailedToApply(t *testing.T) {
 	}
 }
 
-func TestAccessRedirectsToTheSignInService(t *testing.T) {
-	rec := httptest.NewRecorder()
-	NewSSOHandler(fakeOpener{}, nil, nil, nil, "https://auth.example.com/admin").Access(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/auth/admin", nil))
+func TestPagesThatMovedToTheSignInService(t *testing.T) {
+	handler := NewSSOHandler(fakeOpener{}, nil, nil, nil, "https://auth.example.com")
 
-	if rec.Code != http.StatusFound || rec.Header().Get("Location") != "https://auth.example.com/admin" {
-		t.Errorf("got %d to %q, want a redirect to the sign-in service's admin page", rec.Code, rec.Header().Get("Location"))
+	for _, tt := range []struct {
+		name  string
+		serve http.HandlerFunc
+		want  string
+	}{
+		{name: "people and access", serve: handler.Access, want: "https://auth.example.com/admin"},
+		{name: "connected apps", serve: handler.Apps, want: "https://auth.example.com/apps"},
+	} {
+		rec := httptest.NewRecorder()
+		tt.serve(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/auth/x", nil))
+
+		if rec.Code != http.StatusFound || rec.Header().Get("Location") != tt.want {
+			t.Errorf("%s: got %d to %q, want %s", tt.name, rec.Code, rec.Header().Get("Location"), tt.want)
+		}
 	}
 }

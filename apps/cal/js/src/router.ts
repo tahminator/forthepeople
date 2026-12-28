@@ -4,8 +4,6 @@ import { createQueryClient } from "@forthepeople/platform/lib/query-client";
 import {
   accountRoute,
   appearanceRoute,
-  appsRoute,
-  consentRoute,
   initialEntry,
   loginRoute,
   serverPathRoute,
@@ -32,7 +30,6 @@ export const router = createMemoryRouter(
       ErrorBoundary: RouteError,
       children: [
         loginRoute,
-        consentRoute,
         {
           Component: AuthenticatedLayout,
           ErrorBoundary: RouteError,
@@ -163,7 +160,6 @@ export const router = createMemoryRouter(
                   },
                 },
                 accountRoute,
-                appsRoute,
                 {
                   path: "accounts",
                   loader: () => redirect("/settings"),

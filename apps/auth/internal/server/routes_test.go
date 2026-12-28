@@ -25,6 +25,7 @@ import (
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/ratelimit"
 	"github.com/tahminator/forthepeople/internal/session"
 	"github.com/tahminator/forthepeople/internal/users"
@@ -109,7 +110,7 @@ func newRouter(t *testing.T, signedIn *users.User) http.Handler {
 
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
-	access := service.NewAccessService(fakeMembers{}, nil, clients)
+	access := service.NewAccessService(fakeMembers{}, nil, nil, clients)
 	sso := service.NewSSOService(service.SSODeps{
 		Clients:        clients,
 		Issuer:         "https://auth.example.com",
@@ -119,6 +120,13 @@ func newRouter(t *testing.T, signedIn *users.User) http.Handler {
 		Access:         access,
 	})
 	cookies := session.CookieConfig{App: domain.App}
+	oauthService := oauthserver.NewService(oauthserver.Config{
+		App:         domain.App,
+		Scopes:      clients.Scopes(),
+		Issuer:      "https://auth.example.com",
+		ConsentPath: domain.ConnectPath,
+		Resources:   service.OAuthResources(clients),
+	}, oauthserver.Repositories{}, oauthserver.Dependencies{})
 
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           session.NewAuthHandler(session.NewAuthService(nil, nil, fakeIdentity{}, metrics.Noop{}, time.Hour), cookies),
@@ -128,6 +136,8 @@ func newRouter(t *testing.T, signedIn *users.User) http.Handler {
 		Admin:          handler.NewAdminHandler(access),
 		Version:        httpkit.NewVersionHandler("1.0.0"),
 		Keys:           handler.Keys(make(ed25519.PublicKey, ed25519.PublicKeySize)),
+		OAuth:          oauthserver.NewHandler(oauthService, allowAll{}),
+		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, resolver{user: signedIn}),
 		SPA:            httpkit.NewSPA(dir, httpkit.SPAOptions{}),
 	})
@@ -175,6 +185,11 @@ func TestRoutes(t *testing.T) {
 		{name: "the admin page is the app", method: http.MethodGet, target: "/admin", status: http.StatusOK, wantIndex: true},
 		{name: "version is public", method: http.MethodGet, target: "/version", status: http.StatusOK},
 		{name: "the signing key is published", method: http.MethodGet, target: "/.well-known/jwks.json", status: http.StatusOK, contains: `"crv":"Ed25519"`},
+		{name: "auth is the MCP authorization server", method: http.MethodGet, target: "/.well-known/oauth-authorization-server", status: http.StatusOK, contains: `"authorization_endpoint":"https://auth.example.com/oauth/authorize"`},
+		{name: "it offers every app's scopes", method: http.MethodGet, target: "/.well-known/oauth-authorization-server", status: http.StatusOK, contains: `"cal:read","cal:draft","cal:write","cal:embed"`},
+		{name: "connected apps need a session", method: http.MethodGet, target: "/api/oauth/grants", status: http.StatusUnauthorized},
+		{name: "the consent page is the app", method: http.MethodGet, target: domain.ConnectPath + "?request=" + request, status: http.StatusOK, wantIndex: true},
+		{name: "auth serves no protected resource", method: http.MethodGet, target: "/.well-known/oauth-protected-resource/mcp", status: http.StatusNotFound},
 		{name: "app secrets are not on the public listener", method: http.MethodGet, target: "/internal/app-config", status: http.StatusOK, wantIndex: true},
 	}
 

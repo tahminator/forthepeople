@@ -10,6 +10,7 @@ auth is the single sign-on service for the forthepeople apps (`auth.tahmid.io`):
 - The root [agents/plan/auth.md](../../agents/plan/auth.md): the design across every app, the migration and rollout.
 - [agents/plan/](agents/plan): auth's own plans, the source of truth for its behavior, endpoints, configuration and verification.
   - [init.md](agents/plan/init.md): the base service, what was kept from sklcreds, what is new, configuration, migrations and manual verification.
+  - [mcp.md](agents/plan/mcp.md): auth as the only MCP authorization server: resources, signed access tokens, the consent and connected apps pages. Changes init.md §5.5, §5.6 and §6.
   - [ci-cd.md](agents/plan/ci-cd.md): this app's CI/CD details; the shared contract is the root [agents/plan/ci-cd.md](../../agents/plan/ci-cd.md).
 
 ## Working with the plans

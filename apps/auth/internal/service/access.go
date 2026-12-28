@@ -19,14 +19,19 @@ type EventPublisher interface {
 	Deliver(ctx context.Context, events ...domain.Event)
 }
 
+type GrantRevoker interface {
+	RevokeResources(ctx context.Context, userID uuid.UUID, resources []string) error
+}
+
 type AccessService struct {
 	members repository.MemberRepository
 	events  EventPublisher
+	grants  GrantRevoker
 	clients domain.Clients
 }
 
-func NewAccessService(members repository.MemberRepository, events EventPublisher, clients domain.Clients) *AccessService {
-	return &AccessService{members: members, events: events, clients: clients}
+func NewAccessService(members repository.MemberRepository, events EventPublisher, grants GrantRevoker, clients domain.Clients) *AccessService {
+	return &AccessService{members: members, events: events, grants: grants, clients: clients}
 }
 
 func (s *AccessService) Clients() domain.Clients {
@@ -167,7 +172,20 @@ func (s *AccessService) Leave(ctx context.Context, app string, userID uuid.UUID)
 		return nil
 	}
 
-	return s.members.RemoveAccess(ctx, member.ID, app)
+	if err := s.members.RemoveAccess(ctx, member.ID, app); err != nil {
+		return err
+	}
+
+	return s.revokeGrants(ctx, member.ID, app)
+}
+
+func (s *AccessService) revokeGrants(ctx context.Context, userID uuid.UUID, app string) error {
+	client, ok := s.clients.Find(app)
+	if !ok {
+		return nil
+	}
+
+	return s.grants.RevokeResources(ctx, userID, client.ResourceURLs())
 }
 
 func (s *AccessService) manager(ctx context.Context, actor users.User) (domain.Member, error) {
@@ -232,6 +250,12 @@ func (s *AccessService) apply(ctx context.Context, current domain.Member, plan a
 	}
 
 	s.events.Deliver(ctx, events...)
+
+	for _, app := range change.Removed {
+		if err := s.revokeGrants(ctx, current.ID, app); err != nil {
+			return domain.Member{}, err
+		}
+	}
 
 	return s.members.Find(ctx, current.ID)
 }

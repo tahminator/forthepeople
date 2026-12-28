@@ -1,13 +1,20 @@
 package domain
 
-import "github.com/tahminator/forthepeople/internal/oauth"
+import (
+	"github.com/tahminator/forthepeople/internal/catalog"
+	"github.com/tahminator/forthepeople/internal/oauth"
+)
 
-const ScopeRead oauth.Scope = "sklcreds:read"
+const (
+	ScopeRead = catalog.SklRead
+)
 
 func Scopes() oauth.Scopes {
-	return oauth.Scopes{ScopeRead}
+	return catalog.MustFind(App).Scopes()
 }
 
 func MCPScopes() []oauth.Scope {
-	return []oauth.Scope{ScopeRead}
+	resource, _ := catalog.MustFind(App).Resource(catalog.MCPPath)
+
+	return resource.Scopes
 }

@@ -8,8 +8,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/handler"
 	"github.com/tahminator/forthepeople/apps/fin/internal/mcpserver"
+	"github.com/tahminator/forthepeople/internal/envconfig"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/session"
 	"github.com/tahminator/forthepeople/internal/users"
@@ -30,8 +31,7 @@ type Handlers struct {
 	Categories     *handler.CustomCategoryHandler
 	Push           *pushsub.Handler
 	Version        *httpkit.VersionHandler
-	OAuth          *oauthserver.Handler
-	OAuthConsent   *oauthserver.ConsentHandler
+	Resources      []mcpkit.Resource
 	ProviderKeys   *handler.ProviderKeysHandler
 	Terms          *users.MeHandler
 	AdminUsers     *handler.AdminUserHandler
@@ -47,6 +47,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
 	mux.HandleFunc("POST /auth/events", h.SSO.Events)
 	mux.HandleFunc("GET /auth/admin", h.SSO.Access)
+	mux.HandleFunc("GET /auth/apps", h.SSO.Apps)
 
 	h.Version.Register(api)
 
@@ -70,22 +71,19 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Budgets.Register(authed)
 	h.Categories.Register(authed)
 	h.Push.Register(authed)
-	h.OAuthConsent.Register(authed)
 	h.ProviderKeys.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")
 	admin.UseMiddleware(session.RequireAdmin(api))
 	h.AdminUsers.Register(admin)
 
-	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
+	mcpkit.DocumentResources(api, Resources("", envconfig.DefaultSSOURL)...)
 	mcpserver.Document(api)
 
-	if h.OAuth != nil {
-		oauthserver.RegisterRoutes(mux, h.OAuth)
-	}
+	mcpkit.RegisterResources(mux, h.Resources...)
 
 	if h.MCP != nil {
-		oauthserver.RegisterMCPRoute(mux, h.MCP, h.OAuth)
+		mcpkit.RegisterRoute(mux, h.MCP)
 	}
 
 	httpkit.RegisterFallbacks(mux, h.SPA)

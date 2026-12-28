@@ -22,6 +22,7 @@ import (
 	"github.com/tahminator/forthepeople/internal/encryption"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/pgkit"
 	"github.com/tahminator/forthepeople/internal/ratelimit"
 	"github.com/tahminator/forthepeople/internal/schedule"
@@ -89,7 +90,31 @@ func serve() error {
 	rateLimiter := ratelimit.NewLimiter(rateLimits)
 	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
 	eventService := service.NewEventService(postgres.NewEventRepository(pool), notify.New(&http.Client{Timeout: notifyTimeout}, signingKey, cfg.PublicURL), cfg.Clients)
-	accessService := service.NewAccessService(members, eventService, cfg.Clients)
+	oauthService := oauthserver.NewService(
+		oauthserver.Config{
+			App:             domain.App,
+			Scopes:          cfg.Clients.Scopes(),
+			Issuer:          cfg.PublicURL,
+			ConsentPath:     domain.ConnectPath,
+			Resources:       service.OAuthResources(cfg.Clients),
+			AccessTokenTTL:  cfg.OAuth.AccessTokenTTL,
+			RefreshTokenTTL: cfg.OAuth.RefreshTokenTTL,
+			GrantMaxAge:     cfg.OAuth.GrantMaxAge,
+		},
+		oauthserver.Repositories{
+			Clients:        oauthserver.NewOAuthClientRepository(pool),
+			Authorizations: oauthserver.NewOAuthAuthorizationRepository(pool),
+			Grants:         oauthserver.NewOAuthGrantRepository(pool),
+			Tokens:         oauthserver.NewOAuthTokenRepository(pool),
+		},
+		oauthserver.Dependencies{
+			Fetcher:  oauthserver.NewMetadataDocumentFetcher(oauthserver.PublicAddressesOnly),
+			Signer:   service.NewTokenSigner(signingKey),
+			Members:  service.NewOAuthMembers(members, cfg.Clients),
+			Recorder: recorder,
+		},
+	)
+	accessService := service.NewAccessService(members, eventService, oauthService, cfg.Clients)
 	ssoService := service.NewSSOService(service.SSODeps{
 		Clients:        cfg.Clients,
 		Issuer:         cfg.PublicURL,
@@ -119,6 +144,8 @@ func serve() error {
 		Admin:          handler.NewAdminHandler(accessService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Keys:           handler.Keys(signingKey.Public().(ed25519.PublicKey)),
+		OAuth:          oauthserver.NewHandler(oauthService, rateLimiter),
+		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}
 

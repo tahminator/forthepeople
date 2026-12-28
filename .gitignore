@@ -10,3 +10,5 @@ coverage.out
 apps/*/openapi.json
 apps/*/js/.env.local
 apps/*/js/src/lib/api/schema.gen.ts
+
+/auth

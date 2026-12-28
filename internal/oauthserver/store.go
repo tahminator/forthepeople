@@ -4,8 +4,6 @@ import (
 	"context"
 	"time"
 	"uuid"
-
-	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type ClientStore interface {
@@ -50,6 +48,7 @@ type GrantStore interface {
 	ListByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]Grant, int, error)
 	Delete(ctx context.Context, userID, id uuid.UUID) error
 	DeleteByID(ctx context.Context, id uuid.UUID) error
+	DeleteByUserResources(ctx context.Context, userID uuid.UUID, resources []string) error
 	TouchLastUsed(ctx context.Context, id uuid.UUID) error
 }
 
@@ -60,16 +59,6 @@ type NewToken struct {
 	TokenHash []byte
 	Scope     string
 	ExpiresAt time.Time
-}
-
-type AccessTokenRecord struct {
-	User       users.User
-	GrantID    uuid.UUID
-	ClientID   string
-	TokenScope string
-	GrantScope string
-	Resource   string
-	ExpiresAt  time.Time
 }
 
 type RefreshTokenRecord struct {
@@ -90,7 +79,6 @@ type TokenOwner struct {
 
 type TokenStore interface {
 	Create(ctx context.Context, tokens ...NewToken) error
-	FindAccess(ctx context.Context, tokenHash []byte) (AccessTokenRecord, error)
 	ConsumeRefresh(ctx context.Context, tokenHash []byte) (RefreshTokenRecord, error)
 	FindOwner(ctx context.Context, tokenHash []byte) (TokenOwner, error)
 	DeleteByHash(ctx context.Context, tokenHash []byte) error

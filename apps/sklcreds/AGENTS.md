@@ -10,7 +10,7 @@ sklcreds is a PWA that keeps one school login per user (school email, password a
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
   - [init.md](agents/plan/init.md): the base application, what was kept from cal, changed or removed (including push), configuration, migrations, milestones and manual verification.
   - [credentials.md](agents/plan/credentials.md): the credential set, authenticator parsing and RFC 6238 codes, encryption, the API endpoints and the main page.
-  - [mcp.md](agents/plan/mcp.md): the `get_credentials` tool, the `sklcreds:read` scope and the consent text.
+  - [mcp.md](agents/plan/mcp.md): the `get_credentials` tool, the `sklcreds:read` scope and the consent text (now shown by auth).
   - [ci-cd.md](agents/plan/ci-cd.md): this app's CI/CD details; the shared contract is the root [agents/plan/ci-cd.md](../../agents/plan/ci-cd.md).
 
 ## Working with the plans

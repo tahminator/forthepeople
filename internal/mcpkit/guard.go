@@ -104,6 +104,12 @@ func requireBearer(guard Guard, next http.Handler) http.Handler {
 		}
 
 		grant, err := guard.Verifier.VerifyAccessToken(r.Context(), token)
+		if errors.Is(err, oauth.ErrNoAccount) {
+			http.Error(w, guard.TermsMessage, http.StatusForbidden)
+
+			return
+		}
+
 		if err != nil {
 			unauthorized(w, r, challenge, err)
 

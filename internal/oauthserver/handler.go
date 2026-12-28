@@ -19,11 +19,9 @@ import (
 
 const (
 	oauthBodyLimit           = 64 << 10
-	MCPResourceMetadataPath  = "/.well-known/oauth-protected-resource/mcp"
-	resourceMetadataPrefix   = "/.well-known/oauth-protected-resource"
 	AuthorizationServerPath  = "/.well-known/oauth-authorization-server"
-	authorizeEndpointPath    = "/oauth/authorize"
-	tokenEndpointPath        = "/oauth/token"
+	AuthorizeEndpointPath    = "/oauth/authorize"
+	TokenEndpointPath        = "/oauth/token"
 	registrationEndpointPath = "/oauth/register"
 	revocationEndpointPath   = "/oauth/revoke"
 )
@@ -47,29 +45,14 @@ func NewHandler(oauthService *Service, limiter RateLimiter) *Handler {
 	return &Handler{service: oauthService, limiter: limiter}
 }
 
-func (h *Handler) ResourceMetadata(resource ProtectedResource) http.HandlerFunc {
-	cfg := h.service.Config()
-
-	return func(w http.ResponseWriter, _ *http.Request) {
-		allowAnyOrigin(w)
-		writePublicJSON(w, ProtectedResourceMetadata{
-			Resource:               resource.URL,
-			AuthorizationServers:   []string{cfg.Issuer},
-			ScopesSupported:        oauth.Names(resource.Scopes),
-			BearerMethodsSupported: []string{"header"},
-			ResourceName:           cfg.App,
-		})
-	}
-}
-
 func (h *Handler) ServerMetadata(w http.ResponseWriter, _ *http.Request) {
 	cfg := h.service.Config()
 
 	allowAnyOrigin(w)
 	writePublicJSON(w, AuthorizationServerMetadata{
 		Issuer:                                     cfg.Issuer,
-		AuthorizationEndpoint:                      cfg.Issuer + authorizeEndpointPath,
-		TokenEndpoint:                              cfg.Issuer + tokenEndpointPath,
+		AuthorizationEndpoint:                      cfg.Issuer + AuthorizeEndpointPath,
+		TokenEndpoint:                              cfg.Issuer + TokenEndpointPath,
 		RegistrationEndpoint:                       cfg.Issuer + registrationEndpointPath,
 		RevocationEndpoint:                         cfg.Issuer + revocationEndpointPath,
 		ResponseTypesSupported:                     []string{"code"},
@@ -110,7 +93,7 @@ func (h *Handler) Authorize(w http.ResponseWriter, r *http.Request) {
 		Resource:            query.Get("resource"),
 	})
 	if err == nil {
-		http.Redirect(w, r, "/consent?"+url.Values{"request": {result.RequestToken}}.Encode(), http.StatusSeeOther)
+		http.Redirect(w, r, h.service.Config().ConsentPath+"?"+url.Values{"request": {result.RequestToken}}.Encode(), http.StatusSeeOther)
 
 		return
 	}

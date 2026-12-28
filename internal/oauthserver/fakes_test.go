@@ -3,9 +3,12 @@ package oauthserver
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"slices"
 	"time"
 	"uuid"
 
+	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/oauth"
 	"github.com/tahminator/forthepeople/internal/telemetry"
@@ -167,8 +170,8 @@ type memoryGrants struct{ m *memoryOAuth }
 
 func (g memoryGrants) Upsert(_ context.Context, userID uuid.UUID, clientID, scope, resource string, expiresAt time.Time) (uuid.UUID, error) {
 	for id, grant := range g.m.grants {
-		if grant.UserID == userID && grant.ClientID == clientID {
-			grant.Scope, grant.Resource, grant.ExpiresAt = scope, resource, expiresAt
+		if grant.UserID == userID && grant.ClientID == clientID && grant.Resource == resource {
+			grant.Scope, grant.ExpiresAt = scope, expiresAt
 			g.m.grants[id] = grant
 
 			return id, nil
@@ -218,8 +221,40 @@ func (g memoryGrants) DeleteByID(_ context.Context, id uuid.UUID) error {
 	return nil
 }
 
+func (g memoryGrants) DeleteByUserResources(ctx context.Context, userID uuid.UUID, resources []string) error {
+	for id, grant := range g.m.grants {
+		if grant.UserID == userID && slices.Contains(resources, grant.Resource) {
+			_ = g.DeleteByID(ctx, id)
+		}
+	}
+
+	return nil
+}
+
 func (memoryGrants) TouchLastUsed(context.Context, uuid.UUID) error {
 	return nil
+}
+
+type fakeMembers struct {
+	m       *memoryOAuth
+	removed map[uuid.UUID]bool
+}
+
+func (f fakeMembers) Member(_ context.Context, userID uuid.UUID, _ string) (Member, error) {
+	user, ok := f.m.users[userID]
+	if !ok || f.removed[userID] {
+		return Member{}, errs.ErrNotAllowed
+	}
+
+	return Member{Email: user.Email, Name: user.Name}, nil
+}
+
+type testSigner struct {
+	key ed25519.PrivateKey
+}
+
+func (s testSigner) Sign(claims accesstoken.Claims) (string, error) {
+	return accesstoken.Sign(s.key, "kid-1", claims)
 }
 
 type memoryTokens struct{ m *memoryOAuth }
@@ -240,28 +275,6 @@ func (t memoryTokens) find(hash []byte) *memoryToken {
 	}
 
 	return nil
-}
-
-func (t memoryTokens) FindAccess(_ context.Context, hash []byte) (AccessTokenRecord, error) {
-	token := t.find(hash)
-	if token == nil || token.Kind != TokenKindAccess || !token.ExpiresAt.After(t.m.now()) {
-		return AccessTokenRecord{}, errs.ErrNotFound
-	}
-
-	grant, ok := t.m.grants[token.GrantID]
-	if !ok || !grant.ExpiresAt.After(t.m.now()) {
-		return AccessTokenRecord{}, errs.ErrNotFound
-	}
-
-	return AccessTokenRecord{
-		User:       t.m.users[token.UserID],
-		GrantID:    grant.ID,
-		ClientID:   grant.ClientID,
-		TokenScope: token.Scope,
-		GrantScope: grant.Scope,
-		Resource:   grant.Resource,
-		ExpiresAt:  token.ExpiresAt,
-	}, nil
 }
 
 func (t memoryTokens) ConsumeRefresh(_ context.Context, hash []byte) (RefreshTokenRecord, error) {

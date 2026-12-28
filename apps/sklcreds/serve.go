@@ -22,7 +22,6 @@ import (
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
 	"github.com/tahminator/forthepeople/internal/mcpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/pgkit"
 	"github.com/tahminator/forthepeople/internal/push"
 	"github.com/tahminator/forthepeople/internal/pushsub"
@@ -66,12 +65,6 @@ func serve() error {
 	pushSubscriptions := pushsub.NewPushSubscriptionRepository(pool)
 	credentials := postgres.NewCredentialRepository(pool)
 	pinger := pgkit.NewPinger(pool)
-	oauthRepos := oauthserver.Repositories{
-		Clients:        oauthserver.NewOAuthClientRepository(pool),
-		Authorizations: oauthserver.NewOAuthAuthorizationRepository(pool),
-		Grants:         oauthserver.NewOAuthGrantRepository(pool),
-		Tokens:         oauthserver.NewOAuthTokenRepository(pool),
-	}
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
@@ -109,20 +102,6 @@ func serve() error {
 	pushService := pushsub.NewService(pushSubscriptions, push.Disabled{}, pushsub.Config{Enabled: false}, rateLimiter, recorder)
 	userService := users.NewService(userRepo, session.NewAccessLeaver(signIn))
 	credentialService := service.NewCredentialService(credentials, sealer, time.Now)
-	oauthService := oauthserver.NewService(
-		oauthserver.Config{
-			App:             domain.App,
-			Scopes:          domain.Scopes(),
-			Issuer:          cfg.OAuthIssuer(),
-			Resources:       server.OAuthResources(cfg.PublicURL),
-			AccessTokenTTL:  cfg.MCP.AccessTokenTTL,
-			RefreshTokenTTL: cfg.MCP.RefreshTokenTTL,
-			GrantMaxAge:     cfg.MCP.GrantMaxAge,
-		},
-		oauthRepos,
-		oauthserver.NewMetadataDocumentFetcher(oauthserver.PublicAddressesOnly),
-		recorder,
-	)
 	cookies := session.CookieConfig{App: domain.App, Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	mux := http.NewServeMux()
@@ -134,21 +113,20 @@ func serve() error {
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
-		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL),
 		Credentials:    handler.NewCredentialHandler(credentialService),
-		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}
 
 	if cfg.MCP.Enabled {
-		handlers.OAuth = oauthserver.NewHandler(oauthService, rateLimiter)
+		handlers.Resources = server.Resources(cfg.PublicURL, cfg.SSO.URL)
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
-			Verifier:    oauthService,
+			Verifier:    session.NewResourceVerifier(signIn, userRepo, cfg.PublicURL+"/mcp", domain.Scopes()),
 			Credentials: credentialService,
 			Limiter:     rateLimiter,
 			Recorder:    recorder,
 			Config: mcpserver.Config{
-				ResourceMetadataURL: cfg.PublicURL + oauthserver.MCPResourceMetadataPath,
+				ResourceMetadataURL: cfg.PublicURL + mcpkit.MCPResourceMetadataPath,
 				AllowedOrigins:      cfg.MCP.AllowedOrigins,
 				Version:             cfg.Version,
 				CallLimit:           mcpkit.DefaultCallLimit(),

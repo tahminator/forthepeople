@@ -21,4 +21,5 @@ Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared
 ## Frontend
 
 - auth is a plain web app, not an installable PWA: no service worker, install gate or update prompt (`defineAppConfig({ pwa: false })`), and it doesn't use `@forthepeople/platform`, whose pages are typed against the apps' API. It builds its screens from `@forthepeople/ui` with its own API client in `src/lib/api`.
-- auth's pages take no return URL. The continue page (`/consent`) carries only the 43-character request token.
+- auth's pages take no return URL. The continue page (`/consent`) and the MCP consent page (`/connect`) carry only a 43-character request token; signing in from them uses `/auth/google/login?consent=` or `?connect=`, and the session package only returns to those two pages.
+- The MCP consent copy for every app lives in `src/lib/app-consent.ts`, keyed by app. A new app with MCP adds its entry there; its resources and scopes come from `internal/catalog`, which the app's `domain` scopes and auth both compile from.

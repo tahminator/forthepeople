@@ -4,8 +4,6 @@ import { createQueryClient } from "@forthepeople/platform/lib/query-client";
 import {
   accountRoute,
   appearanceRoute,
-  appsRoute,
-  consentRoute,
   initialEntry,
   loginRoute,
   serverPathRoute,
@@ -29,7 +27,6 @@ export const router = createMemoryRouter(
       Component: RootLayout,
       children: [
         loginRoute,
-        consentRoute,
         {
           Component: AuthenticatedLayout,
           children: [
@@ -101,7 +98,6 @@ export const router = createMemoryRouter(
                 },
                 appearanceRoute,
                 accountRoute,
-                appsRoute,
                 {
                   path: "admin",
                   lazy: async () => {

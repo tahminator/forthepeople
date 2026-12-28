@@ -20,6 +20,16 @@ func fixedClock() time.Time {
 	return fixedNow
 }
 
+type fakeGrants struct {
+	revoked []string
+}
+
+func (f *fakeGrants) RevokeResources(_ context.Context, _ uuid.UUID, resources []string) error {
+	f.revoked = append(f.revoked, resources...)
+
+	return nil
+}
+
 func testClients() domain.Clients {
 	return domain.Clients{
 		{ID: "cal", URL: "https://cal.example.com", ServiceAccount: "system:serviceaccount:production:cal", Google: true},

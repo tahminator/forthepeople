@@ -15,35 +15,27 @@ import (
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/oauth"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/ratelimit"
 )
 
 var embedRateLimit = ratelimit.Limit{Scope: domain.RateLimitScopeEmbed, Max: 120, Window: time.Minute}
 
 type EmbedTokenVerifier interface {
-	VerifyAccessTokenFor(ctx context.Context, token, resource string) (oauth.AccessGrant, error)
+	VerifyAccessToken(ctx context.Context, token string) (oauth.AccessGrant, error)
+}
+
+type EmbedRateLimiter interface {
+	Allow(ctx context.Context, limit ratelimit.Limit, key string) (ratelimit.Decision, error)
 }
 
 type EmbedHandler struct {
-	embeds        *service.EmbedService
-	oauth         EmbedTokenVerifier
-	embedResource string
-	limiter       oauthserver.RateLimiter
+	embeds  *service.EmbedService
+	oauth   EmbedTokenVerifier
+	limiter EmbedRateLimiter
 }
 
-func NewEmbedHandler(
-	embeds *service.EmbedService,
-	oauth EmbedTokenVerifier,
-	embedResource string,
-	limiter oauthserver.RateLimiter,
-) *EmbedHandler {
-	return &EmbedHandler{
-		embeds:        embeds,
-		oauth:         oauth,
-		embedResource: embedResource,
-		limiter:       limiter,
-	}
+func NewEmbedHandler(embeds *service.EmbedService, oauth EmbedTokenVerifier, limiter EmbedRateLimiter) *EmbedHandler {
+	return &EmbedHandler{embeds: embeds, oauth: oauth, limiter: limiter}
 }
 
 type embedExpiredError struct {
@@ -97,9 +89,13 @@ func (h *EmbedHandler) mint(ctx context.Context, input *MintEmbedInput) (*MintEm
 		return nil, huma.Error401Unauthorized("authorization required")
 	}
 
-	grant, err := h.oauth.VerifyAccessTokenFor(ctx, token, h.embedResource)
+	grant, err := h.oauth.VerifyAccessToken(ctx, token)
 	if errors.Is(err, oauth.ErrInvalidAccessToken) {
 		return nil, huma.Error401Unauthorized("invalid or expired access token")
+	}
+
+	if errors.Is(err, oauth.ErrNoAccount) {
+		return nil, huma.Error403Forbidden("sign in to cal once and accept its terms to continue")
 	}
 
 	if err != nil {

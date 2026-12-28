@@ -8,8 +8,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/sklcreds/internal/domain"
 	"github.com/tahminator/forthepeople/apps/sklcreds/internal/handler"
 	"github.com/tahminator/forthepeople/apps/sklcreds/internal/mcpserver"
+	"github.com/tahminator/forthepeople/internal/envconfig"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/session"
 	"github.com/tahminator/forthepeople/internal/users"
@@ -23,8 +24,7 @@ type Handlers struct {
 	SSO            *session.SSOHandler
 	Deletion       *users.AccountDeletionHandler
 	Credentials    *handler.CredentialHandler
-	OAuth          *oauthserver.Handler
-	OAuthConsent   *oauthserver.ConsentHandler
+	Resources      []mcpkit.Resource
 	MCP            http.Handler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
@@ -35,6 +35,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
 	mux.HandleFunc("POST /auth/events", h.SSO.Events)
 	mux.HandleFunc("GET /auth/admin", h.SSO.Access)
+	mux.HandleFunc("GET /auth/apps", h.SSO.Apps)
 
 	h.Version.Register(api)
 
@@ -48,17 +49,14 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	authed.UseMiddleware(session.RequireTerms(api, domain.App, domain.TermsUpdatedAt))
 	h.Push.Register(authed)
 	h.Credentials.Register(authed)
-	h.OAuthConsent.Register(authed)
 
-	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
+	mcpkit.DocumentResources(api, Resources("", envconfig.DefaultSSOURL)...)
 	mcpserver.Document(api)
 
-	if h.OAuth != nil {
-		oauthserver.RegisterRoutes(mux, h.OAuth)
-	}
+	mcpkit.RegisterResources(mux, h.Resources...)
 
 	if h.MCP != nil {
-		oauthserver.RegisterMCPRoute(mux, h.MCP, h.OAuth)
+		mcpkit.RegisterRoute(mux, h.MCP)
 	}
 
 	httpkit.RegisterFallbacks(mux, h.SPA)

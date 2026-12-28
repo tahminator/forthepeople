@@ -16,6 +16,7 @@ type accessFixture struct {
 	target   domain.Member
 	members  *fakeMembers
 	events   *fakePublisher
+	grants   *fakeGrants
 	service  *AccessService
 }
 
@@ -25,9 +26,10 @@ func newAccessFixture() *accessFixture {
 		calAdmin: member("cal-admin@example.com", false, admin("cal"), allow("fin")),
 		target:   member("ada@example.com", false, allow("cal"), admin("fin")),
 		events:   &fakePublisher{},
+		grants:   &fakeGrants{},
 	}
 	f.members = newFakeMembers(f.global, f.calAdmin, f.target)
-	f.service = NewAccessService(f.members, f.events, testClients())
+	f.service = NewAccessService(f.members, f.events, f.grants, testClients())
 
 	return f
 }
@@ -385,8 +387,9 @@ func TestAccessLeave(t *testing.T) {
 		unknown    bool
 		wantAccess []domain.Access
 		wantEvents []string
+		wantGrants []string
 	}{
-		{name: "removes the app without telling it, since it deletes the data itself", app: "cal", wantAccess: []domain.Access{admin("fin")}},
+		{name: "removes the app and its MCP connections without telling the app, since it deletes the data itself", app: "cal", wantAccess: []domain.Access{admin("fin")}, wantGrants: []string{"https://cal.example.com/mcp", "https://cal.example.com/api/embeds"}},
 		{name: "an app they cannot use is a no-op", app: "eml", wantAccess: []domain.Access{allow("cal"), admin("fin")}},
 		{name: "a person who is gone is a no-op", app: "cal", unknown: true, wantAccess: []domain.Access{allow("cal"), admin("fin")}},
 	}
@@ -410,6 +413,10 @@ func TestAccessLeave(t *testing.T) {
 
 			if got := f.events.described(); !slices.Equal(got, tt.wantEvents) {
 				t.Errorf("events = %v, want %v", got, tt.wantEvents)
+			}
+
+			if !slices.Equal(f.grants.revoked, tt.wantGrants) {
+				t.Errorf("revoked grants for %v, want %v", f.grants.revoked, tt.wantGrants)
 			}
 		})
 	}

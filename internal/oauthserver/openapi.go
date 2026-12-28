@@ -11,35 +11,13 @@ import (
 )
 
 const (
-	SecuritySchemeName = "mcpOAuth"
-	oauthTag           = "oauth"
-	jsonMediaType      = "application/json"
-	formMediaType      = "application/x-www-form-urlencoded"
+	oauthTag      = "oauth"
+	jsonMediaType = "application/json"
+	formMediaType = "application/x-www-form-urlencoded"
 )
 
-func SecurityScheme(descriptions map[oauth.Scope]string) *huma.SecurityScheme {
-	scopes := make(map[string]string, len(descriptions))
-
-	for scope, description := range descriptions {
-		scopes[string(scope)] = description
-	}
-
-	return &huma.SecurityScheme{
-		Type:        "oauth2",
-		Description: "OAuth 2.1 authorization code flow with PKCE (S256). Clients identify themselves with a client metadata document URL or register at /oauth/register.",
-		Flows: &huma.OAuthFlows{
-			AuthorizationCode: &huma.OAuthFlow{
-				AuthorizationURL: authorizeEndpointPath,
-				TokenURL:         tokenEndpointPath,
-				RefreshURL:       tokenEndpointPath,
-				Scopes:           scopes,
-			},
-		},
-	}
-}
-
 func Document(api huma.API, catalog oauth.Scopes, resources []ProtectedResource) {
-	documentConsentScopes(api, catalog, resources[0].RequiredScope)
+	documentConsentScopes(api, catalog)
 
 	oauthError := schemaFor[OAuthErrorResponse](api)
 	errorResponses := map[string]*huma.Response{
@@ -61,13 +39,6 @@ func Document(api huma.API, catalog oauth.Scopes, resources []ProtectedResource)
 	}
 
 	add(&huma.Operation{
-		OperationID: "get-oauth-protected-resource-metadata",
-		Method:      http.MethodGet,
-		Path:        resources[0].MetadataPath,
-		Summary:     "OAuth protected resource metadata for " + strings.TrimPrefix(resources[0].MetadataPath, resourceMetadataPrefix) + " (RFC 9728)",
-	}, map[string]*huma.Response{"200": jsonResponse("Protected resource metadata", schemaFor[ProtectedResourceMetadata](api))})
-
-	add(&huma.Operation{
 		OperationID: "get-oauth-authorization-server-metadata",
 		Method:      http.MethodGet,
 		Path:        AuthorizationServerPath,
@@ -77,7 +48,7 @@ func Document(api huma.API, catalog oauth.Scopes, resources []ProtectedResource)
 	add(&huma.Operation{
 		OperationID: "oauth-authorize",
 		Method:      http.MethodGet,
-		Path:        authorizeEndpointPath,
+		Path:        AuthorizeEndpointPath,
 		Summary:     "Start an authorization request; redirects the browser to the consent page",
 		Parameters: []*huma.Param{
 			queryParam("response_type", "Must be code", true),
@@ -90,14 +61,14 @@ func Document(api huma.API, catalog oauth.Scopes, resources []ProtectedResource)
 			queryParam("resource", resourceParamDescription(resources), false),
 		},
 	}, map[string]*huma.Response{
-		"303": {Description: "Redirect to /consent?request=…"},
+		"303": {Description: "Redirect to the consent page with ?request=…"},
 		"302": {Description: "Redirect back to the client with an error"},
 	})
 
 	add(&huma.Operation{
 		OperationID: "oauth-token",
 		Method:      http.MethodPost,
-		Path:        tokenEndpointPath,
+		Path:        TokenEndpointPath,
 		Summary:     "Exchange an authorization code or rotate a refresh token",
 		RequestBody: formBody(schemaFor[TokenRequestForm](api)),
 	}, map[string]*huma.Response{"200": jsonResponse("Tokens", schemaFor[TokenResponse](api))})
@@ -125,22 +96,18 @@ func Document(api huma.API, catalog oauth.Scopes, resources []ProtectedResource)
 func resourceParamDescription(resources []ProtectedResource) string {
 	var description strings.Builder
 
-	description.WriteString("Must be " + documentedURL(resources[0]))
+	description.WriteString("The protected resource the token is for (RFC 8707), one of:")
 
-	for _, resource := range resources[1:] {
-		description.WriteString(" (or " + documentedURL(resource) + " for " + strings.Join(oauth.Names(resource.Scopes), " ") + ")")
+	for _, resource := range resources {
+		description.WriteString(" " + resource.URL + " (" + strings.Join(oauth.Names(resource.Scopes), " ") + ")")
 	}
 
-	description.WriteString(" (RFC 8707)")
+	description.WriteString(". Without it, the resource whose scopes include every requested scope")
 
 	return description.String()
 }
 
-func documentedURL(resource ProtectedResource) string {
-	return "PUBLIC_URL" + strings.TrimPrefix(resource.MetadataPath, resourceMetadataPrefix)
-}
-
-func documentConsentScopes(api huma.API, catalog oauth.Scopes, required oauth.Scope) {
+func documentConsentScopes(api huma.API, catalog oauth.Scopes) {
 	enum := make([]any, 0, len(catalog))
 
 	for _, scope := range catalog {
@@ -154,7 +121,7 @@ func documentConsentScopes(api huma.API, catalog oauth.Scopes, required oauth.Sc
 	}
 
 	decision := api.OpenAPI().Components.Schemas.SchemaFromRef(schemaFor[ConsentDecisionBody](api).Ref).Properties["scopes"]
-	decision.Description = "Scopes the user approves; must include " + string(required) + " and be a subset of the request"
+	decision.Description = "Scopes the user approves; must include the resource's required scope and be a subset of the request"
 }
 
 func schemaFor[T any](api huma.API) *huma.Schema {
@@ -183,4 +150,10 @@ func queryParam(name, description string, required bool) *huma.Param {
 		Required:    required,
 		Schema:      &huma.Schema{Type: huma.TypeString},
 	}
+}
+
+func (h *Handler) Document(api huma.API) {
+	cfg := h.service.Config()
+
+	Document(api, cfg.Scopes, cfg.Resources)
 }

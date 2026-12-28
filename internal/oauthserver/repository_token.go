@@ -44,55 +44,6 @@ func (r *OAuthTokenRepository) Create(ctx context.Context, tokens ...NewToken) e
 	return nil
 }
 
-const findOAuthAccessToken = `
-SELECT
-    u.id,
-    u.email,
-    u.google_sub,
-    u.name,
-    u.is_admin,
-    u.terms_accepted_at,
-    u.created_at,
-    g.id                              AS grant_id,
-    g.client_id,
-    t.scope                           AS token_scope,
-    g.scope                           AS grant_scope,
-    g.resource,
-    least(t.expires_at, g.expires_at) AS expires_at
-FROM oauth_tokens AS t
-JOIN oauth_grants AS g ON g.id = t.grant_id
-JOIN users AS u ON u.id = t.user_id
-WHERE t.token_hash = $1
-  AND t.kind = 'access'
-  AND t.expires_at > now()
-  AND g.expires_at > now();
-`
-
-func (r *OAuthTokenRepository) FindAccess(ctx context.Context, tokenHash []byte) (AccessTokenRecord, error) {
-	var record AccessTokenRecord
-
-	err := r.pool.QueryRow(ctx, findOAuthAccessToken, tokenHash).Scan(
-		&record.User.ID,
-		&record.User.Email,
-		&record.User.GoogleSub,
-		&record.User.Name,
-		&record.User.IsAdmin,
-		&record.User.TermsAcceptedAt,
-		&record.User.CreatedAt,
-		&record.GrantID,
-		&record.ClientID,
-		&record.TokenScope,
-		&record.GrantScope,
-		&record.Resource,
-		&record.ExpiresAt,
-	)
-	if err != nil {
-		return AccessTokenRecord{}, pgkit.NotFound(err)
-	}
-
-	return record, nil
-}
-
 const consumeOAuthRefreshToken = `
 UPDATE oauth_tokens AS t
 SET used_at = now()

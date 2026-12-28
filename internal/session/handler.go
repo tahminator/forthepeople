@@ -21,7 +21,14 @@ const (
 	OAuthCookieDivider = "."
 
 	consentRequestLength = 43
+	consentPage          = "consent"
+	connectPage          = "connect"
 )
+
+type returnTo struct {
+	page    string
+	request string
+}
 
 type CookieConfig struct {
 	App    string
@@ -60,12 +67,14 @@ func (h *AuthHandler) Register(api huma.API) {
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	start := h.auth.BeginLogin()
-	consent := consentRequestFrom(r.URL.Query().Get("consent"))
+	query := r.URL.Query()
 
 	parts := []string{start.Pending.State, start.Pending.Nonce, start.Pending.Verifier}
 
-	if consent != "" {
-		parts = append(parts, consent)
+	if request := consentRequestFrom(query.Get(connectPage)); request != "" {
+		parts = append(parts, request, connectPage)
+	} else if request := consentRequestFrom(query.Get(consentPage)); request != "" {
+		parts = append(parts, request, consentPage)
 	}
 
 	pending := strings.Join(parts, OAuthCookieDivider)
@@ -78,7 +87,7 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, h.oauthCookie("", -1))
 
 	query := r.URL.Query()
-	pending, consent := h.pendingLoginFrom(r)
+	pending, back := h.pendingLoginFrom(r)
 
 	sessionToken, err := h.auth.CompleteLogin(r.Context(), LoginCallback{
 		Code:    query.Get("code"),
@@ -87,13 +96,13 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 		Pending: pending,
 	})
 	if err != nil {
-		h.redirectLoginError(w, r, err, consent)
+		h.redirectLoginError(w, r, err, back)
 
 		return
 	}
 
 	http.SetCookie(w, h.cookies.Cookie(sessionToken, int(h.auth.SessionTTL()/time.Second)))
-	http.Redirect(w, r, afterLogin(consent, ""), http.StatusSeeOther)
+	http.Redirect(w, r, afterLogin(back, ""), http.StatusSeeOther)
 }
 
 type LogoutOutput struct {
@@ -108,7 +117,7 @@ func (h *AuthHandler) logout(ctx context.Context, _ *struct{}) (*LogoutOutput, e
 	return &LogoutOutput{SetCookie: *h.cookies.Cleared()}, nil
 }
 
-func (h *AuthHandler) redirectLoginError(w http.ResponseWriter, r *http.Request, err error, consent string) {
+func (h *AuthHandler) redirectLoginError(w http.ResponseWriter, r *http.Request, err error, back returnTo) {
 	reason := "failed"
 
 	if errors.Is(err, errs.ErrNotAllowed) {
@@ -117,8 +126,8 @@ func (h *AuthHandler) redirectLoginError(w http.ResponseWriter, r *http.Request,
 
 	slog.WarnContext(r.Context(), "login failed", "reason", reason, "err", err)
 
-	if consent != "" {
-		http.Redirect(w, r, afterLogin(consent, reason), http.StatusSeeOther)
+	if back.request != "" {
+		http.Redirect(w, r, afterLogin(back, reason), http.StatusSeeOther)
 
 		return
 	}
@@ -126,18 +135,18 @@ func (h *AuthHandler) redirectLoginError(w http.ResponseWriter, r *http.Request,
 	http.Redirect(w, r, "/login?"+url.Values{"error": {reason}}.Encode(), http.StatusSeeOther)
 }
 
-func afterLogin(consent, loginError string) string {
-	if consent == "" {
+func afterLogin(back returnTo, loginError string) string {
+	if back.request == "" {
 		return "/"
 	}
 
-	values := url.Values{"request": {consent}}
+	values := url.Values{"request": {back.request}}
 
 	if loginError != "" {
 		values.Set("error", loginError)
 	}
 
-	return "/consent?" + values.Encode()
+	return "/" + back.page + "?" + values.Encode()
 }
 
 func consentRequestFrom(raw string) string {
@@ -184,23 +193,23 @@ func (h *AuthHandler) oauthCookie(value string, maxAge int) *http.Cookie {
 	}
 }
 
-func (h *AuthHandler) pendingLoginFrom(r *http.Request) (PendingLogin, string) {
+func (h *AuthHandler) pendingLoginFrom(r *http.Request) (PendingLogin, returnTo) {
 	cookie, err := r.Cookie(h.cookies.App + "_oauth")
 	if err != nil {
-		return PendingLogin{}, ""
+		return PendingLogin{}, returnTo{}
 	}
 
 	parts := strings.Split(cookie.Value, OAuthCookieDivider)
 
-	if len(parts) != 3 && len(parts) != 4 {
-		return PendingLogin{}, ""
+	if len(parts) != 3 && len(parts) != 5 {
+		return PendingLogin{}, returnTo{}
 	}
 
 	pending := PendingLogin{State: parts[0], Nonce: parts[1], Verifier: parts[2]}
 
-	if len(parts) == 3 {
-		return pending, ""
+	if len(parts) == 3 || (parts[4] != consentPage && parts[4] != connectPage) {
+		return pending, returnTo{}
 	}
 
-	return pending, consentRequestFrom(parts[3])
+	return pending, returnTo{page: parts[4], request: consentRequestFrom(parts[3])}
 }

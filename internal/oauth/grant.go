@@ -9,7 +9,10 @@ import (
 	"github.com/tahminator/forthepeople/internal/users"
 )
 
-var ErrInvalidAccessToken = errors.New("invalid access token")
+var (
+	ErrInvalidAccessToken = errors.New("invalid access token")
+	ErrNoAccount          = errors.New("the token's person has no account in this app yet")
+)
 
 type AccessGrant struct {
 	User      users.User

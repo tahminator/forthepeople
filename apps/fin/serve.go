@@ -27,7 +27,6 @@ import (
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
 	"github.com/tahminator/forthepeople/internal/mcpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/pgkit"
 	"github.com/tahminator/forthepeople/internal/push"
 	"github.com/tahminator/forthepeople/internal/pushsub"
@@ -114,12 +113,6 @@ func serve() error {
 	budgetAlerts := postgres.NewBudgetAlertRepository(pool)
 	pushSubscriptions := pushsub.NewPushSubscriptionRepository(pool)
 	geocodes := postgres.NewGeocodeRepository(pool)
-	oauthRepos := oauthserver.Repositories{
-		Clients:        oauthserver.NewOAuthClientRepository(pool),
-		Authorizations: oauthserver.NewOAuthAuthorizationRepository(pool),
-		Grants:         oauthserver.NewOAuthGrantRepository(pool),
-		Tokens:         oauthserver.NewOAuthTokenRepository(pool),
-	}
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
@@ -166,20 +159,6 @@ func serve() error {
 	)
 	subscriptionService := service.NewSubscriptionService(recurringStreams, transactions)
 	notificationService := service.NewNotificationService(connections, budgets, budgetAlerts)
-	oauthService := oauthserver.NewService(
-		oauthserver.Config{
-			App:             domain.App,
-			Scopes:          domain.Scopes(),
-			Issuer:          cfg.OAuthIssuer(),
-			Resources:       server.OAuthResources(cfg.PublicURL),
-			AccessTokenTTL:  cfg.MCP.AccessTokenTTL,
-			RefreshTokenTTL: cfg.MCP.RefreshTokenTTL,
-			GrantMaxAge:     cfg.MCP.GrantMaxAge,
-		},
-		oauthRepos,
-		oauthserver.NewMetadataDocumentFetcher(oauthserver.PublicAddressesOnly),
-		recorder,
-	)
 	scheduler := service.NewSyncScheduler(cfg.SyncSchedule, connections, connectionService, recorder, logger)
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
@@ -213,19 +192,18 @@ func serve() error {
 		Categories:     handler.NewCustomCategoryHandler(customCategoryService),
 		Push:           pushsub.NewHandler(pushService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
-		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		ProviderKeys:   handler.NewProviderKeysHandler(credentials, credentialService),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		AdminUsers:     handler.NewAdminUserHandler(userRepo, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
-		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}
 
 	if cfg.MCP.Enabled {
-		handlers.OAuth = oauthserver.NewHandler(oauthService, rateLimiter)
+		handlers.Resources = server.Resources(cfg.PublicURL, cfg.SSO.URL)
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
-			Verifier:      oauthService,
+			Verifier:      session.NewResourceVerifier(signIn, userRepo, cfg.PublicURL+"/mcp", domain.Scopes()),
 			Connections:   connections,
 			Accounts:      accounts,
 			Balances:      summary,
@@ -240,7 +218,7 @@ func serve() error {
 			Limiter:       rateLimiter,
 			Recorder:      recorder,
 			Config: mcpserver.Config{
-				ResourceMetadataURL: cfg.PublicURL + oauthserver.MCPResourceMetadataPath,
+				ResourceMetadataURL: cfg.PublicURL + mcpkit.MCPResourceMetadataPath,
 				AllowedOrigins:      cfg.MCP.AllowedOrigins,
 				Version:             cfg.Version,
 				CallLimit:           mcpkit.DefaultCallLimit(),

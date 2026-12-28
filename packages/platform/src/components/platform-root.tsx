@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration, useMatch } from "react-router";
+import { Outlet, ScrollRestoration } from "react-router";
 
 import { InstallGuide } from "@forthepeople/platform/components/install/install-guide";
 import { UpdatePrompt } from "@forthepeople/platform/components/update-prompt";
@@ -34,7 +34,6 @@ interface PlatformRootProps {
 
 export function PlatformRoot({ config, restoreScroll = false }: PlatformRootProps) {
   const standalone = useIsStandalone();
-  const consent = useMatch("/consent") !== null;
 
   useExternalLinks();
 
@@ -42,11 +41,7 @@ export function PlatformRoot({ config, restoreScroll = false }: PlatformRootProp
     <AppConfigContext.Provider value={config}>
       <ThemeProvider storageKey={`${config.name}-theme`}>
         <TextSizeProvider storageKey={`${config.name}-text-size`}>
-          {standalone || consent || desktopBrowser || installGateDisabled ? (
-            <Outlet />
-          ) : (
-            <InstallGuide />
-          )}
+          {standalone || desktopBrowser || installGateDisabled ? <Outlet /> : <InstallGuide />}
           {restoreScroll ? <ScrollRestoration /> : null}
           <UpdatePrompt />
           <ThemedToaster />

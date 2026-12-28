@@ -21,7 +21,10 @@ const (
 	keysRetryAfter   = 5 * time.Second
 )
 
-var ErrBadEvent = errors.New("the event is not signed by the sign-in service")
+var (
+	ErrBadEvent   = errors.New("the event is not signed by the sign-in service")
+	errUnknownKey = errors.New("the sign-in service doesn't publish this key")
+)
 
 type Event struct {
 	ID        uuid.UUID  `json:"id"`
@@ -41,6 +44,10 @@ func (s *SSO) OpenEvent(ctx context.Context, keyID, signature string, body []byt
 	}
 
 	public, err := s.publicKey(ctx, keyID)
+	if errors.Is(err, errUnknownKey) {
+		return Event{}, ErrBadEvent
+	}
+
 	if err != nil {
 		return Event{}, err
 	}
@@ -75,7 +82,7 @@ func (s *SSO) publicKey(ctx context.Context, keyID string) (ed25519.PublicKey, e
 	}
 
 	if !s.keysFetched.IsZero() && s.now().Sub(s.keysFetched) < keysRefetchAfter {
-		return nil, ErrBadEvent
+		return nil, errUnknownKey
 	}
 
 	if !s.keysFailed.IsZero() && s.now().Sub(s.keysFailed) < keysRetryAfter {
@@ -93,7 +100,7 @@ func (s *SSO) publicKey(ctx context.Context, keyID string) (ed25519.PublicKey, e
 
 	key, ok := s.keys[keyID]
 	if !ok {
-		return nil, ErrBadEvent
+		return nil, errUnknownKey
 	}
 
 	return key, nil

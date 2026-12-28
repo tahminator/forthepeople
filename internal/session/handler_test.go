@@ -129,11 +129,14 @@ func TestRoutesLoginCarriesOnlyValidConsentRequests(t *testing.T) {
 	tests := []struct {
 		query string
 		parts int
+		page  string
 	}{
-		{query: "?consent=" + valid, parts: 4},
+		{query: "?consent=" + valid, parts: 5, page: "consent"},
+		{query: "?connect=" + valid, parts: 5, page: "connect"},
 		{query: "?consent=https://evil.example.com", parts: 3},
-		{query: "?consent=" + strings.Repeat("a", 42), parts: 3},
+		{query: "?connect=" + strings.Repeat("a", 42), parts: 3},
 		{query: "?consent=" + strings.Repeat("$", 43), parts: 3},
+		{query: "?next=" + valid, parts: 3},
 	}
 
 	for _, tt := range tests {
@@ -149,8 +152,46 @@ func TestRoutesLoginCarriesOnlyValidConsentRequests(t *testing.T) {
 			t.Errorf("%s: cookie has %d parts, want %d", tt.query, len(parts), tt.parts)
 		}
 
-		if tt.parts == 4 && parts[3] != valid {
-			t.Errorf("%s: consent part = %q", tt.query, parts[3])
+		if tt.parts == 5 && (parts[3] != valid || parts[4] != tt.page) {
+			t.Errorf("%s: return parts = %q, %q, want %q, %q", tt.query, parts[3], parts[4], valid, tt.page)
 		}
 	}
+}
+
+func TestRoutesCallbackReturnsToThePageThatAskedForSignIn(t *testing.T) {
+	valid := strings.Repeat("a", 43)
+
+	tests := []struct {
+		name   string
+		cookie string
+		want   string
+	}{
+		{name: "the sign-in request page", cookie: "state.nonce.verifier." + valid + ".consent", want: "/consent?error=failed&request=" + valid},
+		{name: "the app connection page", cookie: "state.nonce.verifier." + valid + ".connect", want: "/connect?error=failed&request=" + valid},
+		{name: "an unknown page", cookie: "state.nonce.verifier." + valid + ".evil", want: "/login?error=failed"},
+		{name: "no page", cookie: "state.nonce.verifier", want: "/login?error=failed"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := callback(t, tt.cookie)
+
+			if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != tt.want {
+				t.Errorf("got %d to %q, want %q", rec.Code, rec.Header().Get("Location"), tt.want)
+			}
+		})
+	}
+}
+
+func callback(t *testing.T, pending string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	handler := NewAuthHandler(NewAuthService(nil, nil, loginIdentity{}, telemetry.Noop{}, time.Hour), CookieConfig{App: "app"})
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/auth/google/callback?state=other&code=code", nil)
+	req.AddCookie(&http.Cookie{Name: "app_oauth", Value: pending, HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode})
+
+	rec := httptest.NewRecorder()
+	handler.Callback(rec, req)
+
+	return rec
 }

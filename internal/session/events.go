@@ -32,16 +32,16 @@ type AppliedEvents interface {
 }
 
 type SSOHandler struct {
-	opener    EventOpener
-	sessions  Store
-	applied   AppliedEvents
-	accounts  AccountEvents
-	accessURL string
-	now       func() time.Time
+	opener   EventOpener
+	sessions Store
+	applied  AppliedEvents
+	accounts AccountEvents
+	ssoURL   string
+	now      func() time.Time
 }
 
-func NewSSOHandler(opener EventOpener, sessions Store, applied AppliedEvents, accounts AccountEvents, accessURL string) *SSOHandler {
-	return &SSOHandler{opener: opener, sessions: sessions, applied: applied, accounts: accounts, accessURL: accessURL, now: time.Now}
+func NewSSOHandler(opener EventOpener, sessions Store, applied AppliedEvents, accounts AccountEvents, ssoURL string) *SSOHandler {
+	return &SSOHandler{opener: opener, sessions: sessions, applied: applied, accounts: accounts, ssoURL: ssoURL, now: time.Now}
 }
 
 func (h *SSOHandler) Events(w http.ResponseWriter, r *http.Request) {
@@ -111,5 +111,9 @@ func (h *SSOHandler) handler(received identity.Event) (func(ctx context.Context)
 }
 
 func (h *SSOHandler) Access(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, h.accessURL, http.StatusFound)
+	http.Redirect(w, r, h.ssoURL+"/admin", http.StatusFound)
+}
+
+func (h *SSOHandler) Apps(w http.ResponseWriter, r *http.Request) {
+	http.Redirect(w, r, h.ssoURL+"/apps", http.StatusFound)
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/server"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 	"github.com/tahminator/forthepeople/internal/push"
 	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/session"
@@ -63,7 +65,8 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           session.NewAuthHandler(auth, session.CookieConfig{App: domain.App}),
 		Version:        httpkit.NewVersionHandler("1.2.3"),
-		SSO:            session.NewSSOHandler(rejectAll{}, fakeSessions{}, nil, userService, "https://auth.example.com/admin"),
+		SSO:            session.NewSSOHandler(rejectAll{}, fakeSessions{}, nil, userService, "https://auth.example.com"),
+		Resources:      server.Resources("https://cal.example.com", "https://auth.example.com"),
 		Push:           pushsub.NewHandler(pushsub.NewService(nil, push.Disabled{}, pushsub.Config{}, nil, metrics.Noop{})),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, session.CookieConfig{App: domain.App}.Cleared),
@@ -351,7 +354,9 @@ func TestRoutesSignInService(t *testing.T) {
 	}{
 		{name: "the allow-list is no longer served here", method: http.MethodGet, path: "/api/admin/users", status: http.StatusNotFound},
 		{name: "admin opens the sign-in service", method: http.MethodGet, path: "/auth/admin", status: http.StatusFound, location: "https://auth.example.com/admin"},
-		{name: "events need the client secret", method: http.MethodPost, path: "/auth/events", status: http.StatusUnauthorized},
+		{name: "connected apps open the sign-in service", method: http.MethodGet, path: "/auth/apps", status: http.StatusFound, location: "https://auth.example.com/apps"},
+		{name: "events need auth's signature", method: http.MethodPost, path: "/auth/events", status: http.StatusUnauthorized},
+		{name: "this app no longer authorizes MCP clients", method: http.MethodGet, path: "/.well-known/oauth-authorization-server", status: http.StatusNotFound},
 	}
 
 	for _, tt := range tests {
@@ -389,4 +394,27 @@ type noRevoker struct{}
 
 func (noRevoker) RevokeAll(context.Context, uuid.UUID) error {
 	return nil
+}
+
+func TestRoutesMCPResourceNamesTheSignInService(t *testing.T) {
+	router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
+		return users.User{}, session.ErrUnauthenticated
+	}})
+
+	rec := serve(t, router, http.MethodGet, mcpkit.MCPResourceMetadataPath)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	var metadata struct {
+		Resource             string   `json:"resource"`
+		AuthorizationServers []string `json:"authorization_servers"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &metadata); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	if metadata.Resource != "https://cal.example.com/mcp" || !slices.Equal(metadata.AuthorizationServers, []string{"https://auth.example.com"}) {
+		t.Errorf("metadata = %+v, want auth as the only authorization server", metadata)
+	}
 }

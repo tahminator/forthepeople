@@ -53,7 +53,7 @@ type fakeEmbedOAuth struct {
 	err   error
 }
 
-func (f fakeEmbedOAuth) VerifyAccessTokenFor(context.Context, string, string) (oauth.AccessGrant, error) {
+func (f fakeEmbedOAuth) VerifyAccessToken(context.Context, string) (oauth.AccessGrant, error) {
 	return f.grant, f.err
 }
 
@@ -113,7 +113,7 @@ func TestCalendarsHandlerNotFoundAcrossTenants(t *testing.T) {
 func TestEmbedHandlerDisabledScopeAndExpiredResponses(t *testing.T) {
 	_, apiDisabled := humatest.New(t)
 	disabled := service.NewEmbedService(service.EmbedDependencies{SecretKey: []byte("0123456789abcdef0123456789abcdef"), Recorder: metrics.Noop{}})
-	handler.NewEmbedHandler(disabled, fakeEmbedOAuth{}, "https://cal.example.test/api/embeds", nil).Register(apiDisabled)
+	handler.NewEmbedHandler(disabled, fakeEmbedOAuth{}, nil).Register(apiDisabled)
 
 	if rec := apiDisabled.Post("/api/embeds", "Authorization: Bearer tok", map[string]any{"icalUid": "1", "origin": "https://eml.example.test"}); rec.Code != http.StatusNotFound {
 		t.Fatalf("disabled status = %d, want 404", rec.Code)
@@ -137,14 +137,14 @@ func TestEmbedHandlerDisabledScopeAndExpiredResponses(t *testing.T) {
 	})
 
 	_, apiForbidden := humatest.New(t)
-	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeRead}}}, "https://cal.example.test/api/embeds", nil).Register(apiForbidden)
+	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeRead}}}, nil).Register(apiForbidden)
 
 	if rec := apiForbidden.Post("/api/embeds", "Authorization: Bearer tok", map[string]any{"icalUid": "uid-1", "origin": "https://eml.example.test"}); rec.Code != http.StatusForbidden {
 		t.Errorf("missing scope status = %d, want 403", rec.Code)
 	}
 
 	_, apiEnabled := humatest.New(t)
-	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeEmbed}}}, "https://cal.example.test/api/embeds", nil).Register(apiEnabled)
+	handler.NewEmbedHandler(embeds, fakeEmbedOAuth{grant: oauth.AccessGrant{User: user, Scopes: []oauth.Scope{domain.ScopeEmbed}}}, nil).Register(apiEnabled)
 
 	mintRec := apiEnabled.Post("/api/embeds", "Authorization: Bearer tok", map[string]any{"icalUid": "uid-1", "origin": "https://eml.example.test"})
 	if mintRec.Code != http.StatusCreated {

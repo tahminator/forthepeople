@@ -30,11 +30,8 @@ type Base struct {
 }
 
 type MCPConfig struct {
-	Enabled         bool
-	AccessTokenTTL  time.Duration
-	RefreshTokenTTL time.Duration
-	GrantMaxAge     time.Duration
-	AllowedOrigins  []string
+	Enabled        bool
+	AllowedOrigins []string
 }
 
 type PushConfig struct {
@@ -59,11 +56,8 @@ func ReadBase(env *Reader) Base {
 		SessionTTL:   env.Duration("SESSION_TTL", 30*24*time.Hour),
 		Version:      env.Optional("VERSION", ""),
 		MCP: MCPConfig{
-			Enabled:         env.Bool("MCP_ENABLED", true),
-			AccessTokenTTL:  env.Duration("MCP_ACCESS_TOKEN_TTL", time.Hour),
-			RefreshTokenTTL: env.Duration("MCP_REFRESH_TOKEN_TTL", 30*24*time.Hour),
-			GrantMaxAge:     env.Duration("MCP_GRANT_MAX_AGE", 90*24*time.Hour),
-			AllowedOrigins:  env.List("MCP_ALLOWED_ORIGINS", nil),
+			Enabled:        env.Bool("MCP_ENABLED", true),
+			AllowedOrigins: env.List("MCP_ALLOWED_ORIGINS", nil),
 		},
 		Push: PushConfig{
 			VAPIDPublicKey:  env.Optional("VAPID_PUBLIC_KEY", ""),
@@ -95,26 +89,16 @@ func (c Base) Validate(oauthServed bool) []error {
 }
 
 func (c Base) validateMCP(oauthServed bool) []error {
-	var errs []error
-
-	if c.MCP.AccessTokenTTL <= 0 || c.MCP.AccessTokenTTL > 24*time.Hour {
-		errs = append(errs, errors.New("MCP_ACCESS_TOKEN_TTL must be between 1s and 24h"))
-	}
-
-	if c.MCP.RefreshTokenTTL <= 0 || c.MCP.GrantMaxAge <= 0 {
-		errs = append(errs, errors.New("MCP_REFRESH_TOKEN_TTL and MCP_GRANT_MAX_AGE must be positive"))
-	}
-
 	if c.AppEnv != Production || !oauthServed {
-		return errs
+		return nil
 	}
 
 	parsed, err := url.Parse(c.PublicURL)
 	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.Path != "" || parsed.RawQuery != "" {
-		errs = append(errs, errors.New("PUBLIC_URL must be an https origin with no path or trailing slash when the MCP server is enabled"))
+		return []error{errors.New("PUBLIC_URL must be an https origin with no path or trailing slash when the MCP server is enabled")}
 	}
 
-	return errs
+	return nil
 }
 
 func (c Base) validatePush() []error {
@@ -145,8 +129,4 @@ func (c Base) validatePush() []error {
 
 func (c Base) LoginCallbackURL() string {
 	return c.PublicURL + "/auth/google/callback"
-}
-
-func (c Base) OAuthIssuer() string {
-	return c.PublicURL
 }

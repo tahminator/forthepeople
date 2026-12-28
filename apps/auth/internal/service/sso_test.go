@@ -52,7 +52,7 @@ func newSSOFixture() *ssoFixture {
 	}
 	f.signIn = domain.SignIn{UserID: f.person.ID, SessionID: uuid.New()}
 	f.members = newFakeMembers(f.person)
-	access := NewAccessService(f.members, f.events, testClients())
+	access := NewAccessService(f.members, f.events, &fakeGrants{}, testClients())
 	f.service = NewSSOService(SSODeps{
 		Clients:        testClients(),
 		Issuer:         "https://auth.example.com",
