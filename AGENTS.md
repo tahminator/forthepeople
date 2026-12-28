@@ -34,7 +34,6 @@ forthepeople is one repository for four self-hosted PWAs, [cal](apps/cal) (calen
 │   ├── httpkit, pgkit, schedule, token                   plumbing: API setup, paging, problems, SPA, ops endpoints; Postgres; cron loops; tokens
 │   ├── errs                                              shared sentinel errors
 │   ├── oauth, identity, encryption, secret, push, envconfig, telemetry, mcpkit   leaf libraries
-├── cmd/seed/                  allow an email to sign in (`just <app> seed`, `seed-admin`)
 ├── tools/                     nocomments, secretguard, bccguard (Go lint tools run by `just lint-go`)
 ├── packages/
 │   ├── ui/                    @forthepeople/ui: API-agnostic components, hooks, src/theme.css
@@ -77,7 +76,8 @@ just <app> dev               # Postgres, migrations, codegen, API and web (add -
 just <app> db | db-stop      # local Postgres from apps/<app>/infra/compose.yaml
 just <app> migrate | migrate-down [n] | migrate-version
 just <app> migration <name>  # new numbered migration pair in apps/<app>/db
-just <app> seed <email> | seed-admin <email> | seed-dev <email>
+just <app> seed-dev <email>        # local sample data
+just auth seed <email> [apps] | seed-admin <email> | import -from <app>=<url>
 just <app> gen | build | docker-build | vapid-keys
 just fin sandbox-reset-login <connection_id>
 ```

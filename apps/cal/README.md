@@ -29,7 +29,7 @@ cal started as a copy of [eml](../eml) and keeps its stack, tooling, CI/CD and d
 
 ## Features
 
-- Google sign-in for an admin-managed allow-list, operator terms, and self-service account deletion
+- Sign-in through [auth](../auth/README.md), with access to the app managed there,, operator terms, and self-service account deletion
 - Google accounts, personal and Workspace, with an **All calendars** view and per-calendar visibility
 - Schedule, Day, Week and Month views, and a rich event card with guests, responses and a Join button
 - Create, edit and delete events with guests, optional guests, a hidden guest list, Google Meet and repeats
@@ -85,7 +85,7 @@ apps/cal
 └── Justfile                        # cal's recipes: just cal <recipe>
 ```
 
-Shared code lives outside `apps/cal`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), the seed command in [`cmd/seed`](../../cmd/seed/), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
+Shared code lives outside `apps/cal`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
 
 ## Setup
 
@@ -99,7 +99,7 @@ cal's local ports (Postgres `5434`, API `8081`, web `5174`) differ from eml's so
 
 Run every command from the repository root.
 
-1. Copy `apps/cal/.env.example` to `apps/cal/.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored refresh tokens can't be decrypted without it.
+1. Copy `apps/cal/.env.example` to `apps/cal/.env`. cal has no secrets of its own: its `SECRET_KEY` and the Google OAuth client come from [auth](../auth/README.md) at startup, so run auth first (with `cal` in `SSO_GOOGLE_CLIENTS`). To keep an existing database readable, load its old key into auth once with `just auth import-key cal`.
 2. Enable the Google Calendar API and People API on the client's project, and register `http://localhost:5174/auth/google/callback` and `http://localhost:5174/accounts/google/callback`.
 3. Install, start Postgres and migrate:
 
@@ -112,7 +112,7 @@ Run every command from the repository root.
 4. Allow yourself in:
 
    ```sh
-   just cal seed-admin you@example.com
+   just auth seed-dev you@example.com   # in auth, which cal signs in through
    ```
 
 5. Run `just cal dev` and open http://localhost:5174.
@@ -138,7 +138,7 @@ The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/hea
 
 - Migrations never run on startup. Apply them with `just cal migrate` against the target database first.
 - Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` and `<PUBLIC_URL>/accounts/google/callback` registered.
-- Bootstrap the first admin once with `just cal seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Sign-in goes through [auth](../auth/README.md): register `<PUBLIC_URL>/auth/google/callback` as cal's client there (`SSO_CLIENTS`). cal needs no secrets: it fetches its `SECRET_KEY` and Google client from auth's in-cluster listener (`SSO_INTERNAL_URL`) with its service account token, retrying until auth answers. Admins give people access at auth's People page.
 - Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just cal vapid-keys`.
 - The eml widget is off until `EMBED_ALLOWED_ORIGINS` lists eml's origin.
 - Build the image from the repository root with `just cal docker-build` (or `docker build -f apps/cal/infra/Dockerfile .`).

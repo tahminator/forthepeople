@@ -20,6 +20,8 @@ var clientID = regexp.MustCompile(`^[a-z]+$`)
 type Config struct {
 	envconfig.Base
 
+	Google         envconfig.Google
+	SecretKey      []byte
 	Clients        domain.Clients
 	EventsSchedule cron.Schedule
 	InternalAddr   string
@@ -31,6 +33,8 @@ func NewFromEnv() (Config, error) {
 	env := &envconfig.Reader{}
 	cfg := Config{Base: envconfig.ReadBase(env)}
 
+	cfg.Google = envconfig.ReadGoogle(env)
+	cfg.SecretKey = envconfig.ReadSecretKey(env)
 	cfg.Namespace = env.Optional("SSO_SERVICE_ACCOUNT_NAMESPACE", "production")
 	cfg.Clients = readClients(env, cfg.AppEnv, cfg.Namespace)
 	cfg.EventsSchedule = env.Schedule("SSO_EVENTS_CRON", "* * * * *")
@@ -84,7 +88,7 @@ func readClients(env *envconfig.Reader, appEnv envconfig.Environment, namespace 
 	}
 
 	if len(clients) == 0 {
-		env.Fail(fmt.Errorf("SSO_CLIENTS must name at least one app"))
+		env.Fail(errors.New("SSO_CLIENTS must name at least one app"))
 	}
 
 	return clients

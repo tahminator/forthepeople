@@ -16,20 +16,17 @@ const (
 )
 
 type Base struct {
-	AppEnv         Environment
-	HTTPAddr       string
-	DatabaseURL    string
-	PublicURL      string
-	StaticDir      string
-	CookieDomain   string
-	CookieSecure   bool
-	SessionTTL     time.Duration
-	GoogleClientID string
-	GoogleSecret   string
-	SecretKey      []byte
-	Version        string
-	MCP            MCPConfig
-	Push           PushConfig
+	AppEnv       Environment
+	HTTPAddr     string
+	DatabaseURL  string
+	PublicURL    string
+	StaticDir    string
+	CookieDomain string
+	CookieSecure bool
+	SessionTTL   time.Duration
+	Version      string
+	MCP          MCPConfig
+	Push         PushConfig
 }
 
 type MCPConfig struct {
@@ -52,18 +49,15 @@ func (c PushConfig) Enabled() bool {
 
 func ReadBase(env *Reader) Base {
 	return Base{
-		AppEnv:         Environment(env.Optional("APP_ENV", string(Production))),
-		HTTPAddr:       env.Optional("HTTP_ADDR", ":8080"),
-		DatabaseURL:    env.Required("DATABASE_URL"),
-		PublicURL:      env.Required("PUBLIC_URL"),
-		StaticDir:      env.Optional("STATIC_DIR", ""),
-		CookieDomain:   env.Optional("COOKIE_DOMAIN", ""),
-		CookieSecure:   env.Bool("COOKIE_SECURE", true),
-		SessionTTL:     env.Duration("SESSION_TTL", 30*24*time.Hour),
-		GoogleClientID: env.Required("GOOGLE_CLIENT_ID"),
-		GoogleSecret:   env.Required("GOOGLE_CLIENT_SECRET"),
-		SecretKey:      []byte(env.Required("SECRET_KEY")),
-		Version:        env.Optional("VERSION", ""),
+		AppEnv:       Environment(env.Optional("APP_ENV", string(Production))),
+		HTTPAddr:     env.Optional("HTTP_ADDR", ":8080"),
+		DatabaseURL:  env.Required("DATABASE_URL"),
+		PublicURL:    env.Required("PUBLIC_URL"),
+		StaticDir:    env.Optional("STATIC_DIR", ""),
+		CookieDomain: env.Optional("COOKIE_DOMAIN", ""),
+		CookieSecure: env.Bool("COOKIE_SECURE", true),
+		SessionTTL:   env.Duration("SESSION_TTL", 30*24*time.Hour),
+		Version:      env.Optional("VERSION", ""),
 		MCP: MCPConfig{
 			Enabled:         env.Bool("MCP_ENABLED", true),
 			AccessTokenTTL:  env.Duration("MCP_ACCESS_TOKEN_TTL", time.Hour),
@@ -84,10 +78,6 @@ func (c Base) Validate(oauthServed bool) []error {
 
 	if c.AppEnv != Development && c.AppEnv != Production {
 		errs = append(errs, fmt.Errorf("APP_ENV must be %q or %q", Development, Production))
-	}
-
-	if len(c.SecretKey) != 32 {
-		errs = append(errs, errors.New("SECRET_KEY must be exactly 32 characters"))
 	}
 
 	errs = append(errs, c.validateMCP(oauthServed)...)
@@ -153,7 +143,7 @@ func (c Base) validatePush() []error {
 	return errs
 }
 
-func (c Base) GoogleRedirectURL() string {
+func (c Base) LoginCallbackURL() string {
 	return c.PublicURL + "/auth/google/callback"
 }
 

@@ -16,7 +16,7 @@ func fixedClock() time.Time {
 }
 
 type fakeUsers struct {
-	users.AllowList
+	users.Store
 	findByEmail  func(ctx context.Context, email string) (users.User, error)
 	findByID     func(ctx context.Context, id uuid.UUID) (users.User, error)
 	setGoogleSub func(ctx context.Context, id uuid.UUID, googleSub string, name *string) error

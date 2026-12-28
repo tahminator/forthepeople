@@ -21,6 +21,7 @@ const (
 type Config struct {
 	envconfig.Base
 
+	SSO      envconfig.SSO
 	Sync     SyncConfig
 	Reminder ReminderConfig
 	Travel   TravelConfig
@@ -79,6 +80,8 @@ func NewFromEnv() (Config, error) {
 			TokenTTL:       env.Duration("EMBED_TOKEN_TTL", time.Hour),
 		},
 	}
+
+	cfg.SSO = envconfig.ReadSSO(env, cfg.AppEnv)
 
 	env.Fail(cfg.Validate(cfg.MCP.Enabled || cfg.Embed.Enabled())...)
 	env.Fail(cfg.validateSync()...)

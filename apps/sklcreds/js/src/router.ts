@@ -3,7 +3,6 @@ import { createMemoryRouter } from "react-router";
 import { createQueryClient } from "@forthepeople/platform/lib/query-client";
 import {
   accountRoute,
-  adminRoute,
   appearanceRoute,
   appsRoute,
   consentRoute,
@@ -42,7 +41,7 @@ export const router = createMemoryRouter(
 
                 return { Component: SettingsPage };
               },
-              children: [appearanceRoute, accountRoute, appsRoute, adminRoute],
+              children: [appearanceRoute, accountRoute, appsRoute],
             },
             termsRoute,
           ],

@@ -118,15 +118,13 @@ Check that `kubectl kustomize base/production/<app>` and `kubectl kustomize envi
 
 **Hand back to the user.** Give them the PR link and ask them to pass it to tahminator, who needs to:
 
-1. Register `https://<app>.tahmid.io/auth/google/callback` with Google, plus any other callbacks in the plan.
+1. Add `<app>=https://<app>.tahmid.io` to auth's `SSO_CLIENTS` (and to `SSO_GOOGLE_CLIENTS` if it links Google accounts), and give the deployment a `ServiceAccount` named `<app>` in `production` with a projected token of audience `auth` at `/var/run/secrets/tokens/auth`; auth generates the app's `SECRET_KEY` on its first start; the app signs in through auth ([agents/plan/auth.md](../../../agents/plan/auth.md)). Register any other Google callbacks in the plan, such as for linking accounts.
 2. Add the listed keys with `just edit base/production/<app>/secrets.yaml`, which decrypts and re-encrypts the file, and push to the PR branch.
 
 Say where each value comes from:
 
 | Key                              | Value                                                                                                     |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GOOGLE_CLIENT_ID`, `_SECRET`    | The Google OAuth client                                                                                   |
-| `SECRET_KEY`                     | Exactly 32 random characters, using the command in `.env.example`. It must never change after launch       |
 | `VAPID_PUBLIC_KEY`, `_PRIVATE_KEY` | `just <app> vapid-keys`                                                                                 |
 | `VAPID_SUBJECT`                  | A `mailto:` or `https://` address                                                                         |
 
@@ -142,7 +140,7 @@ Then merge the PR, or let tahminator merge it. Flux applies it within a few minu
 ## 7. Test
 
 1. Comment `/try app=<app>` on the app PR. It runs the migrations and deploys the PR's image. Always name the app, because this PR affects all of them. See [pr-slash-commands](../pr-slash-commands/SKILL.md).
-2. After the first `/try`, ask tahminator to run `just <app> seed-admin <email>` against the production database. Nobody can sign in until then. Admins add everyone else in the app.
+2. After the first `/try`, ask tahminator to give the testers access to the app at `auth.tahmid.io/admin` (or `just auth seed <email> <app>` against auth's database). Nobody can sign in until then.
 3. Ask the user to test. Fix what they find, push, wait for the image and `/try` again.
 
 Once a `/try` has applied a migration, don't edit it, because it won't run again. Add a new one. Don't count on `/revert` to undo the first `/try`: it can't roll the database back to no migrations at all, so it fails and leaves production as it was. Fix forward and `/try` again.

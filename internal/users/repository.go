@@ -11,8 +11,6 @@ import (
 	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
-const duplicateEmail = "a user with this email already exists"
-
 type UserRepository struct {
 	db pgkit.DB
 }
@@ -94,6 +92,25 @@ func (r *UserRepository) SetGoogleSub(ctx context.Context, id uuid.UUID, googleS
 	return nil
 }
 
+const setUserAdmin = `
+UPDATE users
+SET is_admin = $2
+WHERE id = $1;
+`
+
+func (r *UserRepository) SetAdmin(ctx context.Context, id uuid.UUID, isAdmin bool) error {
+	tag, err := r.db.Exec(ctx, setUserAdmin, id, isAdmin)
+	if err != nil {
+		return fmt.Errorf("set admin: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return errs.ErrNotFound
+	}
+
+	return nil
+}
+
 const countUsers = `
 SELECT COUNT(*) AS count
 FROM users;
@@ -111,79 +128,6 @@ WHERE u.is_admin;
 
 func (r *UserRepository) CountAdmins(ctx context.Context) (int, error) {
 	return pgkit.Count(ctx, r.db, countAdmins)
-}
-
-const listUsers = `
-SELECT
-    u.id,
-    u.email,
-    u.google_sub,
-    u.name,
-    u.is_admin,
-    u.terms_accepted_at,
-    u.created_at
-FROM users AS u
-ORDER BY lower(u.email), u.id
-LIMIT $1
-OFFSET $2;
-`
-
-func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]User, int, error) {
-	rows, err := r.db.Query(ctx, listUsers, limit, offset)
-	if err != nil {
-		return nil, 0, fmt.Errorf("query users: %w", err)
-	}
-
-	users, err := pgx.CollectRows(rows, pgx.RowToStructByName[User])
-	if err != nil {
-		return nil, 0, fmt.Errorf("collect users: %w", err)
-	}
-
-	total, err := pgkit.Count(ctx, r.db, countUsers)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return users, total, nil
-}
-
-const createUser = `
-INSERT INTO users (
-    email,
-    is_admin
-)
-VALUES ($1, $2)
-RETURNING
-    id,
-    email,
-    google_sub,
-    name,
-    is_admin,
-    terms_accepted_at,
-    created_at;
-`
-
-func (r *UserRepository) Create(ctx context.Context, email string, isAdmin bool) (User, error) {
-	return r.findWithConflict(ctx, createUser, email, isAdmin)
-}
-
-const updateUser = `
-UPDATE users
-SET email    = $2,
-    is_admin = $3
-WHERE id = $1
-RETURNING
-    id,
-    email,
-    google_sub,
-    name,
-    is_admin,
-    terms_accepted_at,
-    created_at;
-`
-
-func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, input Update) (User, error) {
-	return r.findWithConflict(ctx, updateUser, id, input.Email, input.IsAdmin)
 }
 
 const deleteUser = `
@@ -256,20 +200,6 @@ func (r *UserRepository) findOne(ctx context.Context, query string, args ...any)
 	user, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[User])
 	if err != nil {
 		return User{}, pgkit.NotFound(err)
-	}
-
-	return user, nil
-}
-
-func (r *UserRepository) findWithConflict(ctx context.Context, query string, args ...any) (User, error) {
-	rows, err := r.db.Query(ctx, query, args...)
-	if err != nil {
-		return User{}, pgkit.Conflict(fmt.Errorf("query user: %w", err), duplicateEmail)
-	}
-
-	user, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[User])
-	if err != nil {
-		return User{}, pgkit.Conflict(pgkit.NotFound(err), duplicateEmail)
 	}
 
 	return user, nil

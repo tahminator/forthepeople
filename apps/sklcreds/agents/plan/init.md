@@ -182,3 +182,13 @@ Before the app PR merges, after `/try app=sklcreds`:
 - **The point of the app is handing out a password.** Anyone holding an MCP token with `sklcreds:read` can sign in as the person at school. Tokens are bound to `/mcp`, expire after an hour, refresh for at most 30 days, and grants end after 90 days or when revoked from Settings → Apps. The consent page says plainly what the assistant receives.
 - **`SECRET_KEY`.** Losing or changing it makes every saved password and key unreadable; people would have to save their login again.
 - **Clock drift.** Codes are generated from the server clock; Kubernetes nodes run NTP, and `remainingMs` lets the assistant wait for a fresh code instead of racing an expiring one.
+
+## Sign-in through auth
+
+Since [agents/plan/auth.md](../../../../agents/plan/auth.md), sklcreds no longer signs people in with Google or keeps its own allow-list. This changes the sign-in, allow-list and admin parts of this plan:
+
+- `/auth/google/login` and `/auth/google/callback` keep their paths but go through auth (`identity.SSO`, `SSO_URL`; a public PKCE client, no client secret). The first sign-in creates the local `users` row; `is_admin` mirrors auth's admin flag for sklcreds. Sessions, terms and the MCP OAuth server are unchanged.
+- Admins give and remove access at auth's People page; Settings → People and access opens it through `/auth/admin`. The shared `/api/admin/users` endpoints are removed.
+- `POST /auth/events` receives auth's back-channel events: `logout` ends the sessions started from that auth session, `access_updated` changes `is_admin`, and `access_removed` deletes the user and their data like the old admin **Remove**.
+- Sign out also ends the auth session and signs the other apps out on that device. Delete account first gives up access to sklcreds in auth (`POST /sso/leave`), then deletes the data; if auth can't be reached, nothing is deleted.
+- `just sklcreds seed` and `seed-admin` are gone; use `just auth seed <email> sklcreds` and `just auth seed-admin <email>`. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY` are no longer read: auth hands the app its key at startup.

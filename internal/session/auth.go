@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -14,6 +15,8 @@ import (
 	"github.com/tahminator/forthepeople/internal/token"
 	"github.com/tahminator/forthepeople/internal/users"
 )
+
+const accessDenied = "access_denied"
 
 var (
 	ErrInvalidState    = errors.New("login state mismatch")
@@ -34,6 +37,7 @@ type LoginStart struct {
 type LoginCallback struct {
 	Code    string
 	State   string
+	Error   string
 	Pending PendingLogin
 }
 
@@ -93,7 +97,13 @@ func (s *AuthService) completeLogin(ctx context.Context, callback LoginCallback)
 		return "", ErrInvalidState
 	}
 
-	claims, err := s.identity.Exchange(ctx, callback.Code, callback.Pending.Verifier, callback.Pending.Nonce)
+	if callback.Error == accessDenied {
+		return "", fmt.Errorf("%w: the sign-in was denied", errs.ErrNotAllowed)
+	}
+
+	sessionToken := token.Random()
+
+	claims, err := s.identity.Exchange(ctx, callback.Code, callback.Pending.Verifier, callback.Pending.Nonce, Proof(sessionToken))
 	if err != nil {
 		return "", err
 	}
@@ -102,13 +112,9 @@ func (s *AuthService) completeLogin(ctx context.Context, callback LoginCallback)
 		return "", fmt.Errorf("%w: email %s is not verified", errs.ErrNotAllowed, claims.Email)
 	}
 
-	user, err := s.users.FindByEmail(ctx, claims.Email)
-	if errors.Is(err, errs.ErrNotFound) {
-		return "", fmt.Errorf("%w: %s is not on the allow-list", errs.ErrNotAllowed, claims.Email)
-	}
-
+	user, err := s.account(ctx, claims)
 	if err != nil {
-		return "", fmt.Errorf("find user: %w", err)
+		return "", err
 	}
 
 	if user.GoogleSub != nil && *user.GoogleSub != claims.Subject {
@@ -119,17 +125,49 @@ func (s *AuthService) completeLogin(ctx context.Context, callback LoginCallback)
 		return "", fmt.Errorf("store google subject: %w", err)
 	}
 
+	if claims.Access != nil && claims.Access.IsAdmin != user.IsAdmin {
+		if err := s.users.SetAdmin(ctx, user.ID, claims.Access.IsAdmin); err != nil {
+			return "", fmt.Errorf("store admin access: %w", err)
+		}
+	}
+
 	if err := s.sessions.DeleteExpired(ctx); err != nil {
 		return "", fmt.Errorf("delete expired sessions: %w", err)
 	}
 
-	sessionToken := token.Random()
-
-	if err := s.sessions.Create(ctx, user.ID, token.Hash(sessionToken), s.now().Add(s.sessionTTL)); err != nil {
+	err = s.sessions.Create(ctx, NewSession{
+		UserID:        user.ID,
+		TokenHash:     token.Hash(sessionToken),
+		AuthSessionID: claims.SessionID,
+		ExpiresAt:     s.now().Add(s.sessionTTL),
+	})
+	if err != nil {
 		return "", fmt.Errorf("create session: %w", err)
 	}
 
 	return sessionToken, nil
+}
+
+func (s *AuthService) account(ctx context.Context, claims identity.Claims) (users.User, error) {
+	if claims.Access != nil {
+		user, err := s.users.Upsert(ctx, claims.Email)
+		if err != nil {
+			return users.User{}, fmt.Errorf("provision user: %w", err)
+		}
+
+		return user, nil
+	}
+
+	user, err := s.users.FindByEmail(ctx, claims.Email)
+	if errors.Is(err, errs.ErrNotFound) {
+		return users.User{}, fmt.Errorf("%w: %s is not on the allow-list", errs.ErrNotAllowed, claims.Email)
+	}
+
+	if err != nil {
+		return users.User{}, fmt.Errorf("find user: %w", err)
+	}
+
+	return user, nil
 }
 
 func (s *AuthService) ResolveSession(ctx context.Context, raw string) (users.User, error) {
@@ -167,7 +205,26 @@ func (s *AuthService) Logout(ctx context.Context, raw string) error {
 		return nil
 	}
 
-	return s.sessions.Delete(ctx, token.Hash(raw))
+	tokenHash := token.Hash(raw)
+
+	found, err := s.sessions.FindValidByTokenHash(ctx, tokenHash)
+	if err != nil && !errors.Is(err, errs.ErrNotFound) {
+		return fmt.Errorf("find session: %w", err)
+	}
+
+	if err := s.sessions.Delete(ctx, tokenHash); err != nil {
+		return err
+	}
+
+	if found.AuthSessionID == nil {
+		return nil
+	}
+
+	if err := s.identity.EndSession(ctx, Proof(raw)); err != nil {
+		slog.WarnContext(ctx, "end the sign-in session", "err", err)
+	}
+
+	return nil
 }
 
 func loginOutcomeOf(err error) telemetry.LoginOutcome {

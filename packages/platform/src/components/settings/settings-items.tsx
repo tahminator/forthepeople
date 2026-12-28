@@ -47,7 +47,16 @@ const storageTerms = ["storage", "cache", "offline", "data", "device", "space", 
 
 const mcpTerms = ["mcp", "apps", "ai", "claude", "oauth", "connected", "endpoint", "bot"];
 
-const adminTerms = ["admin", "users", "allow", "access", "permissions", "shield", "workspace"];
+const adminTerms = [
+  "admin",
+  "people",
+  "users",
+  "allow",
+  "access",
+  "permissions",
+  "shield",
+  "workspace",
+];
 
 const accountTerms = [
   "account",
@@ -172,10 +181,10 @@ export function useSettingsItems() {
       available: me.data?.isAdmin === true,
       row: (
         <SettingsLinkRow
-          to="/settings/admin"
+          to="/auth/admin"
           icon={<ShieldIcon />}
           iconClassName="bg-chart-5/15 text-chart-5"
-          title="Admin"
+          title="People and access"
         />
       ),
     } satisfies SettingsItem,

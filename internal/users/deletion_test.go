@@ -11,7 +11,7 @@ import (
 )
 
 type deletableUsers struct {
-	AllowList
+	Accounts
 	deleted []uuid.UUID
 }
 
@@ -29,7 +29,7 @@ func newDeletionAPI(t *testing.T, users *deletableUsers) (humatest.TestAPI, uuid
 	t.Helper()
 
 	user := newTestUser()
-	deletion := NewAccountDeletionHandler(NewService(users), clearedSession)
+	deletion := NewAccountDeletionHandler(NewService(users, &leaver{}), clearedSession)
 
 	return newAPI(t, user, deletion), user.ID
 }

@@ -31,8 +31,8 @@ eml started as a copy of [fin](../fin) and keeps its stack, tooling, CI/CD and d
 
 Available now:
 
-- Google sign-in for an admin-managed allow-list, operator terms, and self-service account deletion
-- Settings with light, dark and system themes, and an Admin page for the allow-list
+- Sign-in through [auth](../auth/README.md), with access to the app managed there,, operator terms, and self-service account deletion
+- Settings with light, dark and system themes
 - Web Push plumbing with a test notification
 - Installable PWA with an install guide and update prompt
 
@@ -91,7 +91,7 @@ apps/eml
 └── Justfile                        # eml's recipes: just eml <recipe>
 ```
 
-Shared code lives outside `apps/eml`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), the seed command in [`cmd/seed`](../../cmd/seed/), lint tools in [`tools/`](../../tools/) (including `bccguard`, which checks eml), and frontend packages in [`packages/`](../../packages/).
+Shared code lives outside `apps/eml`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), lint tools in [`tools/`](../../tools/) (including `bccguard`, which checks eml), and frontend packages in [`packages/`](../../packages/).
 
 ## Setup
 
@@ -103,8 +103,8 @@ Go, Node, [pnpm](https://pnpm.io/), [just](https://github.com/casey/just), Docke
 
 Run every command from the repository root. eml and fin use the same local ports (Postgres `5433`, API `8080`, web `5173`), so only one of them runs at a time.
 
-1. Copy `apps/eml/.env.example` to `apps/eml/.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored mailbox credentials can't be decrypted without it.
-2. Register `http://localhost:5173/auth/google/callback` on the Google OAuth client.
+1. Copy `apps/eml/.env.example` to `apps/eml/.env`.
+2. Run [auth](../auth/README.md) next to eml, with `eml` in `SSO_GOOGLE_CLIENTS`: eml fetches its `SECRET_KEY` and the Google OAuth client from it at startup. To keep an existing database readable, load its old key into auth once with `just auth import-key eml`.
 3. Install, start Postgres and migrate:
 
    ```sh
@@ -116,7 +116,7 @@ Run every command from the repository root. eml and fin use the same local ports
 4. Allow yourself in:
 
    ```sh
-   just eml seed-admin you@example.com
+   just auth seed-dev you@example.com   # in auth, which eml signs in through
    ```
 
 5. Run `just eml dev` and open http://localhost:5173.
@@ -141,8 +141,8 @@ just --list --list-submodules   # everything else
 The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/healthz`, `/readyz` and `/metrics`. Block `/metrics` at the ingress because it includes per-user data.
 
 - Migrations never run on startup. Apply them with `just eml migrate` against the target database first.
-- Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` registered.
-- Bootstrap the first admin once with `just eml seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials (for linking accounts).
+- Sign-in goes through [auth](../auth/README.md): register `<PUBLIC_URL>/auth/google/callback` as eml's client there (`SSO_CLIENTS`). eml needs no secrets: it fetches its `SECRET_KEY` and Google client from auth's in-cluster listener (`SSO_INTERNAL_URL`) with its service account token, retrying until auth answers. Admins give people access at auth's People page.
 - Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just eml vapid-keys`.
 - Build the image from the repository root with `just eml docker-build` (or `docker build -f apps/eml/infra/Dockerfile .`).
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"uuid"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
@@ -17,11 +18,18 @@ type Claims struct {
 	Email         string
 	EmailVerified bool
 	Name          *string
+	Access        *Access
+	SessionID     *uuid.UUID
+}
+
+type Access struct {
+	IsAdmin bool
 }
 
 type IdentityProvider interface {
 	AuthCodeURL(state, nonce, verifier string) string
-	Exchange(ctx context.Context, code, verifier, nonce string) (Claims, error)
+	Exchange(ctx context.Context, code, verifier, nonce, sessionProof string) (Claims, error)
+	EndSession(ctx context.Context, sessionProof string) error
 }
 
 type Google struct {
@@ -59,7 +67,7 @@ type googleClaims struct {
 	Name          string `json:"name"`
 }
 
-func (g *Google) Exchange(ctx context.Context, code, verifier, nonce string) (Claims, error) {
+func (g *Google) Exchange(ctx context.Context, code, verifier, nonce, _ string) (Claims, error) {
 	ctx = oidc.ClientContext(ctx, g.httpClient)
 
 	token, err := g.oauth.Exchange(ctx, code, oauth2.VerifierOption(verifier))
@@ -98,4 +106,8 @@ func (g *Google) Exchange(ctx context.Context, code, verifier, nonce string) (Cl
 	}
 
 	return claims, nil
+}
+
+func (g *Google) EndSession(context.Context, string) error {
+	return nil
 }

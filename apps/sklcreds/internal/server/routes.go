@@ -20,7 +20,7 @@ type Handlers struct {
 	Push           *pushsub.Handler
 	Version        *httpkit.VersionHandler
 	Terms          *users.MeHandler
-	AdminUsers     *users.AdminUserHandler
+	SSO            *session.SSOHandler
 	Deletion       *users.AccountDeletionHandler
 	Credentials    *handler.CredentialHandler
 	OAuth          *oauthserver.Handler
@@ -33,6 +33,8 @@ type Handlers struct {
 func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/login", h.Auth.Login)
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
+	mux.HandleFunc("POST /auth/events", h.SSO.Events)
+	mux.HandleFunc("GET /auth/admin", h.SSO.Access)
 
 	h.Version.Register(api)
 
@@ -47,10 +49,6 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Push.Register(authed)
 	h.Credentials.Register(authed)
 	h.OAuthConsent.Register(authed)
-
-	admin := huma.NewGroup(authed, "/admin")
-	admin.UseMiddleware(session.RequireAdmin(api))
-	h.AdminUsers.Register(admin)
 
 	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
 	mcpserver.Document(api)

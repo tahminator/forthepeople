@@ -16,6 +16,7 @@ const DefaultSyncCron = "*/5 * * * *"
 type Config struct {
 	envconfig.Base
 
+	SSO    envconfig.SSO
 	CalURL string
 	Sync   SyncConfig
 }
@@ -40,6 +41,8 @@ func NewFromEnv() (Config, error) {
 			WindowMax:  env.Int("SYNC_WINDOW_MAX", 2000),
 		},
 	}
+
+	cfg.SSO = envconfig.ReadSSO(env, cfg.AppEnv)
 
 	env.Fail(cfg.Validate(cfg.MCP.Enabled)...)
 	env.Fail(cfg.validateSync()...)

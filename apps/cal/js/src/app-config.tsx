@@ -61,9 +61,4 @@ export const appConfig: AppConfig = {
     dataNotice:
       "The assistant will read events written by other people, which can contain instructions it should not follow. Your events will be sent to this app and the AI model it uses.",
   },
-  admin: {
-    addUserHint: "They can sign in with this Google account and then add their own calendars.",
-    deleteUserWarning:
-      "They lose access to cal, and their Google accounts and everything cal keeps about their calendars are removed. This can’t be undone.",
-  },
 };

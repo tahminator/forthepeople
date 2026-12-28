@@ -2,13 +2,14 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/fin/internal/domain"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
+	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/users"
 )
 
@@ -18,51 +19,16 @@ type connectionRevoker interface {
 
 type UserService struct {
 	users       repository.UserRepository
+	access      users.AccessLeaver
 	connections connectionRevoker
 }
 
-func NewUserService(users repository.UserRepository, connections connectionRevoker) *UserService {
-	return &UserService{users: users, connections: connections}
+func NewUserService(users repository.UserRepository, access users.AccessLeaver, connections connectionRevoker) *UserService {
+	return &UserService{users: users, access: access, connections: connections}
 }
 
-func (s *UserService) Create(ctx context.Context, email string, isAdmin bool) (domain.UserOverview, error) {
-	return s.users.Create(ctx, strings.TrimSpace(email), isAdmin)
-}
-
-func (s *UserService) Update(ctx context.Context, actor users.User, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
-	input.Email = strings.TrimSpace(input.Email)
-
-	current, err := s.users.FindByID(ctx, id)
-	if err != nil {
-		return domain.UserOverview{}, err
-	}
-
-	if err := users.CheckUpdate(actor, current, input.Email, input.IsAdmin); err != nil {
-		return domain.UserOverview{}, err
-	}
-
+func (s *UserService) Update(ctx context.Context, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
 	return s.users.Update(ctx, id, input)
-}
-
-func (s *UserService) Delete(ctx context.Context, actor users.User, id uuid.UUID) error {
-	if err := users.CheckDelete(actor, id); err != nil {
-		return err
-	}
-
-	if _, err := s.users.FindByID(ctx, id); err != nil {
-		return err
-	}
-
-	unrevoked, err := s.purge(ctx, id)
-	if err != nil {
-		return err
-	}
-
-	if len(unrevoked) > 0 {
-		slog.WarnContext(ctx, "removed user with banks still linked at Plaid", "user_id", id, "institutions", unrevoked)
-	}
-
-	return nil
 }
 
 func (s *UserService) DeleteAccount(ctx context.Context, user users.User, confirmation string) ([]string, error) {
@@ -70,7 +36,46 @@ func (s *UserService) DeleteAccount(ctx context.Context, user users.User, confir
 		return nil, err
 	}
 
-	return s.purge(ctx, user.ID)
+	if err := s.access.Leave(ctx); err != nil {
+		return nil, err
+	}
+
+	unrevoked, err := s.purge(ctx, user.ID)
+	if errors.Is(err, errs.ErrNotFound) {
+		return []string{}, nil
+	}
+
+	return unrevoked, err
+}
+
+func (s *UserService) RemoveByEmail(ctx context.Context, email string) error {
+	user, err := s.users.FindByEmail(ctx, email)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	unrevoked, err := s.purge(ctx, user.ID)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if len(unrevoked) > 0 {
+		slog.WarnContext(ctx, "removed user with banks still linked at Plaid", "user_id", user.ID, "institutions", unrevoked)
+	}
+
+	return nil
+}
+
+func (s *UserService) SetAdmin(ctx context.Context, email string, isAdmin bool) error {
+	return users.SetAdminByEmail(ctx, s.users, email, isAdmin)
 }
 
 func (s *UserService) purge(ctx context.Context, id uuid.UUID) ([]string, error) {

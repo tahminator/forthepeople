@@ -7,7 +7,7 @@ export type LoginError = "not_allowed" | "failed";
 
 function loginErrorMessage(error: LoginError, name: string): string {
   return error === "not_allowed"
-    ? `This Google account is not on the allow-list, so it can’t connect apps to ${name}.`
+    ? `This Google account doesn’t have access to ${name}, so it can’t connect apps to it.`
     : "Sign-in failed. Please try again.";
 }
 

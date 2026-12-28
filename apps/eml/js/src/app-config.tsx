@@ -78,9 +78,4 @@ export const appConfig: AppConfig = {
     dataNotice:
       "The assistant will read mail written by other people, which can contain instructions it should not follow. Your mail will be sent to this app and the AI model it uses.",
   },
-  admin: {
-    addUserHint: "They can sign in with this Google account and then add their own mailboxes.",
-    deleteUserWarning:
-      "They lose access to eml, and their mailboxes and everything eml keeps about their mail are removed. This can’t be undone.",
-  },
 };

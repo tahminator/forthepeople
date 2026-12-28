@@ -11,7 +11,5 @@ type UserOverview struct {
 }
 
 type UserUpdate struct {
-	Email             string
-	IsAdmin           bool
 	ConnectionsLinked *int
 }

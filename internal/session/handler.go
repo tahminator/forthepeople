@@ -83,6 +83,7 @@ func (h *AuthHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	sessionToken, err := h.auth.CompleteLogin(r.Context(), LoginCallback{
 		Code:    query.Get("code"),
 		State:   query.Get("state"),
+		Error:   query.Get("error"),
 		Pending: pending,
 	})
 	if err != nil {

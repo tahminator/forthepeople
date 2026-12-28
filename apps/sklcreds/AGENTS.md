@@ -21,4 +21,4 @@ sklcreds is a PWA that keeps one school login per user (school email, password a
 
 ## Commands and pull requests
 
-Run commands from the repository root: `just sklcreds <recipe>` for sklcreds' recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `gen`, `build`, ...), and `just lint sklcreds` and `just test sklcreds` for sklcreds plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=sklcreds` and `/revert app=sklcreds` to deploy and roll back.
+Run commands from the repository root: `just sklcreds <recipe>` for sklcreds' recipes (`dev`, `db`, `migrate`, `migration`, `gen`, `build`, ...), and `just lint sklcreds` and `just test sklcreds` for sklcreds plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=sklcreds` and `/revert app=sklcreds` to deploy and roll back.

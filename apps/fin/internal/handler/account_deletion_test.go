@@ -28,6 +28,12 @@ func (d *deletableUsers) Delete(_ context.Context, id uuid.UUID) error {
 	return nil
 }
 
+type noLeaver struct{}
+
+func (noLeaver) Leave(context.Context) error {
+	return nil
+}
+
 type stubRevoker struct {
 	unrevoked []string
 }
@@ -41,7 +47,7 @@ func newDeletionAPI(t *testing.T, users *deletableUsers, unrevoked []string) (hu
 
 	user := newUser()
 	deletion := handler.NewAccountDeletionHandler(
-		service.NewUserService(users, stubRevoker{unrevoked: unrevoked}),
+		service.NewUserService(users, noLeaver{}, stubRevoker{unrevoked: unrevoked}),
 		session.CookieConfig{App: domain.App, Domain: "fin.example.com", Secure: true},
 	)
 

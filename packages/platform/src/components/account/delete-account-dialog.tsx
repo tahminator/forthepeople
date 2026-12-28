@@ -16,7 +16,7 @@ export function DeleteAccountDialog({ subtle = false }: { subtle?: boolean }) {
   const { name, account } = useAppConfig();
   const erased = [
     ...account.erasedOnDelete,
-    "Your sign-in, so an admin must add you again to come back",
+    `Your access to ${name}, so an admin must give it back for you to return. Your other apps aren’t affected`,
   ];
 
   return (

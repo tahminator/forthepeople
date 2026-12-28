@@ -10,7 +10,7 @@ Self-hosted, installable, mobile-first PWAs for a small allow-list of people. Fo
 | [sklcreds](apps/sklcreds/README.md) | School logins for your AI assistant: a school email, password and authenticator codes over MCP | [sklcreds.tahmid.io](https://sklcreds.tahmid.io) |
 | [auth](apps/auth/README.md) | One sign-in for every app above, and the allow-list of who can use which | [auth.tahmid.io](https://auth.tahmid.io) |
 
-They share their sign-in, admin allow-list, operator terms, account deletion, push notifications, MCP OAuth server, settings pages and design language. Each app keeps its own database, migrations, image and release.
+They sign in through [auth](apps/auth/README.md), which holds the one allow-list with per-app access, and share their operator terms, account deletion, push notifications, MCP OAuth server, settings pages and design language. Each app keeps its own database, migrations, image and release.
 
 ## Screenshots
 
@@ -40,7 +40,6 @@ They share their sign-in, admin allow-list, operator terms, account deletion, pu
 .
 ├── apps/<app>/          one app: Go package main, internal/, db/, js/, infra/, Justfile, agents/plan/
 ├── internal/            Go shared by the apps (sign-in, sessions, OAuth server, push, HTTP and Postgres plumbing)
-├── cmd/seed             allow an email to sign in, optionally as admin
 ├── tools/               Go lint tools: nocomments, secretguard, bccguard
 ├── packages/ui          @forthepeople/ui: API-agnostic components, hooks and theme.css
 ├── packages/platform    @forthepeople/platform: shared API features and pages

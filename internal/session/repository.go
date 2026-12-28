@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"fmt"
-	"time"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -24,13 +23,14 @@ const createSession = `
 INSERT INTO sessions (
     user_id,
     token_hash,
+    auth_session_id,
     expires_at
 )
-VALUES ($1, $2, $3);
+VALUES ($1, $2, $3, $4);
 `
 
-func (r *SessionRepository) Create(ctx context.Context, userID uuid.UUID, tokenHash []byte, expiresAt time.Time) error {
-	_, err := r.pool.Exec(ctx, createSession, userID, tokenHash, expiresAt)
+func (r *SessionRepository) Create(ctx context.Context, session NewSession) error {
+	_, err := r.pool.Exec(ctx, createSession, session.UserID, session.TokenHash, session.AuthSessionID, session.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("create session: %w", err)
 	}
@@ -43,6 +43,7 @@ SELECT
     s.id,
     s.user_id,
     s.token_hash,
+    s.auth_session_id,
     s.created_at,
     s.expires_at
 FROM sessions AS s
@@ -101,6 +102,20 @@ func (r *SessionRepository) DeleteByID(ctx context.Context, id uuid.UUID) error 
 	_, err := r.pool.Exec(ctx, deleteSessionByID, id)
 	if err != nil {
 		return fmt.Errorf("delete session: %w", err)
+	}
+
+	return nil
+}
+
+const deleteSessionsByAuthSession = `
+DELETE FROM sessions
+WHERE auth_session_id = $1;
+`
+
+func (r *SessionRepository) DeleteByAuthSession(ctx context.Context, authSessionID uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, deleteSessionsByAuthSession, authSessionID)
+	if err != nil {
+		return fmt.Errorf("delete sessions by auth session: %w", err)
 	}
 
 	return nil

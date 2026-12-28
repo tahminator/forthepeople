@@ -13,6 +13,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
 
+	"github.com/tahminator/forthepeople/internal/errs"
+
 	"github.com/tahminator/forthepeople/internal/identity"
 	"github.com/tahminator/forthepeople/internal/telemetry"
 	"github.com/tahminator/forthepeople/internal/token"
@@ -46,6 +48,9 @@ func TestLogoutDeletesSessionAndClearsCookie(t *testing.T) {
 	var deleted []byte
 
 	sessions := &fakeSessions{
+		findValidByTokenHash: func(context.Context, []byte) (Session, error) {
+			return Session{}, errs.ErrNotFound
+		},
 		delete: func(_ context.Context, tokenHash []byte) error {
 			deleted = tokenHash
 

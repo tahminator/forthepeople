@@ -11,10 +11,11 @@ const loginSearchSchema = z.object({
 
 type LoginError = NonNullable<z.infer<typeof loginSearchSchema>["error"]>;
 
-const loginErrorMessages: Record<LoginError, string> = {
-  not_allowed: "This Google account is not on the allow-list.",
-  failed: "Sign-in failed. Please try again.",
-};
+function loginErrorMessage(error: LoginError, name: string): string {
+  return error === "not_allowed"
+    ? `This Google account doesn’t have access to ${name}. Ask an admin to give it access.`
+    : "Sign-in failed. Please try again.";
+}
 
 export function LoginPage() {
   const { name, tagline } = useAppConfig();
@@ -40,7 +41,7 @@ export function LoginPage() {
         {error === undefined ? null : (
           <Alert variant="destructive">
             <AlertTitle>Can’t sign in</AlertTitle>
-            <AlertDescription>{loginErrorMessages[error]}</AlertDescription>
+            <AlertDescription>{loginErrorMessage(error, name)}</AlertDescription>
           </Alert>
         )}
 

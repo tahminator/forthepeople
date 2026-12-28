@@ -72,3 +72,7 @@ The Plaid instructions cover creating a dashboard account, copying the client ID
 
 - Unit tests: Plaid key error classification, Alpaca 401/403 handling, the switching rule and trimming in `CredentialService`, admin guardrails in `UserService`, the provider-keys DTO never exposing secrets, and `/api/admin` returning 401/403/200 by session and role.
 - Manual: sign in as a user without keys and complete onboarding with Sandbox Plaid keys and Alpaca paper keys; enter a wrong secret and see Plaid's reason; as an admin add, promote, rename (before sign-in) and remove a user.
+
+## Since auth
+
+The allow-list and admins moved to auth ([agents/plan/auth.md](../../../../agents/plan/auth.md)). Admins add people to fin at auth's People page, and `just auth seed-admin` bootstraps the first one. fin's own Admin page became **Users**, which only shows each person's Plaid and Alpaca setup and lets an admin correct their connection count.

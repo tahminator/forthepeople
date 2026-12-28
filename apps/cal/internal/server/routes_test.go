@@ -17,6 +17,8 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/server"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
+	"github.com/tahminator/forthepeople/internal/push"
+	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/session"
 	"github.com/tahminator/forthepeople/internal/users"
 )
@@ -30,7 +32,7 @@ func (f fakeResolver) ResolveSession(ctx context.Context, token string) (users.U
 }
 
 type fakeUsers struct {
-	users.AllowList
+	users.Accounts
 }
 
 type fakeSessions struct {
@@ -45,10 +47,6 @@ func (fakeIdentity) AuthCodeURL(state, _, _ string) string {
 	return "https://accounts.example.com/auth?state=" + state
 }
 
-func (fakeUsers) List(context.Context, int, int) ([]users.User, int, error) {
-	return []users.User{{ID: uuid.New(), Email: "grace@example.com"}}, 1, nil
-}
-
 func (fakeUsers) AcceptTerms(_ context.Context, id uuid.UUID) (users.User, error) {
 	return users.User{ID: id, Email: "ada@example.com", TermsAcceptedAt: &acceptedAt}, nil
 }
@@ -60,12 +58,13 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	api := server.NewAPI(mux)
 
 	auth := session.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
-	userService := users.NewService(fakeUsers{}, noRevoker{})
+	userService := users.NewService(fakeUsers{}, noLeaver{}, noRevoker{})
 
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           session.NewAuthHandler(auth, session.CookieConfig{App: domain.App}),
 		Version:        httpkit.NewVersionHandler("1.2.3"),
-		AdminUsers:     users.NewAdminUserHandler(fakeUsers{}, userService, domain.TermsUpdatedAt),
+		SSO:            session.NewSSOHandler(rejectAll{}, fakeSessions{}, nil, userService, "https://auth.example.com/admin"),
+		Push:           pushsub.NewHandler(pushsub.NewService(nil, push.Disabled{}, pushsub.Config{}, nil, metrics.Noop{})),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, session.CookieConfig{App: domain.App}.Cleared),
 		RequireSession: session.RequireSession(api, domain.App, resolver),
@@ -244,7 +243,6 @@ func TestRoutesOpenAPIDocumentListsAPIPaths(t *testing.T) {
 	for _, path := range []string{
 		"/api/me",
 		"/api/me/terms",
-		"/api/admin/users",
 		"/api/accounts",
 		"/api/calendars",
 		"/api/events",
@@ -312,10 +310,10 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 		{name: "me works before accepting", method: http.MethodGet, path: "/api/me", status: http.StatusOK},
 		{name: "accepting works before accepting", method: http.MethodPut, path: "/api/me/terms", status: http.StatusOK},
 		{name: "account deletion reaches its own validation before accepting", method: http.MethodDelete, path: "/api/me", status: http.StatusBadRequest},
-		{name: "admin data is refused before accepting", method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},
+		{name: "app data is refused before accepting", method: http.MethodGet, path: "/api/push/config", status: http.StatusForbidden},
 		{name: "version stays public", method: http.MethodGet, path: "/version", status: http.StatusOK},
-		{name: "older acceptance is refused", accepted: &outdated, method: http.MethodGet, path: "/api/admin/users", status: http.StatusForbidden},
-		{name: "current acceptance is allowed", accepted: &acceptedAt, method: http.MethodGet, path: "/api/admin/users", status: http.StatusOK},
+		{name: "older acceptance is refused", accepted: &outdated, method: http.MethodGet, path: "/api/push/config", status: http.StatusForbidden},
+		{name: "current acceptance is allowed", accepted: &acceptedAt, method: http.MethodGet, path: "/api/push/config", status: http.StatusOK},
 	}
 
 	for _, tt := range tests {
@@ -341,41 +339,50 @@ func TestRoutesRequireAcceptedTerms(t *testing.T) {
 	}
 }
 
-func TestRoutesAdminRequiresAdminUser(t *testing.T) {
+func TestRoutesSignInService(t *testing.T) {
 	cookie := &http.Cookie{Name: session.CookieName(domain.App), Value: "cookie-value", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode}
-	target := "/api/admin/users/" + uuid.New().String()
 
 	tests := []struct {
-		name    string
-		isAdmin bool
-		method  string
-		path    string
-		cookies []*http.Cookie
-		status  int
+		name     string
+		method   string
+		path     string
+		status   int
+		location string
 	}{
-		{name: "signed out", method: http.MethodGet, path: "/api/admin/users", status: http.StatusUnauthorized},
-		{name: "member cannot list users", method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
-		{name: "member cannot delete users", method: http.MethodDelete, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
-		{name: "admin lists users", isAdmin: true, method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusOK},
+		{name: "the allow-list is no longer served here", method: http.MethodGet, path: "/api/admin/users", status: http.StatusNotFound},
+		{name: "admin opens the sign-in service", method: http.MethodGet, path: "/auth/admin", status: http.StatusFound, location: "https://auth.example.com/admin"},
+		{name: "events need the client secret", method: http.MethodPost, path: "/auth/events", status: http.StatusUnauthorized},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
-				return users.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: tt.isAdmin, TermsAcceptedAt: &acceptedAt}, nil
+				return users.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: true, TermsAcceptedAt: &acceptedAt}, nil
 			}})
 
-			rec := serve(t, router, tt.method, tt.path, tt.cookies...)
+			rec := serve(t, router, tt.method, tt.path, cookie)
 
 			if rec.Code != tt.status {
 				t.Fatalf("status = %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
 			}
 
-			if tt.status == http.StatusOK && !strings.Contains(rec.Body.String(), "grace@example.com") {
-				t.Errorf("body = %s, want the allowed users", rec.Body.String())
+			if rec.Header().Get("Location") != tt.location {
+				t.Errorf("Location = %q, want %q", rec.Header().Get("Location"), tt.location)
 			}
 		})
 	}
+}
+
+type noLeaver struct{}
+
+func (noLeaver) Leave(context.Context) error {
+	return nil
+}
+
+type rejectAll struct{}
+
+func (rejectAll) OpenEvent(context.Context, string, string, []byte) (identity.Event, error) {
+	return identity.Event{}, identity.ErrBadEvent
 }
 
 type noRevoker struct{}

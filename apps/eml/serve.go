@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -41,6 +42,7 @@ import (
 
 const (
 	googleTimeout      = 30 * time.Second
+	ssoTimeout         = 10 * time.Second
 	mailTimeout        = 15 * time.Second
 	discoverTimeout    = 5 * time.Second
 	imageTimeout       = 10 * time.Second
@@ -97,17 +99,41 @@ func serve() error {
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	google, err := identity.NewGoogle(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleRedirectURL())
+	startup := httpkit.NewStartup(pinger)
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpkit.WithOps(startup, httpkit.NewHealthHandler(startup)),
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	serving := httpkit.Start(ctx, stop, logger, srv, shutdownTimeout)
+	defer func() { _ = serving.Stop() }()
+
+	signIn := identity.NewSSO(&http.Client{Timeout: ssoTimeout}, identity.SSOConfig{
+		URL:               cfg.SSO.URL,
+		InternalURL:       cfg.SSO.InternalURL,
+		ClientID:          domain.App,
+		RedirectURL:       cfg.LoginCallbackURL(),
+		IdentityTokenFile: cfg.SSO.IdentityTokenFile,
+		DevIdentity:       cfg.SSO.DevIdentity,
+	})
+
+	appConfig, err := signIn.WaitForAppConfig(ctx, logger)
+	if err != nil {
+		return errors.Join(err, serving.Stop())
+	}
+
+	google, err := appConfig.RequireGoogle()
 	if err != nil {
 		return err
 	}
 
-	gmailOAuth, err := gmail.NewOAuth(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleMailboxRedirectURL())
+	gmailOAuth, err := gmail.NewOAuth(ctx, &http.Client{Timeout: googleTimeout}, google.ClientID, google.ClientSecret, cfg.GoogleMailboxRedirectURL())
 	if err != nil {
 		return err
 	}
 
-	sealer, err := encryption.New(cfg.SecretKey)
+	sealer, err := encryption.New(appConfig.Key())
 	if err != nil {
 		return err
 	}
@@ -136,7 +162,7 @@ func serve() error {
 		discover.New(net.DefaultResolver, discover.NewHTTPFetcher(addressPolicy, discoverTimeout)),
 		rateLimiter,
 	)
-	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
+	authService := session.NewAuthService(userRepo, sessions, signIn, recorder, cfg.SessionTTL)
 
 	var pushSender pushsub.Sender = push.Disabled{}
 
@@ -167,7 +193,7 @@ func serve() error {
 		service.CalConfig{URL: cfg.CalURL, RedirectURL: cfg.CalRedirectURL(), Origin: cfg.PublicOrigin()},
 		time.Now,
 	)
-	userService := users.NewService(userRepo, mailboxService, calService)
+	userService := users.NewService(userRepo, session.NewAccessLeaver(signIn), mailboxService, calService)
 	messageService := service.NewMessageService(
 		mailboxes,
 		folders,
@@ -239,8 +265,8 @@ func serve() error {
 		Notifications:  handler.NewNotificationHandler(notificationService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
-		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
 		Mailboxes:      handler.NewMailboxHandler(mailboxService, authService, cookies),
 		Cal:            handler.NewCalHandler(calService, authService, cookies),
 		Threads:        handler.NewThreadHandler(messageService, syncService),
@@ -286,17 +312,12 @@ func serve() error {
 
 	server.RegisterRoutes(mux, api, handlers)
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpkit.WithOps(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf), httpkit.NewHealthHandler(pinger)),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}
-
 	schedulerDone := schedule.Start(ctx, syncScheduler.Run)
 
-	serveErr := httpkit.Run(ctx, logger, srv, shutdownTimeout)
+	startup.Serve(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf))
 
-	stop()
+	serveErr := serving.Wait()
+
 	<-schedulerDone
 
 	return serveErr

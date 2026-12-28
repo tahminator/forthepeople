@@ -128,8 +128,8 @@ func (s *AccessService) Delete(ctx context.Context, actor users.User, id uuid.UU
 		return domain.ErrGlobalAdminOnly
 	}
 
-	if err := users.CheckDelete(actor, id); err != nil {
-		return err
+	if actor.ID == id {
+		return domain.ErrSelfDeletion
 	}
 
 	member, err := s.members.Find(ctx, id)

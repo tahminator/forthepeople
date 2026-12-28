@@ -13,7 +13,7 @@ type AllowedUser struct {
 	Email             string    `json:"email" format:"email"`
 	Name              *string   `json:"name" doc:"Google profile name, null until the user signs in"`
 	IsAdmin           bool      `json:"isAdmin"`
-	SignedIn          bool      `json:"signedIn" doc:"Whether the user has signed in with Google; the email can only change before then"`
+	SignedIn          bool      `json:"signedIn" doc:"Whether the user has signed in to fin"`
 	PlaidConfigured   bool      `json:"plaidConfigured"`
 	AlpacaConfigured  bool      `json:"alpacaConfigured"`
 	TermsAccepted     bool      `json:"termsAccepted"`
@@ -36,17 +36,8 @@ func newAllowedUser(user domain.UserOverview) AllowedUser {
 	}
 }
 
-type AllowedUserBody struct {
-	Email   string `json:"email" format:"email" maxLength:"320"`
-	IsAdmin bool   `json:"isAdmin"`
-}
-
 type ListAllowedUsersInput struct {
 	httpkit.PageParams
-}
-
-type CreateAllowedUserInput struct {
-	Body AllowedUserBody
 }
 
 type AllowedUserPathInput struct {
@@ -54,8 +45,6 @@ type AllowedUserPathInput struct {
 }
 
 type UpdateAllowedUserBody struct {
-	AllowedUserBody
-
 	ConnectionsLinked *int `json:"connectionsLinked,omitempty" minimum:"0" maximum:"10000" doc:"Overrides the user's lifetime connection count; omit to leave it unchanged"`
 }
 

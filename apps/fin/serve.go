@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -56,14 +57,10 @@ func serve() error {
 		return err
 	}
 
-	cipher, err := encryption.New(cfg.SecretKey)
-	if err != nil {
-		return err
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	httpClient := &http.Client{Timeout: providerTimeout}
 	recorder := metrics.NewPrometheus()
 
 	pool, err := pgkit.Open(ctx, cfg.DatabaseURL, telemetry.NewQueryTracer(recorder, metrics.RepositoryPackage))
@@ -72,6 +69,35 @@ func serve() error {
 	}
 
 	defer pool.Close()
+
+	startup := httpkit.NewStartup(pgkit.NewPinger(pool))
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpkit.WithOps(startup, httpkit.NewHealthHandler(startup)),
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	serving := httpkit.Start(ctx, stop, logger, srv, shutdownTimeout)
+	defer func() { _ = serving.Stop() }()
+
+	signIn := identity.NewSSO(httpClient, identity.SSOConfig{
+		URL:               cfg.SSO.URL,
+		InternalURL:       cfg.SSO.InternalURL,
+		ClientID:          domain.App,
+		RedirectURL:       cfg.LoginCallbackURL(),
+		IdentityTokenFile: cfg.SSO.IdentityTokenFile,
+		DevIdentity:       cfg.SSO.DevIdentity,
+	})
+
+	appConfig, err := signIn.WaitForAppConfig(ctx, logger)
+	if err != nil {
+		return errors.Join(err, serving.Stop())
+	}
+
+	cipher, err := encryption.New(appConfig.Key())
+	if err != nil {
+		return err
+	}
 
 	userRepo := postgres.NewUserRepository(pool)
 	sessions := session.NewSessionRepository(pool)
@@ -94,20 +120,13 @@ func serve() error {
 		Grants:         oauthserver.NewOAuthGrantRepository(pool),
 		Tokens:         oauthserver.NewOAuthTokenRepository(pool),
 	}
-	pinger := pgkit.NewPinger(pool)
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	httpClient := &http.Client{Timeout: providerTimeout}
 	accountProvider := plaid.New(httpClient, recorder, cfg.PlaidCountryCodes)
 
-	google, err := identity.NewGoogle(ctx, httpClient, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleRedirectURL())
-	if err != nil {
-		return err
-	}
-
 	rateLimiter := ratelimit.NewLimiter(rateLimits)
-	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
+	authService := session.NewAuthService(userRepo, sessions, signIn, recorder, cfg.SessionTTL)
 	cardArtService := service.NewCardArtService(accounts, cardart.NewOpenCard(&http.Client{Timeout: cardArtTimeout}))
 
 	var pushSender pushsub.Sender = push.Disabled{}
@@ -165,7 +184,7 @@ func serve() error {
 	marketData := marketdata.NewAlpaca(&http.Client{Timeout: marketDataTimeout})
 	portfolioService := service.NewPortfolioService(investments, credentials, marketData)
 	credentialService := service.NewCredentialService(credentials, connections, accountProvider, marketData, cfg.PlaidRedirectURI())
-	userService := service.NewUserService(userRepo, connectionService)
+	userService := service.NewUserService(userRepo, session.NewAccessLeaver(signIn), connectionService)
 	cookies := session.CookieConfig{App: domain.App, Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 
 	transactionService := service.NewTransactionService(transactions, budgetService)
@@ -199,6 +218,7 @@ func serve() error {
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		AdminUsers:     handler.NewAdminUserHandler(userRepo, userService),
 		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}
 
@@ -242,15 +262,10 @@ func serve() error {
 
 	loopsDone := schedule.Start(ctx, loops...)
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpkit.WithOps(httpkit.Observe(mux, recorder, logger, httpkit.RouteGrouper()), httpkit.NewHealthHandler(pinger)),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}
+	startup.Serve(httpkit.Observe(mux, recorder, logger, httpkit.RouteGrouper()))
 
-	serveErr := httpkit.Run(ctx, logger, srv, shutdownTimeout)
+	serveErr := serving.Wait()
 
-	stop()
 	<-loopsDone
 
 	return serveErr
