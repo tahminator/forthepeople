@@ -8,6 +8,7 @@ import { reachServer } from "@forthepeople/platform/lib/pwa/server-path";
 const sharedMovedPaths: Partial<Record<string, string>> = {
   "/apps": "/settings/apps",
   "/admin": "/settings/admin",
+  "/terms": "/settings/terms",
 };
 
 export function initialEntry(movedPaths: Partial<Record<string, string>> = {}): string {
@@ -29,11 +30,12 @@ export const consentRoute: RouteObject = {
 };
 
 export const termsRoute: RouteObject = {
-  path: "/terms",
+  path: "terms",
   lazy: async () => {
-    const { TermsPage } = await import("@forthepeople/platform/components/terms/terms-page");
+    const { SettingsTermsPage } =
+      await import("@forthepeople/platform/components/terms/terms-page");
 
-    return { Component: TermsPage };
+    return { Component: SettingsTermsPage };
   },
 };
 
@@ -54,6 +56,17 @@ export const accountRoute: RouteObject = {
 
     return { Component: AccountPage };
   },
+  children: [
+    {
+      path: "terms",
+      lazy: async () => {
+        const { AccountTermsPage } =
+          await import("@forthepeople/platform/components/terms/terms-page");
+
+        return { Component: AccountTermsPage };
+      },
+    },
+  ],
 };
 
 export const appsRoute: RouteObject = {

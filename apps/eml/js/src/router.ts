@@ -77,6 +77,7 @@ export const router = createMemoryRouter(
                 accountRoute,
                 appsRoute,
                 adminRoute,
+                termsRoute,
                 {
                   path: "cal",
                   lazy: async () => {
@@ -150,7 +151,6 @@ export const router = createMemoryRouter(
                 return { Component: DraftsPage };
               },
             },
-            termsRoute,
           ],
         },
         serverPathRoute(appConfig),

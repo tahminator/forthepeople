@@ -98,8 +98,8 @@ One scope, `sklcreds:read`, on the resource `<PUBLIC_URL>/mcp`, and one tool, `g
 | ----- | ------ | ------ |
 | `/` | **Login**, the main page ([credentials.md](credentials.md) §6) | `Page`, `QueryContent`, `DetailListSkeleton`, `ListSection` with `ListRow` and `ListButtonRow`, `EmptyState`, `FormDialog`, `TextField`, `FormError`, `ConfirmActionButton`, `Badge`, `Card` |
 | `/settings` | Settings | `SettingsLayout` with `appearance`, `mcp`, `admin` and `account` from `useSettingsItems()` |
-| `/settings/appearance`, `/settings/apps`, `/settings/admin`, `/settings/account` | Shared pages | `@forthepeople/platform` routes |
-| `/login`, `/terms`, `/consent` | Shared pages | `@forthepeople/platform` routes |
+| `/settings/appearance`, `/settings/apps`, `/settings/admin`, `/settings/account`, `/settings/terms`, `/settings/account/terms` | Shared pages | `@forthepeople/platform` routes |
+| `/login`, `/consent` | Shared pages | `@forthepeople/platform` routes |
 
 sklcreds has no server paths of its own: `serverPathPatterns([])`.
 

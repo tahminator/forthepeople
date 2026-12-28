@@ -42,9 +42,8 @@ export const router = createMemoryRouter(
 
                 return { Component: SettingsPage };
               },
-              children: [appearanceRoute, accountRoute, appsRoute, adminRoute],
+              children: [appearanceRoute, accountRoute, appsRoute, adminRoute, termsRoute],
             },
-            termsRoute,
           ],
         },
         serverPathRoute(appConfig),

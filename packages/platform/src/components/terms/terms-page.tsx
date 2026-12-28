@@ -1,16 +1,28 @@
 import { useAppConfig } from "@forthepeople/platform/lib/app-config";
-import { PageHeader } from "@forthepeople/ui/components/page-header";
+import { DetailPanel } from "@forthepeople/ui/components/detail-panel";
 import { Card, CardContent } from "@forthepeople/ui/components/ui/card";
 
-export function TermsPage() {
+interface TermsPanelProps {
+  backLabel: string;
+  backTo: string;
+}
+
+function TermsPanel({ backLabel, backTo }: TermsPanelProps) {
   const { terms } = useAppConfig();
 
   return (
-    <>
-      <PageHeader title="Terms" />
+    <DetailPanel title="Terms" backLabel={backLabel} backTo={backTo}>
       <Card>
         <CardContent>{terms}</CardContent>
       </Card>
-    </>
+    </DetailPanel>
   );
+}
+
+export function SettingsTermsPage() {
+  return <TermsPanel backLabel="Settings" backTo="/settings" />;
+}
+
+export function AccountTermsPage() {
+  return <TermsPanel backLabel="Account" backTo="/settings/account" />;
 }
