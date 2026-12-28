@@ -1,4 +1,5 @@
 import { FileTextIcon, UserRoundIcon } from "lucide-react";
+import { Outlet } from "react-router";
 
 import { DeleteAccountCard } from "@forthepeople/platform/components/account/delete-account-card";
 import { SignOutRow } from "@forthepeople/platform/components/account/sign-out-row";
@@ -48,7 +49,7 @@ export function AccountPage() {
           <ProfileSection name={user.name} email={user.email} isAdmin={user.isAdmin} />
           <ListSection>
             <SettingsLinkRow
-              to="/terms"
+              to="/settings/account/terms"
               icon={<FileTextIcon />}
               iconClassName="bg-muted text-muted-foreground"
               title="Terms"
@@ -58,6 +59,7 @@ export function AccountPage() {
             <SignOutRow />
           </ListSection>
           <DeleteAccountCard />
+          <Outlet />
         </>
       )}
     </PanelPage>
