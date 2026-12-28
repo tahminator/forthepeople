@@ -16,7 +16,7 @@ cal returns to the shell it shares with fin and eml and keeps the calendar inter
 
 ## 3. Identity
 
-- **Up next**: on Schedule, when no `?date=` is set, a card above the list shows the event happening now or the next timed event in the coming 36 hours, skipping declined and cancelled events. The card is tinted with the calendar color and shows "Happening now" or "Up next", the title, a relative time ("Now · 12 min left", "In 25 min", "In 4 hr 45 min", "Tomorrow", or the weekday) with the time range, the location, and **Join** for a conference link. Tapping it opens the event. It updates with `use-now`.
+- **Up next**: on Schedule, when no `?date=` is set, a card above the list shows the event happening now or the next timed event in the coming 36 hours, skipping declined and cancelled events. The card is tinted with the calendar color and shows "Happening now" or "Up next", the title, a relative time ("Now · 12 min left", "In 25 min", "In 4 hr 45 min", "Tomorrow", or the weekday) with the time range, the location with when to leave, and **Join** for a conference link or **Directions** for a place ([travel.md](travel.md) §4). Tapping it opens the event. It updates with `use-now`.
 - Events without a known color fall back to the system accent (`--primary`) instead of Google blue.
 - The event view keeps `EventDetails` but draws it as a grouped card with a strip in the calendar color, under the family's back button with the view's name, instead of a close button.
 

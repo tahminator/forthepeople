@@ -6,8 +6,8 @@ import { SelectItem } from "@forthepeople/ui/components/ui/select";
 
 import type { SectionProps } from "@/app/_components/event-form/compose-text-sections";
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { InlineSelect } from "@/app/_components/event-form/inline-select";
 import { CalendarDot } from "@/components/calendar-dot";
+import { InlineSelect } from "@/components/inline-select";
 import type { Calendar } from "@/lib/types/api";
 
 export function ComposeCalendarSection({

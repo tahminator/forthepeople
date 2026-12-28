@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { $api } from "@forthepeople/platform/lib/api/client";
 
+import { recentPlaces } from "@/lib/recent-places";
 import type { Event, EventList } from "@/lib/types/api";
 
 export interface EventsRangeParams {
@@ -72,6 +73,17 @@ export function useEvent(eventId: string) {
     { params: { path: { eventId } } },
     { enabled: eventId !== "" },
   );
+}
+
+export function useReadRecentPlaces(): () => string[] {
+  const queryClient = useQueryClient();
+
+  return () =>
+    recentPlaces(
+      queryClient
+        .getQueriesData<EventList>({ queryKey: ["get", "/api/events"] })
+        .flatMap(([, list]) => list?.items ?? []),
+    );
 }
 
 export function usePrimeEvent() {

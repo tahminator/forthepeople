@@ -7,6 +7,8 @@ import type { TravelMode, TravelSettings, Trip, TripModeChoice } from "@/lib/typ
 
 const settingsKey = $api.queryOptions("get", "/api/travel/settings").queryKey;
 
+const tripMutationKey = ["put", "/api/events/{eventId}/trip"];
+
 export function useTravelSettings() {
   return $api.useQuery("get", "/api/travel/settings");
 }
@@ -64,6 +66,7 @@ export function useSetTripMode(eventId: string, online: boolean) {
   const optimistic = useOptimisticUpdate<Trip>(tripKey);
 
   return $api.useMutation("put", "/api/events/{eventId}/trip", {
+    scope: { id: `trip-${eventId}` },
     onMutate: ({ body }) => {
       const settings = queryClient.getQueryData<TravelSettings>(settingsKey);
       const fallback = online ? "off" : (settings?.travelMode ?? "subway");
@@ -85,7 +88,9 @@ export function useSetTripMode(eventId: string, online: boolean) {
       });
     },
     onSuccess: (trip) => {
-      queryClient.setQueryData(tripKey, trip);
+      if (queryClient.isMutating({ mutationKey: tripMutationKey }) === 1) {
+        queryClient.setQueryData(tripKey, trip);
+      }
     },
     onError: (_error, _variables, context) => {
       optimistic.rollback(context);

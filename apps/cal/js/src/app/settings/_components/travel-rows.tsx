@@ -6,8 +6,7 @@ import { SelectItem } from "@forthepeople/ui/components/ui/select";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 import { useTravelSettings, useUpdateTravelSettings } from "@/lib/queries/travel";
-import { travelModeLabels } from "@/lib/travel-format";
-import type { PatchTravelSettingsBody, TravelSettings } from "@/lib/types/api";
+import type { PatchTravelSettingsBody } from "@/lib/types/api";
 
 const leaveValues = [
   { value: "-1", label: "Off" },
@@ -20,10 +19,6 @@ const leaveValues = [
 ] as const;
 
 type LeaveInt = NonNullable<PatchTravelSettingsBody["leaveMinutes"]>;
-
-type DefaultMode = TravelSettings["travelMode"];
-
-const defaultModes: DefaultMode[] = ["subway", "transit", "drive", "walk", "bike"];
 
 function parseLeave(value: string): LeaveInt {
   const num = Number(value);
@@ -58,12 +53,12 @@ export function TravelSection() {
     return null;
   }
 
-  const { leaveMinutes, travelMode } = settings.data;
+  const { leaveMinutes } = settings.data;
 
   return (
     <ListSection
       header="Leave alerts"
-      footer="Trips start from your home address in Places. Change how you get to one event from the event itself."
+      footer="For events with a location. Trips start from your home address in Places."
     >
       <ListRow className="py-3">
         <div className="w-full">
@@ -78,28 +73,6 @@ export function TravelSection() {
             {leaveValues.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
-              </SelectItem>
-            ))}
-          </SelectField>
-        </div>
-      </ListRow>
-      <ListRow className="py-3">
-        <div className="w-full">
-          <SelectField
-            label="Usually get there by"
-            name="travelMode"
-            defaultValue={travelMode}
-            onValueChange={(next) => {
-              const mode = defaultModes.find((item) => item === next);
-
-              if (mode !== undefined) {
-                save({ travelMode: mode });
-              }
-            }}
-          >
-            {defaultModes.map((mode) => (
-              <SelectItem key={mode} value={mode}>
-                {travelModeLabels[mode]}
               </SelectItem>
             ))}
           </SelectField>
