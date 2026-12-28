@@ -20,7 +20,7 @@ sklcreds lives in the [forthepeople](../../README.md) monorepo with [cal](../cal
 
 ## Features
 
-- Google sign-in for an admin-managed allow-list, operator terms, and self-service account deletion
+- Sign-in through [auth](../auth/README.md), with access to the app managed there,, operator terms, and self-service account deletion
 - One school login per person: email, password and an authenticator key, given as the setup key or the `otpauth://` link from its QR code (SHA1, SHA256 or SHA512, 6 or 8 digits, any period up to 5 minutes)
 - The password and authenticator key are encrypted at rest and never shown back, except in the Test result when you tap the password
 - A Test button that shows exactly what your assistant receives
@@ -68,7 +68,7 @@ apps/sklcreds
 └── Justfile                        # sklcreds' recipes: just sklcreds <recipe>
 ```
 
-Shared code lives outside `apps/sklcreds`: Go in [`internal/`](../../internal/), the seed command in [`cmd/seed`](../../cmd/seed/), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
+Shared code lives outside `apps/sklcreds`: Go in [`internal/`](../../internal/), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
 
 ## Setup
 
@@ -82,8 +82,8 @@ sklcreds' local ports (Postgres `5435`, API `8082`, web `5175`) differ from the 
 
 Run every command from the repository root.
 
-1. Copy `apps/sklcreds/.env.example` to `apps/sklcreds/.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: saved passwords and authenticator keys can't be decrypted without it.
-2. Register `http://localhost:5175/auth/google/callback` with the Google OAuth client.
+1. Copy `apps/sklcreds/.env.example` to `apps/sklcreds/.env`.
+2. Run [auth](../auth/README.md) next to sklcreds: sklcreds fetches its `SECRET_KEY` from it at startup. To keep an existing database readable, load its old key into auth once with `just auth import-key sklcreds`; without it, saved passwords and authenticator keys can't be decrypted.
 3. Install, start Postgres and migrate:
 
    ```sh
@@ -95,7 +95,7 @@ Run every command from the repository root.
 4. Allow yourself in:
 
    ```sh
-   just sklcreds seed-admin you@example.com
+   just auth seed-dev you@example.com   # in auth, which sklcreds signs in through
    ```
 
 5. Run `just sklcreds dev` and open http://localhost:5175.
@@ -118,8 +118,8 @@ just --list --list-submodules   # everything else
 The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/healthz`, `/readyz` and `/metrics`. Block `/metrics` at the ingress because it includes per-user data.
 
 - Migrations never run on startup. Apply them with `just sklcreds migrate` against the target database first.
-- Production needs a public HTTPS URL, a cookie domain, secure cookies, Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` registered, and a `SECRET_KEY` that never changes.
-- Bootstrap the first admin once with `just sklcreds seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Production needs a public HTTPS URL, a cookie domain, secure cookies, the sign-in service (below), and its `SECRET_KEY` in auth, which must never change.
+- Sign-in goes through [auth](../auth/README.md): register `<PUBLIC_URL>/auth/google/callback` as sklcreds's client there (`SSO_CLIENTS`). sklcreds needs no secrets: it fetches its `SECRET_KEY` from auth's in-cluster listener (`SSO_INTERNAL_URL`) with its service account token, retrying until auth answers. Admins give people access at auth's People page.
 - Build the image from the repository root with `just sklcreds docker-build` (or `docker build -f apps/sklcreds/infra/Dockerfile .`).
 
 See [`agents/plan/ci-cd.md`](./agents/plan/ci-cd.md) for the CI/CD contract and [`agents/plan/init.md`](./agents/plan/init.md) for configuration.

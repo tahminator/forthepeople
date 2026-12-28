@@ -3,138 +3,86 @@ package users
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"uuid"
 
 	"github.com/tahminator/forthepeople/internal/errs"
 )
 
-type allowList struct {
-	AllowList
+type accounts struct {
+	Accounts
 	users   map[uuid.UUID]User
 	admins  int
-	updated []updateCall
 	deleted []uuid.UUID
+	setTo   map[uuid.UUID]bool
 }
 
-type updateCall struct {
-	id      uuid.UUID
-	email   string
-	isAdmin bool
+func newAccounts(list ...User) *accounts {
+	a := &accounts{users: map[uuid.UUID]User{}, setTo: map[uuid.UUID]bool{}}
+	for _, user := range list {
+		a.users[user.ID] = user
+	}
+
+	return a
 }
 
-func (a *allowList) CountAdmins(context.Context) (int, error) {
+func (a *accounts) CountAdmins(context.Context) (int, error) {
 	return a.admins, nil
 }
 
-func (a *allowList) FindByID(_ context.Context, id uuid.UUID) (User, error) {
-	user, ok := a.users[id]
-	if !ok {
-		return User{}, errs.ErrNotFound
+func (a *accounts) FindByEmail(_ context.Context, email string) (User, error) {
+	for _, user := range a.users {
+		if strings.EqualFold(user.Email, email) {
+			return user, nil
+		}
 	}
 
-	return user, nil
+	return User{}, errs.ErrNotFound
 }
 
-func (a *allowList) Update(_ context.Context, id uuid.UUID, input Update) (User, error) {
-	a.updated = append(a.updated, updateCall{id: id, email: input.Email, isAdmin: input.IsAdmin})
+func (a *accounts) SetAdmin(_ context.Context, id uuid.UUID, isAdmin bool) error {
+	a.setTo[id] = isAdmin
 
-	return User{ID: id, Email: input.Email, IsAdmin: input.IsAdmin}, nil
+	return nil
 }
 
-func (a *allowList) Delete(_ context.Context, id uuid.UUID) error {
+func (a *accounts) Delete(_ context.Context, id uuid.UUID) error {
 	if _, ok := a.users[id]; !ok {
 		return errs.ErrNotFound
 	}
 
+	delete(a.users, id)
 	a.deleted = append(a.deleted, id)
 
 	return nil
 }
 
-func TestUpdateAllowedUser(t *testing.T) {
-	admin := User{ID: uuid.New(), Email: "admin@example.com", GoogleSub: new("admin-sub"), IsAdmin: true}
-	signedIn := User{ID: uuid.New(), Email: "ada@example.com", GoogleSub: new("ada-sub")}
-	invited := User{ID: uuid.New(), Email: "grace@exmaple.com"}
-
-	tests := []struct {
-		name      string
-		id        uuid.UUID
-		email     string
-		isAdmin   bool
-		wantEmail string
-		wantErr   error
-	}{
-		{name: "invited user's typo can be fixed", id: invited.ID, email: " grace@example.com ", wantEmail: "grace@example.com"},
-		{name: "signed-in user can be promoted", id: signedIn.ID, email: "ada@example.com", isAdmin: true, wantEmail: "ada@example.com"},
-		{name: "signed-in user's email may change case only", id: signedIn.ID, email: "Ada@Example.com", wantEmail: "Ada@Example.com"},
-		{name: "signed-in user's email cannot change", id: signedIn.ID, email: "eve@example.com", wantErr: errs.ErrConflict},
-		{name: "admin cannot remove their own admin access", id: admin.ID, email: admin.Email, wantErr: errs.ErrConflict},
-		{name: "admin can rename themselves while staying admin", id: admin.ID, email: "ADMIN@example.com", isAdmin: true, wantEmail: "ADMIN@example.com"},
-		{name: "unknown user is not found", id: uuid.New(), email: "x@example.com", wantErr: errs.ErrNotFound},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			users := &allowList{users: map[uuid.UUID]User{admin.ID: admin, signedIn.ID: signedIn, invited.ID: invited}}
-
-			_, err := NewService(users, &revoker{}).Update(t.Context(), admin, tt.id, Update{Email: tt.email, IsAdmin: tt.isAdmin})
-
-			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
-				t.Fatalf("err = %v, want %v", err, tt.wantErr)
-			}
-
-			if tt.wantErr != nil {
-				if len(users.updated) != 0 {
-					t.Fatalf("updated %+v after error", users.updated)
-				}
-
-				return
-			}
-
-			want := updateCall{id: tt.id, email: tt.wantEmail, isAdmin: tt.isAdmin}
-
-			if len(users.updated) != 1 || users.updated[0] != want {
-				t.Fatalf("updated %+v, want %+v", users.updated, want)
-			}
-		})
-	}
+type leaver struct {
+	left int
+	err  error
 }
 
-func TestDeleteAllowedUser(t *testing.T) {
-	admin := User{ID: uuid.New(), Email: "admin@example.com", IsAdmin: true}
-	other := User{ID: uuid.New(), Email: "ada@example.com"}
-
-	tests := []struct {
-		name    string
-		id      uuid.UUID
-		wantErr error
-	}{
-		{name: "other user is removed", id: other.ID},
-		{name: "admin cannot remove themselves", id: admin.ID, wantErr: errs.ErrConflict},
-		{name: "unknown user is not found", id: uuid.New(), wantErr: errs.ErrNotFound},
+func (l *leaver) Leave(context.Context) error {
+	if l.err != nil {
+		return l.err
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			users := &allowList{users: map[uuid.UUID]User{admin.ID: admin, other.ID: other}}
+	l.left++
 
-			err := NewService(users, &revoker{}).Delete(t.Context(), admin, tt.id)
+	return nil
+}
 
-			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
-				t.Fatalf("err = %v, want %v", err, tt.wantErr)
-			}
+type revoker struct {
+	revoked []uuid.UUID
+}
 
-			wantDeleted := 0
-			if tt.wantErr == nil {
-				wantDeleted = 1
-			}
+func (r *revoker) RevokeAll(_ context.Context, userID uuid.UUID) error {
+	r.revoked = append(r.revoked, userID)
 
-			if len(users.deleted) != wantDeleted {
-				t.Fatalf("deleted %v, want %d", users.deleted, wantDeleted)
-			}
-		})
-	}
+	return nil
 }
 
 func TestDeleteAccount(t *testing.T) {
@@ -158,41 +106,100 @@ func TestDeleteAccount(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			users := &allowList{users: map[uuid.UUID]User{admin.ID: admin, member.ID: member}, admins: tt.admins}
-
+			users := newAccounts(admin, member)
+			users.admins = tt.admins
+			access := &leaver{}
 			revokers := &revoker{}
 
-			err := NewService(users, revokers).DeleteAccount(t.Context(), tt.user, tt.confirmation)
-
-			if !errors.Is(err, tt.wantErr) || (tt.wantErr == nil && err != nil) {
+			err := NewService(users, access, revokers).DeleteAccount(t.Context(), tt.user, tt.confirmation)
+			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("err = %v, want %v", err, tt.wantErr)
 			}
 
 			if tt.wantErr != nil {
-				if len(users.deleted) != 0 || len(revokers.revoked) != 0 {
-					t.Fatalf("deleted %v and revoked %v after error", users.deleted, revokers.revoked)
+				if len(users.deleted) != 0 || len(revokers.revoked) != 0 || access.left != 0 {
+					t.Fatalf("deleted %v, revoked %v and left %v after error", users.deleted, revokers.revoked, access.left)
 				}
 
 				return
 			}
 
-			if len(users.deleted) != 1 || users.deleted[0] != tt.user.ID {
-				t.Fatalf("deleted %v, want %v", users.deleted, tt.user.ID)
+			if access.left != 1 {
+				t.Errorf("left %d times, want once", access.left)
 			}
 
-			if len(revokers.revoked) != 1 || revokers.revoked[0] != tt.user.ID {
-				t.Fatalf("revoked %v, want %v", revokers.revoked, tt.user.ID)
+			if !slices.Equal(users.deleted, []uuid.UUID{tt.user.ID}) || !slices.Equal(revokers.revoked, []uuid.UUID{tt.user.ID}) {
+				t.Errorf("deleted %v and revoked %v, want %v", users.deleted, revokers.revoked, tt.user.ID)
 			}
 		})
 	}
 }
 
-type revoker struct {
-	revoked []uuid.UUID
+func TestDeleteAccountKeepsEverythingWhenTheSignInServiceIsDown(t *testing.T) {
+	member := User{ID: uuid.New(), Email: "ada@example.com"}
+	users := newAccounts(member)
+	revokers := &revoker{}
+
+	err := NewService(users, &leaver{err: fmt.Errorf("%w: auth is down", errs.ErrUnavailable)}, revokers).DeleteAccount(t.Context(), member, AccountDeletionPhrase)
+	if !errors.Is(err, errs.ErrUnavailable) {
+		t.Fatalf("err = %v, want %v", err, errs.ErrUnavailable)
+	}
+
+	if len(users.deleted) != 0 || len(revokers.revoked) != 0 {
+		t.Errorf("deleted %v and revoked %v, want nothing", users.deleted, revokers.revoked)
+	}
 }
 
-func (r *revoker) RevokeAll(_ context.Context, userID uuid.UUID) error {
-	r.revoked = append(r.revoked, userID)
+func TestDeleteAccountAlreadyRemovedByTheSignInService(t *testing.T) {
+	member := User{ID: uuid.New(), Email: "ada@example.com"}
 
-	return nil
+	if err := NewService(newAccounts(), &leaver{}).DeleteAccount(t.Context(), member, AccountDeletionPhrase); err != nil {
+		t.Fatalf("DeleteAccount: %v", err)
+	}
+}
+
+func TestRemoveByEmail(t *testing.T) {
+	member := User{ID: uuid.New(), Email: "ada@example.com"}
+
+	tests := []struct {
+		name        string
+		email       string
+		wantDeleted []uuid.UUID
+	}{
+		{name: "removes the user and revokes their grants", email: "ADA@example.com", wantDeleted: []uuid.UUID{member.ID}},
+		{name: "an unknown email is already gone", email: "nobody@example.com"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			users := newAccounts(member)
+			revokers := &revoker{}
+
+			if err := NewService(users, &leaver{}, revokers).RemoveByEmail(t.Context(), tt.email); err != nil {
+				t.Fatalf("RemoveByEmail: %v", err)
+			}
+
+			if !slices.Equal(users.deleted, tt.wantDeleted) || !slices.Equal(revokers.revoked, tt.wantDeleted) {
+				t.Errorf("deleted %v and revoked %v, want %v", users.deleted, revokers.revoked, tt.wantDeleted)
+			}
+		})
+	}
+}
+
+func TestSetAdmin(t *testing.T) {
+	member := User{ID: uuid.New(), Email: "ada@example.com"}
+	users := newAccounts(member)
+	service := NewService(users, &leaver{})
+
+	if err := service.SetAdmin(t.Context(), "Ada@Example.com", true); err != nil {
+		t.Fatalf("SetAdmin: %v", err)
+	}
+
+	if err := service.SetAdmin(t.Context(), "nobody@example.com", true); err != nil {
+		t.Fatalf("SetAdmin for an unknown email: %v", err)
+	}
+
+	if len(users.setTo) != 1 || !users.setTo[member.ID] {
+		t.Errorf("set = %v, want only ada as admin", users.setTo)
+	}
 }

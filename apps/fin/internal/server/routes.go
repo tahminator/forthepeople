@@ -35,6 +35,7 @@ type Handlers struct {
 	ProviderKeys   *handler.ProviderKeysHandler
 	Terms          *users.MeHandler
 	AdminUsers     *handler.AdminUserHandler
+	SSO            *session.SSOHandler
 	Deletion       *handler.AccountDeletionHandler
 	MCP            http.Handler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
@@ -44,6 +45,8 @@ type Handlers struct {
 func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/login", h.Auth.Login)
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
+	mux.HandleFunc("POST /auth/events", h.SSO.Events)
+	mux.HandleFunc("GET /auth/admin", h.SSO.Access)
 
 	h.Version.Register(api)
 

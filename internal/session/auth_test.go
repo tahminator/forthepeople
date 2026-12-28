@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"slices"
 	"strings"
@@ -34,7 +35,10 @@ type authFixture struct {
 	createdUserID     uuid.UUID
 	createdHash       []byte
 	createdExpiresAt  time.Time
+	createdAuthID     *uuid.UUID
 	sessionsCreated   int
+	upserted          []string
+	adminSetTo        []bool
 }
 
 func newAuthFixture(t *testing.T) *authFixture {
@@ -86,14 +90,28 @@ func newAuthFixture(t *testing.T) *authFixture {
 
 			return nil
 		},
+		upsert: func(_ context.Context, email string) (users.User, error) {
+			f.upserted = append(f.upserted, email)
+			if strings.EqualFold(email, f.user.Email) {
+				return f.user, nil
+			}
+
+			return users.User{ID: uuid.New(), Email: email}, nil
+		},
+		setAdmin: func(_ context.Context, _ uuid.UUID, isAdmin bool) error {
+			f.adminSetTo = append(f.adminSetTo, isAdmin)
+
+			return nil
+		},
 	}
 
 	f.sessions = &fakeSessions{
-		create: func(_ context.Context, userID uuid.UUID, tokenHash []byte, expiresAt time.Time) error {
+		create: func(_ context.Context, session NewSession) error {
 			f.sessionsCreated++
-			f.createdUserID = userID
-			f.createdHash = tokenHash
-			f.createdExpiresAt = expiresAt
+			f.createdUserID = session.UserID
+			f.createdHash = session.TokenHash
+			f.createdExpiresAt = session.ExpiresAt
+			f.createdAuthID = session.AuthSessionID
 
 			return nil
 		},
@@ -474,6 +492,9 @@ func TestResolveSessionReturnsSessionUser(t *testing.T) {
 func TestLogoutDeletesSessionByTokenHash(t *testing.T) {
 	f := newAuthFixture(t)
 	token := "cookie-token"
+	f.sessions.findValidByTokenHash = func(context.Context, []byte) (Session, error) {
+		return Session{}, nil
+	}
 
 	var deleted [][]byte
 
@@ -499,5 +520,129 @@ func TestLogoutWithoutTokenDeletesNothing(t *testing.T) {
 
 	if err := f.service.Logout(t.Context(), ""); err != nil {
 		t.Fatalf("Logout: %v", err)
+	}
+}
+
+func TestCompleteLoginThroughTheSignInService(t *testing.T) {
+	sessionID := uuid.New()
+
+	tests := []struct {
+		name          string
+		storedAdmin   bool
+		claimedAdmin  bool
+		email         string
+		wantAdminSets []bool
+		wantNew       bool
+	}{
+		{name: "existing user keeps their account", email: "alice@example.com"},
+		{name: "a new app admin is promoted", email: "alice@example.com", claimedAdmin: true, wantAdminSets: []bool{true}},
+		{name: "a removed app admin is demoted", email: "alice@example.com", storedAdmin: true, wantAdminSets: []bool{false}},
+		{name: "a person new to this app gets an account", email: "grace@example.com", wantNew: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newAuthFixture(t)
+			f.user.IsAdmin = tt.storedAdmin
+			f.claims.Email = tt.email
+			f.claims.Access = &identity.Access{IsAdmin: tt.claimedAdmin}
+			f.claims.SessionID = &sessionID
+			f.users.setGoogleSub = func(context.Context, uuid.UUID, string, *string) error { return nil }
+
+			sessionToken, err := f.service.CompleteLogin(t.Context(), validCallback())
+			if err != nil {
+				t.Fatalf("CompleteLogin: %v", err)
+			}
+
+			if !slices.Equal(f.upserted, []string{tt.email}) {
+				t.Errorf("upserted %v, want %s", f.upserted, tt.email)
+			}
+
+			if !slices.Equal(f.adminSetTo, tt.wantAdminSets) {
+				t.Errorf("admin set to %v, want %v", f.adminSetTo, tt.wantAdminSets)
+			}
+
+			if (f.createdUserID != f.user.ID) != tt.wantNew {
+				t.Errorf("session user = %v, want new account %t", f.createdUserID, tt.wantNew)
+			}
+
+			if f.createdAuthID == nil || *f.createdAuthID != sessionID {
+				t.Errorf("auth session = %v, want %v", f.createdAuthID, sessionID)
+			}
+
+			if len(f.identity.proofs) != 1 || f.identity.proofs[0] == "" {
+				t.Fatalf("proofs = %v, want one", f.identity.proofs)
+			}
+
+			if f.identity.proofs[0] != Proof(sessionToken) {
+				t.Errorf("proof = %q, want the proof of the session token the app set", f.identity.proofs[0])
+			}
+
+			if f.identity.proofs[0] == base64.RawURLEncoding.EncodeToString(f.createdHash) {
+				t.Error("the proof equals the stored session hash, so the database alone could forge it")
+			}
+
+			assertLoginOutcomes(t, f.recorder, telemetry.LoginSuccess)
+		})
+	}
+}
+
+func TestCompleteLoginDeniedBySignInService(t *testing.T) {
+	f := newAuthFixture(t)
+	callback := validCallback()
+	callback.Code = ""
+	callback.Error = "access_denied"
+	f.identity.exchange = func(context.Context, string, string, string) (identity.Claims, error) {
+		t.Fatal("Exchange called for a denied sign-in")
+
+		return identity.Claims{}, nil
+	}
+
+	if _, err := f.service.CompleteLogin(t.Context(), callback); !errors.Is(err, errs.ErrNotAllowed) {
+		t.Fatalf("CompleteLogin error = %v, want %v", err, errs.ErrNotAllowed)
+	}
+
+	assertLoginOutcomes(t, f.recorder, telemetry.LoginNotAllowed)
+}
+
+func TestLogoutEndsTheSignInSession(t *testing.T) {
+	authSessionID := uuid.New()
+
+	tests := []struct {
+		name      string
+		session   Session
+		findErr   error
+		wantEnded []string
+	}{
+		{name: "a session started through the sign-in service", session: Session{AuthSessionID: &authSessionID}, wantEnded: []string{Proof("cookie-token")}},
+		{name: "an older session", session: Session{}},
+		{name: "an expired session", findErr: errs.ErrNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newAuthFixture(t)
+			deleted := 0
+			f.sessions.findValidByTokenHash = func(context.Context, []byte) (Session, error) {
+				return tt.session, tt.findErr
+			}
+			f.sessions.delete = func(context.Context, []byte) error {
+				deleted++
+
+				return nil
+			}
+
+			if err := f.service.Logout(t.Context(), "cookie-token"); err != nil {
+				t.Fatalf("Logout: %v", err)
+			}
+
+			if deleted != 1 {
+				t.Errorf("deleted %d sessions, want 1", deleted)
+			}
+
+			if !slices.Equal(f.identity.ended, tt.wantEnded) {
+				t.Errorf("ended %v, want %v", f.identity.ended, tt.wantEnded)
+			}
+		})
 	}
 }

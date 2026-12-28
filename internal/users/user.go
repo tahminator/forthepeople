@@ -20,25 +20,18 @@ func (u User) AcceptedTermsSince(termsUpdatedAt time.Time) bool {
 	return u.TermsAcceptedAt != nil && !u.TermsAcceptedAt.Before(termsUpdatedAt)
 }
 
-type Update struct {
-	Email   string
-	IsAdmin bool
-}
-
 type Store interface {
 	FindByEmail(ctx context.Context, email string) (User, error)
 	FindByID(ctx context.Context, id uuid.UUID) (User, error)
 	Upsert(ctx context.Context, email string) (User, error)
 	SetGoogleSub(ctx context.Context, id uuid.UUID, googleSub string, name *string) error
+	SetAdmin(ctx context.Context, id uuid.UUID, isAdmin bool) error
 	Count(ctx context.Context) (int, error)
 	CountAdmins(ctx context.Context) (int, error)
 	AcceptTerms(ctx context.Context, id uuid.UUID) (User, error)
 }
 
-type AllowList interface {
+type Accounts interface {
 	Store
-	List(ctx context.Context, limit, offset int) ([]User, int, error)
-	Create(ctx context.Context, email string, isAdmin bool) (User, error)
-	Update(ctx context.Context, id uuid.UUID, input Update) (User, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 }

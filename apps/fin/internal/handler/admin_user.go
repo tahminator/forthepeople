@@ -10,7 +10,6 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository"
 	"github.com/tahminator/forthepeople/apps/fin/internal/service"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type AdminUserHandler struct {
@@ -29,39 +28,19 @@ func (h *AdminUserHandler) Register(api huma.API) {
 		OperationID: "list-allowed-users",
 		Method:      http.MethodGet,
 		Path:        "/users",
-		Summary:     "List allowed users",
+		Summary:     "List fin's users with their provider keys and connection counts",
 		Tags:        tags,
 		Security:    httpkit.CookieAuth,
 	}, h.list)
 
 	huma.Register(api, huma.Operation{
-		OperationID:   "create-allowed-user",
-		Method:        http.MethodPost,
-		Path:          "/users",
-		Summary:       "Allow a Google account email to sign in",
-		Tags:          tags,
-		Security:      httpkit.CookieAuth,
-		DefaultStatus: http.StatusCreated,
-	}, h.create)
-
-	huma.Register(api, huma.Operation{
 		OperationID: "update-allowed-user",
 		Method:      http.MethodPut,
 		Path:        "/users/{userId}",
-		Summary:     "Change an allowed user's email or admin access",
+		Summary:     "Change a user's lifetime connection count",
 		Tags:        tags,
 		Security:    httpkit.CookieAuth,
 	}, h.update)
-
-	huma.Register(api, huma.Operation{
-		OperationID:   "delete-allowed-user",
-		Method:        http.MethodDelete,
-		Path:          "/users/{userId}",
-		Summary:       "Remove a user and all of their data",
-		Tags:          tags,
-		Security:      httpkit.CookieAuth,
-		DefaultStatus: http.StatusNoContent,
-	}, h.remove)
 }
 
 func (h *AdminUserHandler) list(ctx context.Context, input *ListAllowedUsersInput) (*httpkit.PageOutput[AllowedUser], error) {
@@ -73,42 +52,16 @@ func (h *AdminUserHandler) list(ctx context.Context, input *ListAllowedUsersInpu
 	return &httpkit.PageOutput[AllowedUser]{Body: httpkit.NewPage(httpkit.MapItems(users, newAllowedUser), input.PageParams, total)}, nil
 }
 
-func (h *AdminUserHandler) create(ctx context.Context, input *CreateAllowedUserInput) (*AllowedUserOutput, error) {
-	user, err := h.service.Create(ctx, input.Body.Email, input.Body.IsAdmin)
-	if err != nil {
-		return nil, problem(ctx, err)
-	}
-
-	return &AllowedUserOutput{Body: newAllowedUser(user)}, nil
-}
-
 func (h *AdminUserHandler) update(ctx context.Context, input *UpdateAllowedUserInput) (*AllowedUserOutput, error) {
 	id, err := httpkit.ParseID(input.UserID)
 	if err != nil {
 		return nil, err
 	}
 
-	user, err := h.service.Update(ctx, users.Current(ctx), id, domain.UserUpdate{
-		Email:             input.Body.Email,
-		IsAdmin:           input.Body.IsAdmin,
-		ConnectionsLinked: input.Body.ConnectionsLinked,
-	})
+	user, err := h.service.Update(ctx, id, domain.UserUpdate{ConnectionsLinked: input.Body.ConnectionsLinked})
 	if err != nil {
 		return nil, problem(ctx, err)
 	}
 
 	return &AllowedUserOutput{Body: newAllowedUser(user)}, nil
-}
-
-func (h *AdminUserHandler) remove(ctx context.Context, input *AllowedUserPathInput) (*struct{}, error) {
-	id, err := httpkit.ParseID(input.UserID)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := h.service.Delete(ctx, users.Current(ctx), id); err != nil {
-		return nil, problem(ctx, err)
-	}
-
-	return nil, nil
 }

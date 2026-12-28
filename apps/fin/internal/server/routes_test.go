@@ -97,6 +97,7 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	auth := session.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
 	connections := service.NewConnectionService(service.ConnectionRepositories{}, nil, nil, nil, metrics.Noop{}, service.SyncCooldown{}, "", nil, nil)
 	cookies := session.CookieConfig{App: domain.App}
+	userService := service.NewUserService(fakeUsers{}, noLeaver{}, connections)
 
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           session.NewAuthHandler(auth, cookies),
@@ -107,9 +108,10 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 		Transactions:   handler.NewTransactionHandler(fakeTransactions{}, nil, nil),
 		Notifications:  handler.NewNotificationHandler(service.NewNotificationService(fakeConnections{}, nil, nil)),
 		Version:        httpkit.NewVersionHandler("1.2.3"),
-		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, service.NewUserService(fakeUsers{}, connections)),
-		Terms:          users.NewMeHandler(service.NewUserService(fakeUsers{}, connections), domain.TermsUpdatedAt),
-		Deletion:       handler.NewAccountDeletionHandler(service.NewUserService(fakeUsers{}, connections), cookies),
+		AdminUsers:     handler.NewAdminUserHandler(fakeUsers{}, userService),
+		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
+		Deletion:       handler.NewAccountDeletionHandler(userService, cookies),
+		SSO:            session.NewSSOHandler(rejectAll{}, fakeSessions{}, nil, userService, "https://auth.example.com/admin"),
 		RequireSession: session.RequireSession(api, domain.App, resolver),
 		SPA:            server.NewSPA(newDist(t)),
 	})
@@ -349,7 +351,8 @@ func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 	}{
 		{name: "signed out", method: http.MethodGet, path: "/api/admin/users", status: http.StatusUnauthorized},
 		{name: "member cannot list users", method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
-		{name: "member cannot delete users", method: http.MethodDelete, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
+		{name: "member cannot change connection counts", method: http.MethodPut, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
+		{name: "users are removed in the sign-in service, not here", isAdmin: true, method: http.MethodDelete, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusNotFound},
 		{name: "admin lists users", isAdmin: true, method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusOK},
 	}
 
@@ -370,4 +373,30 @@ func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRoutesSignInService(t *testing.T) {
+	router := newRouter(t, fakeResolver{resolve: func(context.Context, string) (users.User, error) {
+		return users.User{ID: uuid.New(), Email: "ada@example.com", IsAdmin: true, TermsAcceptedAt: &acceptedAt}, nil
+	}})
+
+	if rec := serve(t, router, http.MethodGet, "/auth/admin"); rec.Code != http.StatusFound || rec.Header().Get("Location") != "https://auth.example.com/admin" {
+		t.Errorf("/auth/admin = %d to %q, want a redirect to the sign-in service", rec.Code, rec.Header().Get("Location"))
+	}
+
+	if rec := serve(t, router, http.MethodPost, "/auth/events"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("/auth/events without the client secret = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+}
+
+type noLeaver struct{}
+
+func (noLeaver) Leave(context.Context) error {
+	return nil
+}
+
+type rejectAll struct{}
+
+func (rejectAll) OpenEvent(context.Context, string, string, []byte) (identity.Event, error) {
+	return identity.Event{}, identity.ErrBadEvent
 }

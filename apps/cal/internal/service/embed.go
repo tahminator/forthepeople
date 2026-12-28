@@ -67,7 +67,7 @@ type EmbedService struct {
 	publicURL      string
 	allowedOrigins []string
 	tokenTTL       time.Duration
-	users          users.AllowList
+	users          users.Store
 	accounts       repository.AccountRepository
 	calendars      repository.CalendarRepository
 	events         repository.EventRepository
@@ -82,7 +82,7 @@ type EmbedDependencies struct {
 	PublicURL      string
 	AllowedOrigins []string
 	TokenTTL       time.Duration
-	Users          users.AllowList
+	Users          users.Store
 	Accounts       repository.AccountRepository
 	Calendars      repository.CalendarRepository
 	Events         repository.EventRepository

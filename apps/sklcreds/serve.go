@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -32,7 +33,7 @@ import (
 )
 
 const (
-	googleTimeout     = 30 * time.Second
+	ssoTimeout        = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
 )
@@ -74,20 +75,39 @@ func serve() error {
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	google, err := identity.NewGoogle(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleRedirectURL())
-	if err != nil {
-		return err
+	startup := httpkit.NewStartup(pinger)
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpkit.WithOps(startup, httpkit.NewHealthHandler(startup)),
+		ReadHeaderTimeout: readHeaderTimeout,
 	}
 
-	sealer, err := encryption.New(cfg.SecretKey)
+	serving := httpkit.Start(ctx, stop, logger, srv, shutdownTimeout)
+	defer func() { _ = serving.Stop() }()
+
+	signIn := identity.NewSSO(&http.Client{Timeout: ssoTimeout}, identity.SSOConfig{
+		URL:               cfg.SSO.URL,
+		InternalURL:       cfg.SSO.InternalURL,
+		ClientID:          domain.App,
+		RedirectURL:       cfg.LoginCallbackURL(),
+		IdentityTokenFile: cfg.SSO.IdentityTokenFile,
+		DevIdentity:       cfg.SSO.DevIdentity,
+	})
+
+	appConfig, err := signIn.WaitForAppConfig(ctx, logger)
+	if err != nil {
+		return errors.Join(err, serving.Stop())
+	}
+
+	sealer, err := encryption.New(appConfig.Key())
 	if err != nil {
 		return err
 	}
 
 	rateLimiter := ratelimit.NewLimiter(rateLimits)
-	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
+	authService := session.NewAuthService(userRepo, sessions, signIn, recorder, cfg.SessionTTL)
 	pushService := pushsub.NewService(pushSubscriptions, push.Disabled{}, pushsub.Config{Enabled: false}, rateLimiter, recorder)
-	userService := users.NewService(userRepo)
+	userService := users.NewService(userRepo, session.NewAccessLeaver(signIn))
 	credentialService := service.NewCredentialService(credentials, sealer, time.Now)
 	oauthService := oauthserver.NewService(
 		oauthserver.Config{
@@ -113,8 +133,8 @@ func serve() error {
 		Push:           pushsub.NewHandler(pushService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
-		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
 		Credentials:    handler.NewCredentialHandler(credentialService),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
@@ -142,11 +162,7 @@ func serve() error {
 
 	server.RegisterRoutes(mux, api, handlers)
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpkit.WithOps(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf), httpkit.NewHealthHandler(pinger)),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}
+	startup.Serve(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf))
 
-	return httpkit.Run(ctx, logger, srv, shutdownTimeout)
+	return serving.Wait()
 }

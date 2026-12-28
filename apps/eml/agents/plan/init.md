@@ -150,3 +150,13 @@ Unit tests follow STYLEGUIDE.md. Flows that cross Google, a mail server and the 
 - **Google verification.** Reading and sending Gmail needs restricted Gmail scopes. Google requires verification and a yearly security assessment for public apps that use them, while an app kept in **Testing** issues refresh tokens that expire after 7 days. eml stays a private app for a small allow-list: publish the OAuth app as **In production** without verification (users see the unverified-app screen, limited to 100 users), or mark it **Internal** when everyone is in one Workspace. [mailboxes.md](mailboxes.md) §7 has the details and the links.
 - **Workspace policies.** A Workspace admin can block unverified third-party apps or IMAP. eml reports Google's error on the add-mailbox screen instead of failing silently.
 - **Untrusted content.** Mail is the most hostile input eml handles. HTML sanitizing, the sandboxed frame and blocked remote images are part of M2, not polish.
+
+## Sign-in through auth
+
+Since [agents/plan/auth.md](../../../../agents/plan/auth.md), eml no longer signs people in with Google or keeps its own allow-list. This changes the sign-in, allow-list and admin parts of this plan:
+
+- `/auth/google/login` and `/auth/google/callback` keep their paths but go through auth (`identity.SSO`, `SSO_URL`; a public PKCE client, no client secret). The first sign-in creates the local `users` row; `is_admin` mirrors auth's admin flag for eml. Sessions, terms and the MCP OAuth server are unchanged.
+- Admins give and remove access at auth's People page; Settings → People and access opens it through `/auth/admin`. The shared `/api/admin/users` endpoints are removed.
+- `POST /auth/events` receives auth's back-channel events: `logout` ends the sessions started from that auth session, `access_updated` changes `is_admin`, and `access_removed` deletes the user and their data like the old admin **Remove**.
+- Sign out also ends the auth session and signs the other apps out on that device. Delete account first gives up access to eml in auth (`POST /sso/leave`), then deletes the data; if auth can't be reached, nothing is deleted.
+- `just eml seed` and `seed-admin` are gone; use `just auth seed <email> eml` and `just auth seed-admin <email>`. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY` are no longer read: auth hands eml its key and the Google client (for linking Gmail mailboxes) at startup.

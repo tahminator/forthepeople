@@ -65,15 +65,6 @@ export const appsRoute: RouteObject = {
   },
 };
 
-export const adminRoute: RouteObject = {
-  path: "admin",
-  lazy: async () => {
-    const { AdminPage } = await import("@forthepeople/platform/components/admin/admin-page");
-
-    return { Component: AdminPage };
-  },
-};
-
 export function serverPathRoute({ name, serverPaths }: AppConfig): RouteObject {
   return {
     path: "*",

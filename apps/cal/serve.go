@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -36,6 +37,7 @@ import (
 
 const (
 	googleTimeout     = 30 * time.Second
+	ssoTimeout        = 10 * time.Second
 	pushTimeout       = 10 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
@@ -83,17 +85,41 @@ func serve() error {
 
 	metrics.WatchDatabase(metricsRepo, pool)
 
-	google, err := identity.NewGoogle(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleRedirectURL())
+	startup := httpkit.NewStartup(pinger)
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           httpkit.WithOps(startup, httpkit.NewHealthHandler(startup)),
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	serving := httpkit.Start(ctx, stop, logger, srv, shutdownTimeout)
+	defer func() { _ = serving.Stop() }()
+
+	signIn := identity.NewSSO(&http.Client{Timeout: ssoTimeout}, identity.SSOConfig{
+		URL:               cfg.SSO.URL,
+		InternalURL:       cfg.SSO.InternalURL,
+		ClientID:          domain.App,
+		RedirectURL:       cfg.LoginCallbackURL(),
+		IdentityTokenFile: cfg.SSO.IdentityTokenFile,
+		DevIdentity:       cfg.SSO.DevIdentity,
+	})
+
+	appConfig, err := signIn.WaitForAppConfig(ctx, logger)
+	if err != nil {
+		return errors.Join(err, serving.Stop())
+	}
+
+	google, err := appConfig.RequireGoogle()
 	if err != nil {
 		return err
 	}
 
-	calendarOAuth, err := googlecal.NewOAuth(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleAccountRedirectURL())
+	calendarOAuth, err := googlecal.NewOAuth(ctx, &http.Client{Timeout: googleTimeout}, google.ClientID, google.ClientSecret, cfg.GoogleAccountRedirectURL())
 	if err != nil {
 		return err
 	}
 
-	sealer, err := encryption.New(cfg.SecretKey)
+	sealer, err := encryption.New(appConfig.Key())
 	if err != nil {
 		return err
 	}
@@ -102,7 +128,7 @@ func serve() error {
 	calendarAccess := service.NewCalendarAccess(accounts, sealer, googleProvider)
 
 	rateLimiter := ratelimit.NewLimiter(rateLimits)
-	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
+	authService := session.NewAuthService(userRepo, sessions, signIn, recorder, cfg.SessionTTL)
 
 	var pushSender pushsub.Sender = push.Disabled{}
 
@@ -141,7 +167,7 @@ func serve() error {
 	travelService := service.NewTravelService(trips, travelProviders, pushService, time.Now)
 	travelScheduler := service.NewTravelScheduler(travelService, cfg.Travel.Schedule, time.Now)
 	accountService := service.NewAccountService(accounts, sealer, calendarOAuth, googleProvider, syncService)
-	userService := users.NewService(userRepo, accountService)
+	userService := users.NewService(userRepo, session.NewAccessLeaver(signIn), accountService)
 	calendarService := service.NewCalendarService(calendars)
 	eventService := service.NewEventService(calendarAccess, accounts, calendars, events, syncService, rateLimiter, recorder)
 	draftService := service.NewDraftService(service.DraftDependencies{
@@ -157,7 +183,7 @@ func serve() error {
 	contactService := service.NewContactService(calendarAccess, accounts, events, googleProvider)
 	freeBusyService := service.NewFreeBusyService(calendarAccess, accounts, googleProvider)
 	embedService := service.NewEmbedService(service.EmbedDependencies{
-		SecretKey:      cfg.SecretKey,
+		SecretKey:      appConfig.Key(),
 		PublicURL:      cfg.PublicURL,
 		AllowedOrigins: cfg.Embed.AllowedOrigins,
 		TokenTTL:       cfg.Embed.TokenTTL,
@@ -195,8 +221,8 @@ func serve() error {
 		Travel:         handler.NewTravelHandler(travelService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
-		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
+		SSO:            session.NewSSOHandler(signIn, sessions, session.NewAppliedEventRepository(pool), userService, cfg.SSO.URL+"/admin"),
 		Accounts:       handler.NewAccountHandler(accountService, authService, cookies),
 		Calendars:      handler.NewCalendarHandler(calendarService),
 		Events:         handler.NewEventHandler(eventService),
@@ -246,17 +272,12 @@ func serve() error {
 
 	server.RegisterRoutes(mux, api, handlers)
 
-	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           httpkit.WithOps(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf), httpkit.NewHealthHandler(pinger)),
-		ReadHeaderTimeout: readHeaderTimeout,
-	}
-
 	schedulersDone := schedule.Start(ctx, syncScheduler.Run, reminderScheduler.Run, travelScheduler.Run)
 
-	serveErr := httpkit.Run(ctx, logger, srv, shutdownTimeout)
+	startup.Serve(httpkit.Observe(mux, recorder, logger, server.RouteGroupOf))
 
-	stop()
+	serveErr := serving.Wait()
+
 	<-schedulersDone
 
 	return serveErr

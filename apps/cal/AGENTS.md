@@ -36,4 +36,4 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
 
 ## Commands and pull requests
 
-Run commands from the repository root: `just cal <recipe>` for cal's recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `gen`, `build`, ...), and `just lint cal` and `just test cal` for cal plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=cal` and `/revert app=cal` to deploy and roll back.
+Run commands from the repository root: `just cal <recipe>` for cal's recipes (`dev`, `db`, `migrate`, `migration`, `gen`, `build`, ...), and `just lint cal` and `just test cal` for cal plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=cal` and `/revert app=cal` to deploy and roll back.

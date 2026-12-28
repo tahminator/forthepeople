@@ -31,14 +31,6 @@ migrate-version:
 migration name:
     migrate create -ext sql -dir db -seq -digits 6 {{name}}
 
-[doc("Allow a Google account email to sign in (DATABASE_URL from .env)")]
-seed email:
-    @go run {{root}}/cmd/seed -email {{quote(email)}}
-
-[doc("Allow an email and grant it admin access (DATABASE_URL from .env)")]
-seed-admin email:
-    @go run {{root}}/cmd/seed -email {{quote(email)}} -admin
-
 [doc("Add a local user with a display name to the local database")]
 seed-dev email:
     psql "$DATABASE_URL" -v email={{quote(email)}} -f db/seed/local.sql

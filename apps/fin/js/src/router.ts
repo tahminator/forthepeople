@@ -3,7 +3,6 @@ import { createMemoryRouter } from "react-router";
 import { createQueryClient } from "@forthepeople/platform/lib/query-client";
 import {
   accountRoute,
-  adminRoute,
   appearanceRoute,
   appsRoute,
   consentRoute,
@@ -103,7 +102,14 @@ export const router = createMemoryRouter(
                 appearanceRoute,
                 accountRoute,
                 appsRoute,
-                adminRoute,
+                {
+                  path: "admin",
+                  lazy: async () => {
+                    const { UsersPage } = await import("@/app/settings/admin/users.Page");
+
+                    return { Component: UsersPage };
+                  },
+                },
               ],
             },
             termsRoute,

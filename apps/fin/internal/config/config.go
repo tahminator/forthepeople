@@ -12,6 +12,7 @@ import (
 type Config struct {
 	envconfig.Base
 
+	SSO               envconfig.SSO
 	SyncSchedule      cron.Schedule
 	SyncCooldown      time.Duration
 	PlaidCountryCodes []string
@@ -26,6 +27,8 @@ func NewFromEnv() (Config, error) {
 		SyncCooldown:      env.Duration("SYNC_COOLDOWN", 2*time.Minute),
 		PlaidCountryCodes: env.List("PLAID_COUNTRY_CODES", []string{"US"}),
 	}
+
+	cfg.SSO = envconfig.ReadSSO(env, cfg.AppEnv)
 
 	env.Fail(cfg.Validate(cfg.MCP.Enabled)...)
 	if cfg.SyncCooldown < 0 {

@@ -73,35 +73,10 @@ func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]domain.
 	return users, total, nil
 }
 
-const createUser = `
-INSERT INTO users (
-    email,
-    is_admin
-)
-VALUES ($1, $2)
-RETURNING
-    id,
-    email,
-    google_sub,
-    name,
-    is_admin,
-    terms_accepted_at,
-    created_at,
-    connections_linked,
-    false AS plaid_configured,
-    false AS alpaca_configured;
-`
-
-func (r *UserRepository) Create(ctx context.Context, email string, isAdmin bool) (domain.UserOverview, error) {
-	return r.findOverview(ctx, createUser, email, isAdmin)
-}
-
 const updateUser = `
 WITH updated AS (
     UPDATE users
-    SET email              = $2,
-        is_admin           = $3,
-        connections_linked = COALESCE($4, connections_linked)
+    SET connections_linked = COALESCE($2, connections_linked)
     WHERE id = $1
     RETURNING
         id,
@@ -138,7 +113,7 @@ FROM updated AS u;
 `
 
 func (r *UserRepository) Update(ctx context.Context, id uuid.UUID, input domain.UserUpdate) (domain.UserOverview, error) {
-	return r.findOverview(ctx, updateUser, id, input.Email, input.IsAdmin, input.ConnectionsLinked)
+	return r.findOverview(ctx, updateUser, id, input.ConnectionsLinked)
 }
 
 const deleteUser = `

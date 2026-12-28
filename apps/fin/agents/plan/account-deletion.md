@@ -22,3 +22,7 @@ Any user can permanently delete their own account from the app. Deletion is a ha
 
 - `/settings` ends with a **Delete account** card, and the terms screen has a quieter **Delete account** button under **I agree**. Its button opens a dialog listing what is erased, with a text field that must read exactly "I want to delete my account" before **Delete my account forever** enables.
 - On success the browser's push subscription is dropped, the query cache cleared and the app returns to `/login` with a toast; banks Plaid did not confirm are named in a persistent warning toast.
+
+## Since auth
+
+Deleting the account first gives up access to fin in auth (`POST /sso/leave`), then removes the Plaid items and deletes the data as above. If auth can't be reached the request fails with 503 and nothing is deleted. Removing someone's fin access in auth does the same deletion through the `access_removed` event ([agents/plan/auth.md](../../../../agents/plan/auth.md) §2.4).

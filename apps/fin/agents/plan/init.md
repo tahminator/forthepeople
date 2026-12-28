@@ -1700,3 +1700,13 @@ For fin specifically:
 - Release tags are `fin/X.Y.Z`, starting at `fin/2.0.0` (the standalone repository ended at `1.0.97`).
 - `/try app=fin` and `/revert app=fin` deploy and roll back fin from a PR.
 - Register `https://fin.tahmid.io/auth/google/callback` with Google and `https://fin.tahmid.io/connections/oauth` with Plaid. Keep fin's `SECRET_KEY` stable across deployments, or stored Plaid access tokens and provider keys become unreadable.
+
+## Sign-in through auth
+
+Since [agents/plan/auth.md](../../../../agents/plan/auth.md), fin no longer signs people in with Google or keeps its own allow-list. This changes the sign-in, allow-list and admin parts of this plan:
+
+- `/auth/google/login` and `/auth/google/callback` keep their paths but go through auth (`identity.SSO`, `SSO_URL`; a public PKCE client, no client secret). The first sign-in creates the local `users` row; `is_admin` mirrors auth's admin flag for fin. Sessions, terms and the MCP OAuth server are unchanged.
+- Admins give and remove access at auth's People page; Settings → People and access opens it through `/auth/admin`. fin keeps `GET /api/admin/users` and `PUT /api/admin/users/{userId}` for its own Users page (Plaid and Alpaca setup and connection counts), with only `connectionsLinked` editable; adding, editing and removing people moved to auth.
+- `POST /auth/events` receives auth's back-channel events: `logout` ends the sessions started from that auth session, `access_updated` changes `is_admin`, and `access_removed` deletes the user and their data like the old admin **Remove**.
+- Sign out also ends the auth session and signs the other apps out on that device. Delete account first gives up access to fin in auth (`POST /sso/leave`), then deletes the data; if auth can't be reached, nothing is deleted.
+- `just fin seed` and `seed-admin` are gone; use `just auth seed <email> fin` and `just auth seed-admin <email>`. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY` are no longer read: auth hands the app its key at startup.

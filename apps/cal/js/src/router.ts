@@ -3,7 +3,6 @@ import { createMemoryRouter, redirect } from "react-router";
 import { createQueryClient } from "@forthepeople/platform/lib/query-client";
 import {
   accountRoute,
-  adminRoute,
   appearanceRoute,
   appsRoute,
   consentRoute,
@@ -165,7 +164,6 @@ export const router = createMemoryRouter(
                 },
                 accountRoute,
                 appsRoute,
-                adminRoute,
                 {
                   path: "accounts",
                   loader: () => redirect("/settings"),

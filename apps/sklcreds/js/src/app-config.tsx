@@ -23,9 +23,4 @@ export const appConfig: AppConfig = {
     dataNotice:
       "Your school password and authenticator codes will be sent to this app and the AI model it uses. Only connect assistants you trust to sign in as you.",
   },
-  admin: {
-    addUserHint: "They can sign in with this Google account and then save their own school login.",
-    deleteUserWarning:
-      "They lose access to sklcreds, and their saved school login and connected apps are removed. This can’t be undone.",
-  },
 };

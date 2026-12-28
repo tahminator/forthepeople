@@ -66,7 +66,7 @@ func serve() error {
 
 	metrics.WatchDatabase(postgres.NewMetricsRepository(pool), pool)
 
-	google, err := identity.NewGoogle(ctx, &http.Client{Timeout: googleTimeout}, cfg.GoogleClientID, cfg.GoogleSecret, cfg.GoogleRedirectURL())
+	google, err := identity.NewGoogle(ctx, &http.Client{Timeout: googleTimeout}, cfg.Google.ClientID, cfg.Google.ClientSecret, cfg.LoginCallbackURL())
 	if err != nil {
 		return err
 	}
@@ -105,7 +105,7 @@ func serve() error {
 		Sealer:   sealer,
 		Reviewer: kube.NewReviewer(cluster, cfg.Namespace, cfg.DevIdentities),
 		Clients:  cfg.Clients,
-		Google:   domain.GoogleClient{ClientID: cfg.GoogleClientID, ClientSecret: secret.New(cfg.GoogleSecret)},
+		Google:   domain.GoogleClient{ClientID: cfg.Google.ClientID, ClientSecret: secret.New(cfg.Google.ClientSecret)},
 	})
 	cookies := session.CookieConfig{App: domain.App, Domain: cfg.CookieDomain, Secure: cfg.CookieSecure}
 

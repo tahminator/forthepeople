@@ -31,4 +31,4 @@ eml is a PWA email client for Google and custom-domain mailboxes, one of the app
 
 ## Commands and pull requests
 
-Run commands from the repository root: `just eml <recipe>` for eml's recipes (`dev`, `db`, `migrate`, `migration`, `seed-admin`, `gen`, `build`, ...), and `just lint eml` and `just test eml` for eml plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=eml` and `/revert app=eml` to deploy and roll back.
+Run commands from the repository root: `just eml <recipe>` for eml's recipes (`dev`, `db`, `migrate`, `migration`, `gen`, `build`, ...), and `just lint eml` and `just test eml` for eml plus the shared code it uses. Pull requests follow the repository [AGENTS.md](../../AGENTS.md#pull-requests): DB-only PRs for `db/`, one open DB PR per app, mobile screenshots for UI changes, and `/try app=eml` and `/revert app=eml` to deploy and roll back.

@@ -36,7 +36,7 @@ fin lives in the [forthepeople](../../README.md) monorepo with [eml](../eml) and
 - Account nicknames and card art
 - Background sync every 15 minutes, plus manual refresh and in-app reauth prompts
 - An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) so AI assistants can read your finances and, with your permission, recategorize transactions, manage budgets and mark subscriptions
-- Admin-managed allow-list, operator terms, and self-service account deletion
+- Sign-in through [auth](../auth/README.md), with access to the app managed there, operator terms, and self-service account deletion
 
 ## Structure
 
@@ -84,7 +84,7 @@ apps/fin
 └── Justfile                        # fin's recipes: just fin <recipe>
 ```
 
-Shared code lives outside `apps/fin`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), the seed command in [`cmd/seed`](../../cmd/seed/), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
+Shared code lives outside `apps/fin`: Go in [`internal/`](../../internal/) (sign-in, sessions, OAuth server, push, encryption, HTTP and Postgres plumbing), lint tools in [`tools/`](../../tools/), and frontend packages in [`packages/`](../../packages/).
 
 ## Setup
 
@@ -96,8 +96,8 @@ Go, Node, [pnpm](https://pnpm.io/), [just](https://github.com/casey/just), Docke
 
 Run every command from the repository root. fin and eml use the same local ports (Postgres `5433`, API `8080`, web `5173`), so only one of them runs at a time.
 
-1. Copy `apps/fin/.env.example` to `apps/fin/.env`, fill in your Google OAuth client, and generate a `SECRET_KEY` with the command in the file. Keep that key: stored credentials can't be decrypted without it.
-2. Register `http://localhost:5173/auth/google/callback` on the Google OAuth client.
+1. Copy `apps/fin/.env.example` to `apps/fin/.env`.
+2. Run [auth](../auth/README.md) next to fin: fin fetches its `SECRET_KEY` from it at startup. To keep an existing database readable, load its old key into auth once with `just auth import-key fin`.
 3. Install, start Postgres and migrate:
 
    ```sh
@@ -109,7 +109,7 @@ Run every command from the repository root. fin and eml use the same local ports
 4. Allow yourself in, optionally with sample data:
 
    ```sh
-   just fin seed-admin you@example.com
+   just auth seed-dev you@example.com   # in auth, which fin signs in through
    just fin seed-dev you@example.com   # fictional accounts and transactions
    ```
 
@@ -135,8 +135,8 @@ just --list --list-submodules   # everything else
 The server listens on `:8080` and also serves `/openapi.json`, `/swagger`, `/healthz`, `/readyz` and `/metrics`. Block `/metrics` at the ingress because it includes per-user data.
 
 - Migrations never run on startup. Apply them with `just fin migrate` against the target database first.
-- Production needs a public HTTPS URL, a cookie domain, secure cookies and Google OAuth credentials with `<PUBLIC_URL>/auth/google/callback` registered.
-- Bootstrap the first admin once with `just fin seed-admin <email>`. Admins manage everyone else from the Admin page.
+- Production needs a public HTTPS URL, a cookie domain, secure cookies and the sign-in service (below).
+- Sign-in goes through [auth](../auth/README.md): register `<PUBLIC_URL>/auth/google/callback` as fin's client there (`SSO_CLIENTS`). fin needs no secrets: it fetches its `SECRET_KEY` from auth's in-cluster listener (`SSO_INTERNAL_URL`) with its service account token, retrying until auth answers. Admins give people access at auth's People page.
 - Each user registers `<PUBLIC_URL>/connections/oauth` as a redirect URI in their own Plaid dashboard.
 - Web Push is off until `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are set. Generate keys once with `just fin vapid-keys`.
 - `SYNC_CRON` controls scheduled syncs (default `*/15 * * * *`, or `off`).

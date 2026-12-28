@@ -17,6 +17,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/fin/internal/provider/plaid"
 	"github.com/tahminator/forthepeople/apps/fin/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/internal/encryption"
+	"github.com/tahminator/forthepeople/internal/identity"
 )
 
 const providerTimeout = 30 * time.Second
@@ -43,12 +44,24 @@ func run(args []string) error {
 		return err
 	}
 
-	cipher, err := encryption.New(cfg.SecretKey)
+	ctx := context.Background()
+
+	signIn := identity.NewSSO(&http.Client{Timeout: providerTimeout}, identity.SSOConfig{
+		InternalURL:       cfg.SSO.InternalURL,
+		ClientID:          domain.App,
+		IdentityTokenFile: cfg.SSO.IdentityTokenFile,
+		DevIdentity:       cfg.SSO.DevIdentity,
+	})
+
+	appConfig, err := signIn.AppConfig(ctx)
 	if err != nil {
 		return err
 	}
 
-	ctx := context.Background()
+	cipher, err := encryption.New(appConfig.Key())
+	if err != nil {
+		return err
+	}
 
 	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
 	if err != nil {

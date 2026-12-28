@@ -188,3 +188,13 @@ Unit tests follow STYLEGUIDE.md. Flows that cross Google, eml and the browser ar
 - **Google verification.** Calendar scopes are sensitive, not restricted, so verification is lighter than eml's Gmail scopes, but an unverified app is still limited to 100 users and shows the unverified-app screen. cal stays a private app for a small allow-list and is published **In production** without verification, or **Internal** when everyone is in one Workspace ([accounts.md](accounts.md) §7).
 - **Time.** Time zones, all-day events and recurring instances are where calendars go wrong. Every time computation has a test, and the frontend never formats a time without an explicit zone decision ([views.md](views.md) §2).
 - **Embedding.** A framed page is a clickjacking surface; only origins in `EMBED_ALLOWED_ORIGINS` may frame the embed page, every other cal page refuses framing, and embed tokens are bound to one event and one origin ([embed.md](embed.md)).
+
+## Sign-in through auth
+
+Since [agents/plan/auth.md](../../../../agents/plan/auth.md), cal no longer signs people in with Google or keeps its own allow-list. This changes the sign-in, allow-list and admin parts of this plan:
+
+- `/auth/google/login` and `/auth/google/callback` keep their paths but go through auth (`identity.SSO`, `SSO_URL`; a public PKCE client, no client secret). The first sign-in creates the local `users` row; `is_admin` mirrors auth's admin flag for cal. Sessions, terms and the MCP OAuth server are unchanged.
+- Admins give and remove access at auth's People page; Settings → People and access opens it through `/auth/admin`. The shared `/api/admin/users` endpoints are removed.
+- `POST /auth/events` receives auth's back-channel events: `logout` ends the sessions started from that auth session, `access_updated` changes `is_admin`, and `access_removed` deletes the user and their data like the old admin **Remove**.
+- Sign out also ends the auth session and signs the other apps out on that device. Delete account first gives up access to cal in auth (`POST /sso/leave`), then deletes the data; if auth can't be reached, nothing is deleted.
+- `just cal seed` and `seed-admin` are gone; use `just auth seed <email> cal` and `just auth seed-admin <email>`. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SECRET_KEY` are no longer read: auth hands cal its key and the Google client (for linking calendar accounts) at startup.

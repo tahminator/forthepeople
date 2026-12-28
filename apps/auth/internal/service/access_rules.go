@@ -7,7 +7,6 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/domain"
 	"github.com/tahminator/forthepeople/internal/errs"
-	"github.com/tahminator/forthepeople/internal/users"
 )
 
 type accessPlan struct {
@@ -115,8 +114,8 @@ func checkPlan(actor, current domain.Member, plan accessPlan, clients domain.Cli
 		}
 	}
 
-	if actor.IsAdmin {
-		return users.CheckUpdate(actor.User, current.User, plan.email, true)
+	if actor.IsAdmin && current.GoogleSub != nil && !strings.EqualFold(current.Email, plan.email) {
+		return fmt.Errorf("%w: %s has already signed in, so their email cannot change; remove them and add the new email instead", errs.ErrConflict, current.Email)
 	}
 
 	return nil

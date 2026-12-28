@@ -2,53 +2,29 @@ package users
 
 import (
 	"context"
+	"errors"
 	"log/slog"
-	"strings"
 	"uuid"
+
+	"github.com/tahminator/forthepeople/internal/errs"
 )
 
 type GrantRevoker interface {
 	RevokeAll(ctx context.Context, userID uuid.UUID) error
 }
 
+type AccessLeaver interface {
+	Leave(ctx context.Context) error
+}
+
 type Service struct {
-	users    AllowList
+	users    Accounts
+	access   AccessLeaver
 	revokers []GrantRevoker
 }
 
-func NewService(users AllowList, revokers ...GrantRevoker) *Service {
-	return &Service{users: users, revokers: revokers}
-}
-
-func (s *Service) Create(ctx context.Context, email string, isAdmin bool) (User, error) {
-	return s.users.Create(ctx, strings.TrimSpace(email), isAdmin)
-}
-
-func (s *Service) Update(ctx context.Context, actor User, id uuid.UUID, input Update) (User, error) {
-	input.Email = strings.TrimSpace(input.Email)
-
-	current, err := s.users.FindByID(ctx, id)
-	if err != nil {
-		return User{}, err
-	}
-
-	if err := CheckUpdate(actor, current, input.Email, input.IsAdmin); err != nil {
-		return User{}, err
-	}
-
-	return s.users.Update(ctx, id, input)
-}
-
-func (s *Service) Delete(ctx context.Context, actor User, id uuid.UUID) error {
-	if err := CheckDelete(actor, id); err != nil {
-		return err
-	}
-
-	if _, err := s.users.FindByID(ctx, id); err != nil {
-		return err
-	}
-
-	return s.delete(ctx, id)
+func NewService(users Accounts, access AccessLeaver, revokers ...GrantRevoker) *Service {
+	return &Service{users: users, access: access, revokers: revokers}
 }
 
 func (s *Service) DeleteAccount(ctx context.Context, user User, confirmation string) error {
@@ -56,7 +32,51 @@ func (s *Service) DeleteAccount(ctx context.Context, user User, confirmation str
 		return err
 	}
 
-	return s.delete(ctx, user.ID)
+	if err := s.access.Leave(ctx); err != nil {
+		return err
+	}
+
+	err := s.delete(ctx, user.ID)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	return err
+}
+
+func (s *Service) RemoveByEmail(ctx context.Context, email string) error {
+	user, err := s.users.FindByEmail(ctx, email)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	err = s.delete(ctx, user.ID)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	return err
+}
+
+func (s *Service) SetAdmin(ctx context.Context, email string, isAdmin bool) error {
+	return SetAdminByEmail(ctx, s.users, email, isAdmin)
+}
+
+func SetAdminByEmail(ctx context.Context, users Store, email string, isAdmin bool) error {
+	user, err := users.FindByEmail(ctx, email)
+	if errors.Is(err, errs.ErrNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	return users.SetAdmin(ctx, user.ID, isAdmin)
 }
 
 func (s *Service) delete(ctx context.Context, id uuid.UUID) error {
