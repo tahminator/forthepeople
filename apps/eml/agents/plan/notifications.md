@@ -46,7 +46,7 @@ Push payload: `{"title", "body", "tag", "url", "badge"?}`. A single thread uses 
 
 ## 3. Frontend
 
-Settings → **Notifications**: fin's push switch and **Send test notification** button (cooldown hook kept), **Show previews**, and a switch per mailbox. Tapping a notification opens `/threads/:threadId`. When the browser's push service refuses the subscription (`AbortError`, "Registration failed - push service error"), the switch's error toast explains why instead of showing the raw error: Brave needs "Use Google services for push messaging" turned on, and Helium needs Helium services plus "Allow receiving push notifications" (its own autopush-compatible push server).
+Settings → **Notifications**: fin's push switch and **Send test notification** button (cooldown hook kept), **Show previews**, and a switch per mailbox. Tapping a notification opens `/threads/:threadId`. A tap opens the payload's `url` in the app that is already running, or in a new window. The worker both messages the open window and keeps the link in Cache Storage for a minute, because iOS drops messages to a suspended home screen app and can refuse to focus it; `followNotificationLinks(router)` (`@forthepeople/platform/lib/pwa/follow-notification-links`) opens it once when the app shows again. When the browser's push service refuses the subscription (`AbortError`, "Registration failed - push service error"), the switch's error toast explains why instead of showing the raw error: Brave needs "Use Google services for push messaging" turned on, and Helium needs Helium services plus "Allow receiving push notifications" (its own autopush-compatible push server).
 
 ## 4. Tests
 

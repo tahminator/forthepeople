@@ -7,8 +7,7 @@ import { EventBody } from "@/app/events/_components/event-body";
 import { EventTrailingActions } from "@/app/events/_components/event-trailing-actions";
 import { useEventDetail } from "@/lib/hooks/use-event-detail";
 
-export function EventPage() {
-  const { eventId = "" } = useParams();
+function EventView({ eventId }: { eventId: string }) {
   const backLabel = useBackLabel("Back");
   const detail = useEventDetail(eventId);
 
@@ -33,4 +32,10 @@ export function EventPage() {
       <EventBody detail={detail} />
     </DetailPanel>
   );
+}
+
+export function EventPage() {
+  const { eventId = "" } = useParams();
+
+  return <EventView key={eventId} eventId={eventId} />;
 }

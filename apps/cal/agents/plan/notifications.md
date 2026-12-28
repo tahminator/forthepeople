@@ -30,7 +30,7 @@ No new tables: `accounts.notify`, `accounts.notified_through`, `users.push_previ
 | `PATCH /api/notifications/settings`        | `{ showPreviews?, reminderMinutes? }` (send `-1` to turn reminders off) | Same shape                                                                         |
 | `PUT /api/notifications/accounts/{accountId}` | `{ notify }`                               | `204`; `404` when the account is not the user's                                               |
 
-Push payload: `{ title, body, tag, url, badge? }`. Invitations open `/events/<eventId>`; the summary opens `/?account=<accountId>`; reminders use `tag` `reminder-<eventId>` and open the event. Payloads never carry descriptions.
+Push payload: `{ title, body, tag, url, badge? }`. Invitations open `/events/<eventId>`; the summary opens `/schedule?account=<accountId>`, where unanswered invitations are labelled; reminders use `tag` `reminder-<eventId>` and open the event. Payloads never carry descriptions. A tap opens the payload's `url` in the app that is already running, or in a new window. The worker both messages the open window and keeps the link in Cache Storage for a minute, because iOS drops messages to a suspended home screen app and can refuse to focus it; `followNotificationLinks(router)` (`@forthepeople/platform/lib/pwa/follow-notification-links`) opens it once when the app shows again.
 
 ## 4. Frontend
 
