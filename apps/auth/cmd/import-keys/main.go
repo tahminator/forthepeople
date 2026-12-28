@@ -13,6 +13,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/repository/postgres"
 	"github.com/tahminator/forthepeople/apps/auth/internal/service"
+	"github.com/tahminator/forthepeople/internal/catalog"
 	"github.com/tahminator/forthepeople/internal/encryption"
 	"github.com/tahminator/forthepeople/internal/secret"
 )
@@ -33,6 +34,10 @@ func run() error {
 		flag.Usage()
 
 		return errors.New("app is required")
+	}
+
+	if _, ok := catalog.Find(*app); !ok {
+		return fmt.Errorf("%q is not an app; use one of the apps in internal/catalog", *app)
 	}
 
 	ctx := context.Background()

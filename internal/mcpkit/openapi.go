@@ -2,6 +2,8 @@ package mcpkit
 
 import (
 	"net/http"
+	"reflect"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -99,6 +101,46 @@ func Document(api huma.API, description string, readScope oauth.Scope, tools []T
 			Summary:     "Not supported: the server is stateless and sends no server-initiated messages",
 			Tags:        []string{mcpTag},
 			Responses:   map[string]*huma.Response{"405": {Description: "Method not allowed"}},
+		})
+	}
+}
+
+const SecuritySchemeName = securityScheme
+
+func SecurityScheme(authorizationServer string, descriptions map[oauth.Scope]string) *huma.SecurityScheme {
+	scopes := make(map[string]string, len(descriptions))
+
+	for scope, description := range descriptions {
+		scopes[string(scope)] = description
+	}
+
+	return &huma.SecurityScheme{
+		Type:        "oauth2",
+		Description: "OAuth 2.1 authorization code flow with PKCE (S256) against the sign-in service, which issues short-lived signed access tokens for this app. Clients find it through the protected resource metadata.",
+		Flows: &huma.OAuthFlows{
+			AuthorizationCode: &huma.OAuthFlow{
+				AuthorizationURL: authorizationServer + "/oauth/authorize",
+				TokenURL:         authorizationServer + "/oauth/token",
+				RefreshURL:       authorizationServer + "/oauth/token",
+				Scopes:           scopes,
+			},
+		},
+	}
+}
+
+func DocumentResources(api huma.API, resources ...Resource) {
+	schema := api.OpenAPI().Components.Schemas.Schema(reflect.TypeFor[resourceMetadata](), true, "")
+
+	for _, resource := range resources {
+		api.OpenAPI().AddOperation(&huma.Operation{
+			OperationID: "get-oauth-protected-resource-metadata-" + strings.ReplaceAll(strings.TrimPrefix(resource.MetadataPath, ResourceMetadataPrefix+"/"), "/", "-"),
+			Method:      http.MethodGet,
+			Path:        resource.MetadataPath,
+			Summary:     "OAuth protected resource metadata (RFC 9728), naming the sign-in service as the authorization server",
+			Tags:        []string{"oauth"},
+			Responses: map[string]*huma.Response{
+				"200": {Description: "Protected resource metadata", Content: map[string]*huma.MediaType{"application/json": {Schema: schema}}},
+			},
 		})
 	}
 }

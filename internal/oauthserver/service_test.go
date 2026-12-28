@@ -2,6 +2,8 @@ package oauthserver
 
 import (
 	"bytes"
+	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
@@ -12,6 +14,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/oauth"
 	"github.com/tahminator/forthepeople/internal/telemetry"
@@ -36,14 +39,16 @@ var (
 	testScopes    = oauth.Scopes{ScopeRead, ScopeDraft, ScopeWrite, ScopeWidget}
 	mcpScopes     = []oauth.Scope{ScopeRead, ScopeDraft, ScopeWrite}
 	testResources = []ProtectedResource{
-		{URL: testResource, MetadataPath: MCPResourceMetadataPath, Scopes: mcpScopes, DefaultScopes: mcpScopes, RequiredScope: ScopeRead},
-		{URL: testWidgetResource, MetadataPath: "/.well-known/oauth-protected-resource/api/widgets", Scopes: []oauth.Scope{ScopeWidget}, DefaultScopes: []oauth.Scope{ScopeWidget}, RequiredScope: ScopeWidget},
+		{URL: testResource, Scopes: mcpScopes, DefaultScopes: mcpScopes, RequiredScope: ScopeRead},
+		{URL: testWidgetResource, Scopes: []oauth.Scope{ScopeWidget}, DefaultScopes: []oauth.Scope{ScopeWidget}, RequiredScope: ScopeWidget},
 	}
 )
 
 type oauthFixture struct {
 	store    *memoryOAuth
 	recorder *oauthRecorder
+	members  fakeMembers
+	public   ed25519.PublicKey
 	service  *Service
 	user     users.User
 	clientID string
@@ -54,15 +59,23 @@ func newOAuthFixture(t *testing.T) *oauthFixture {
 
 	store := newMemoryOAuth()
 	recorder := &oauthRecorder{}
+	members := fakeMembers{m: store, removed: map[uuid.UUID]bool{}}
+
+	public, private, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatalf("key: %v", err)
+	}
+
 	svc := NewService(Config{
 		App:             "app",
 		Scopes:          testScopes,
 		Issuer:          testIssuer,
+		ConsentPath:     "/connect",
 		Resources:       testResources,
-		AccessTokenTTL:  time.Hour,
+		AccessTokenTTL:  10 * time.Minute,
 		RefreshTokenTTL: 30 * 24 * time.Hour,
 		GrantMaxAge:     90 * 24 * time.Hour,
-	}, store.repos(), unusedFetcher{}, recorder)
+	}, store.repos(), Dependencies{Fetcher: unusedFetcher{}, Signer: testSigner{key: private}, Members: members, Recorder: recorder})
 	svc.now = fixedClock
 
 	user := users.User{ID: uuid.New(), Email: "ada@example.com"}
@@ -73,7 +86,26 @@ func newOAuthFixture(t *testing.T) *oauthFixture {
 		t.Fatalf("Register: %v", err)
 	}
 
-	return &oauthFixture{store: store, recorder: recorder, service: svc, user: user, clientID: registered.Client.ID}
+	return &oauthFixture{store: store, recorder: recorder, members: members, public: public, service: svc, user: user, clientID: registered.Client.ID}
+}
+
+func (f *oauthFixture) claims(t *testing.T, raw, resource string) accesstoken.Claims {
+	t.Helper()
+
+	keys := func(context.Context, string) (ed25519.PublicKey, error) { return f.public, nil }
+
+	claims, err := accesstoken.Parse(t.Context(), raw, keys, accesstoken.Expected{Issuer: testIssuer, Audience: resource, Now: fixedClock()})
+	if err != nil {
+		t.Fatalf("Parse access token for %s: %v", resource, err)
+	}
+
+	return claims
+}
+
+func (f *oauthFixture) refresh(t *testing.T, refreshToken string) (IssuedTokens, error) {
+	t.Helper()
+
+	return f.service.Exchange(t.Context(), TokenRequest{GrantType: "refresh_token", RefreshToken: refreshToken, ClientID: f.clientID})
 }
 
 func testChallenge() string {
@@ -259,13 +291,8 @@ func TestApproveIndependentWriteScope(t *testing.T) {
 		t.Fatalf("scope = %q, want x:read x:write", tokens.Scope)
 	}
 
-	grant, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken)
-	if err != nil {
-		t.Fatalf("VerifyAccessToken: %v", err)
-	}
-
-	if !grant.Has(ScopeRead) || grant.Has(ScopeDraft) || !grant.Has(ScopeWrite) {
-		t.Errorf("grant = %+v", grant)
+	if claims := f.claims(t, tokens.AccessToken, testResource); claims.Scope != "x:read x:write" {
+		t.Errorf("token scope = %q, want x:read x:write", claims.Scope)
 	}
 }
 
@@ -288,31 +315,29 @@ func TestDenyRedirectsWithAccessDenied(t *testing.T) {
 	}
 }
 
-func TestCodeExchangeIssuesHashedTokensWithApprovedScope(t *testing.T) {
+func TestCodeExchangeIssuesASignedAccessTokenAndAHashedRefreshToken(t *testing.T) {
 	f := newOAuthFixture(t)
 	tokens := f.exchangeCode(t, f.approve(t, f.authorize(t, ""), ScopeRead))
 
-	if !strings.HasPrefix(tokens.AccessToken, "app_at_") || !strings.HasPrefix(tokens.RefreshToken, "app_rt_") {
-		t.Errorf("tokens = %+v", tokens)
+	if !strings.HasPrefix(tokens.RefreshToken, "app_rt_") {
+		t.Errorf("refresh token = %q", tokens.RefreshToken)
 	}
 
-	if tokens.Scope != "x:read" || tokens.ExpiresIn != 3600 {
+	if tokens.Scope != "x:read" || tokens.ExpiresIn != 600 {
 		t.Errorf("scope %q expires_in %d", tokens.Scope, tokens.ExpiresIn)
 	}
 
-	for _, stored := range f.store.tokens {
-		if bytes.Contains(stored.TokenHash, []byte("app_")) {
-			t.Error("token stored in plaintext")
-		}
+	if len(f.store.tokens) != 1 || f.store.tokens[0].Kind != TokenKindRefresh || bytes.Contains(f.store.tokens[0].TokenHash, []byte("app_")) {
+		t.Errorf("stored %+v, want only the refresh token's hash", f.store.tokens)
 	}
 
-	grant, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken)
-	if err != nil {
-		t.Fatalf("VerifyAccessToken: %v", err)
+	claims := f.claims(t, tokens.AccessToken, testResource)
+	if claims.Subject != f.user.ID || claims.Email != f.user.Email || claims.Scope != "x:read" || claims.ClientID != f.clientID {
+		t.Errorf("claims = %+v", claims)
 	}
 
-	if grant.User.ID != f.user.ID || !grant.Has(ScopeRead) || grant.Has(ScopeDraft) {
-		t.Errorf("grant = %+v", grant)
+	if claims.Expiry().Sub(fixedClock()) != 10*time.Minute {
+		t.Errorf("expires %s after issue, want 10m", claims.Expiry().Sub(fixedClock()))
 	}
 }
 
@@ -358,8 +383,8 @@ func TestCodeReuseRevokesTheGrant(t *testing.T) {
 		t.Fatalf("reuse err = %v, want invalid_grant", err)
 	}
 
-	if _, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken); !errors.Is(err, oauth.ErrInvalidAccessToken) {
-		t.Errorf("access token still valid after code reuse: %v", err)
+	if _, err := f.refresh(t, tokens.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Errorf("refresh still works after code reuse: %v", err)
 	}
 
 	if !slices.Contains(f.recorder.tokens, telemetry.OAuthOutcomeReuseDetected) {
@@ -377,7 +402,7 @@ func TestRefreshRotatesAndReplayRevokesTheGrant(t *testing.T) {
 		t.Fatalf("refresh: %v", err)
 	}
 
-	if second.RefreshToken == first.RefreshToken || second.AccessToken == first.AccessToken {
+	if second.RefreshToken == first.RefreshToken || f.claims(t, second.AccessToken, testResource).ID == f.claims(t, first.AccessToken, testResource).ID {
 		t.Fatal("refresh did not rotate the tokens")
 	}
 
@@ -390,8 +415,8 @@ func TestRefreshRotatesAndReplayRevokesTheGrant(t *testing.T) {
 		t.Fatalf("replay err = %v, want invalid_grant", err)
 	}
 
-	if _, err := f.service.VerifyAccessToken(t.Context(), narrowed.AccessToken); !errors.Is(err, oauth.ErrInvalidAccessToken) {
-		t.Errorf("tokens survived a refresh replay: %v", err)
+	if _, err := f.refresh(t, narrowed.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Errorf("the grant survived a refresh replay: %v", err)
 	}
 }
 
@@ -405,38 +430,79 @@ func TestRefreshCannotWidenScope(t *testing.T) {
 	}
 }
 
-func TestReapprovalWithFewerScopesNarrowsExistingTokens(t *testing.T) {
+func TestReapprovalWithFewerScopesNarrowsTheNextRefresh(t *testing.T) {
 	f := newOAuthFixture(t)
 	tokens := f.exchangeCode(t, f.approve(t, f.authorize(t, ""), ScopeRead, ScopeDraft))
 
 	f.approve(t, f.authorize(t, ""), ScopeRead)
 
-	grant, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken)
+	refreshed, err := f.refresh(t, tokens.RefreshToken)
 	if err != nil {
-		t.Fatalf("VerifyAccessToken: %v", err)
+		t.Fatalf("refresh: %v", err)
 	}
 
-	if grant.Has(ScopeDraft) {
-		t.Error("old token kept x:draft after the user removed it")
+	if claims := f.claims(t, refreshed.AccessToken, testResource); claims.Scope != "x:read" {
+		t.Errorf("refreshed scope = %q, want x:read after the user removed x:draft", claims.Scope)
 	}
 }
 
-func TestRevokeGrantInvalidatesTokensAndIsTenantScoped(t *testing.T) {
+func TestRevokeGrantEndsRefreshAndIsTenantScoped(t *testing.T) {
 	f := newOAuthFixture(t)
 	tokens := f.exchangeCode(t, f.approve(t, f.authorize(t, ""), ScopeRead))
+	grantID := f.claims(t, tokens.AccessToken, testResource).GrantID
 
-	grant, _ := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken)
-
-	if err := f.service.RevokeGrant(t.Context(), uuid.New(), grant.GrantID); !errors.Is(err, errs.ErrNotFound) {
+	if err := f.service.RevokeGrant(t.Context(), uuid.New(), grantID); !errors.Is(err, errs.ErrNotFound) {
 		t.Errorf("another user revoked the grant: %v", err)
 	}
 
-	if err := f.service.RevokeGrant(t.Context(), f.user.ID, grant.GrantID); err != nil {
+	if err := f.service.RevokeGrant(t.Context(), f.user.ID, grantID); err != nil {
 		t.Fatalf("RevokeGrant: %v", err)
 	}
 
-	if _, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken); !errors.Is(err, oauth.ErrInvalidAccessToken) {
-		t.Errorf("token valid after revocation: %v", err)
+	if _, err := f.refresh(t, tokens.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Errorf("refresh works after revocation: %v", err)
+	}
+}
+
+func TestLosingAccessToTheAppEndsTheGrant(t *testing.T) {
+	f := newOAuthFixture(t)
+	tokens := f.exchangeCode(t, f.approve(t, f.authorize(t, ""), ScopeRead))
+	f.members.removed[f.user.ID] = true
+
+	if _, err := f.refresh(t, tokens.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Fatalf("refresh after losing access = %v, want invalid_grant", err)
+	}
+
+	if len(f.store.grants) != 0 {
+		t.Errorf("grants = %v, want the grant deleted", f.store.grants)
+	}
+
+	if _, err := f.service.Approve(t.Context(), f.user.ID, f.authorize(t, ""), []oauth.Scope{ScopeRead}); !errors.Is(err, errs.ErrNotAllowed) {
+		t.Errorf("Approve without access = %v, want %v", err, errs.ErrNotAllowed)
+	}
+}
+
+func TestRevokeResourcesOnlyEndsThatAppsGrants(t *testing.T) {
+	f := newOAuthFixture(t)
+	mcp := f.exchangeCode(t, f.approve(t, f.authorize(t, ""), ScopeRead))
+
+	widget, err := f.service.Authorize(t.Context(), AuthorizeRequest{ResponseType: "code", ClientID: f.clientID, RedirectURI: testRedirect, CodeChallenge: testChallenge(), CodeChallengeMethod: "S256", Scope: "x:widget"})
+	if err != nil {
+		t.Fatalf("Authorize widget: %v", err)
+	}
+
+	widgetTokens := f.exchangeCode(t, f.approve(t, widget.RequestToken, ScopeWidget))
+
+	if err := f.service.RevokeResources(t.Context(), f.user.ID, []string{testWidgetResource}); err != nil {
+		t.Fatalf("RevokeResources: %v", err)
+	}
+
+	if _, err := f.refresh(t, widgetTokens.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Errorf("widget refresh = %v, want invalid_grant", err)
+	}
+
+	if _, err := f.refresh(t, mcp.RefreshToken); err != nil {
+		t.Errorf("mcp refresh = %v, want it kept", err)
 	}
 }
 
@@ -448,8 +514,8 @@ func TestRevokeEndpointWithRefreshTokenDisconnectsTheApp(t *testing.T) {
 		t.Fatalf("Revoke: %v", err)
 	}
 
-	if _, err := f.service.VerifyAccessToken(t.Context(), tokens.AccessToken); !errors.Is(err, oauth.ErrInvalidAccessToken) {
-		t.Errorf("access token valid after refresh revocation: %v", err)
+	if _, err := f.refresh(t, tokens.RefreshToken); oauthCode(err) != oauth.ErrInvalidGrant {
+		t.Errorf("refresh works after revocation: %v", err)
 	}
 
 	if err := f.service.Revoke(t.Context(), "app_rt_unknown", f.clientID, ""); err != nil {
@@ -523,12 +589,49 @@ func TestSecondResourceScopeSeparation(t *testing.T) {
 	code := f.approve(t, res.RequestToken, ScopeWidget)
 	tokens := f.exchangeCode(t, code)
 
-	if _, err := f.service.VerifyAccessTokenFor(t.Context(), tokens.AccessToken, testResource); !errors.Is(err, oauth.ErrInvalidAccessToken) {
+	keys := func(context.Context, string) (ed25519.PublicKey, error) { return f.public, nil }
+	if _, err := accesstoken.Parse(t.Context(), tokens.AccessToken, keys, accesstoken.Expected{Issuer: testIssuer, Audience: testResource, Now: fixedClock()}); !errors.Is(err, accesstoken.ErrInvalid) {
 		t.Errorf("widget token accepted for mcp resource: %v", err)
 	}
 
-	grant, err := f.service.VerifyAccessTokenFor(t.Context(), tokens.AccessToken, testWidgetResource)
-	if err != nil || !grant.Has(ScopeWidget) {
-		t.Errorf("VerifyAccessTokenFor(widget) = %+v, %v", grant, err)
+	if claims := f.claims(t, tokens.AccessToken, testWidgetResource); claims.Scope != "x:widget" {
+		t.Errorf("widget claims = %+v", claims)
+	}
+}
+
+func TestAuthorizePicksTheResourceFromTheScopes(t *testing.T) {
+	f := newOAuthFixture(t)
+	request := AuthorizeRequest{ResponseType: "code", ClientID: f.clientID, RedirectURI: testRedirect, CodeChallenge: testChallenge(), CodeChallengeMethod: "S256"}
+
+	tests := []struct {
+		name     string
+		scope    string
+		resource string
+		code     oauth.ErrorCode
+	}{
+		{name: "widget scope", scope: "x:widget", resource: testWidgetResource},
+		{name: "mcp scopes", scope: "x:read x:draft", resource: testResource},
+		{name: "no scope and no resource", code: oauth.ErrInvalidTarget},
+		{name: "scopes of two resources", scope: "x:read x:widget", code: oauth.ErrInvalidTarget},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			request.Scope = tt.scope
+
+			result, err := f.service.Authorize(t.Context(), request)
+			if oauthCode(err) != tt.code {
+				t.Fatalf("err = %v, want %q", err, tt.code)
+			}
+
+			if tt.code != "" {
+				return
+			}
+
+			pending, err := f.service.PendingRequest(t.Context(), result.RequestToken)
+			if err != nil || pending.Resource != tt.resource {
+				t.Errorf("resource = %q (%v), want %q", pending.Resource, err, tt.resource)
+			}
+		})
 	}
 }

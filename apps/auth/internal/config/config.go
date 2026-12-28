@@ -22,6 +22,7 @@ type Config struct {
 
 	Google         envconfig.Google
 	SecretKey      []byte
+	OAuth          envconfig.OAuthServer
 	Clients        domain.Clients
 	EventsSchedule cron.Schedule
 	InternalAddr   string
@@ -35,6 +36,7 @@ func NewFromEnv() (Config, error) {
 
 	cfg.Google = envconfig.ReadGoogle(env)
 	cfg.SecretKey = envconfig.ReadSecretKey(env)
+	cfg.OAuth = envconfig.ReadOAuthServer(env)
 	cfg.Namespace = env.Optional("SSO_SERVICE_ACCOUNT_NAMESPACE", "production")
 	cfg.Clients = readClients(env, cfg.AppEnv, cfg.Namespace)
 	cfg.EventsSchedule = env.Schedule("SSO_EVENTS_CRON", "* * * * *")

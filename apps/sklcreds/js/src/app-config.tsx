@@ -14,13 +14,4 @@ export const appConfig: AppConfig = {
       "Apps connected through MCP and their access",
     ],
   },
-  apps: { mcpReads: "your school login" },
-  consent: {
-    readScope: "sklcreds:read",
-    readTitle: "See your school email, password and current authenticator code",
-    optionalScopes: [],
-    limits: () => "It can only read your saved login. It cannot change or delete it.",
-    dataNotice:
-      "Your school password and authenticator codes will be sent to this app and the AI model it uses. Only connect assistants you trust to sign in as you.",
-  },
 };

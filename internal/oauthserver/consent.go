@@ -28,6 +28,7 @@ type ConsentRequest struct {
 	Verified     bool          `json:"verified" doc:"True when the app proved its identity with a client metadata document on its own domain"`
 	LogoURL      *string       `json:"logoUrl"`
 	RedirectHost string        `json:"redirectHost" doc:"Where the user returns after deciding"`
+	Resource     string        `json:"resource" doc:"The app's protected resource the token is for"`
 	Scopes       []oauth.Scope `json:"scopes" nullable:"false"`
 	ExpiresAt    time.Time     `json:"expiresAt"`
 }
@@ -45,6 +46,7 @@ type OAuthGrant struct {
 	ClientName string        `json:"clientName"`
 	ClientHost string        `json:"clientHost"`
 	Verified   bool          `json:"verified"`
+	Resource   string        `json:"resource" doc:"The app's protected resource the grant is for"`
 	Scopes     []oauth.Scope `json:"scopes" nullable:"false"`
 	CreatedAt  time.Time     `json:"createdAt"`
 	LastUsedAt *time.Time    `json:"lastUsedAt"`
@@ -138,6 +140,7 @@ func (h *ConsentHandler) get(ctx context.Context, input *ConsentPathInput) (*Con
 		Verified:     request.Client.Source == ClientSourceMetadataDocument,
 		LogoURL:      verifiedLogo(request.Client),
 		RedirectHost: redirectHost(request.RedirectURI),
+		Resource:     request.Resource,
 		Scopes:       request.Scopes,
 		ExpiresAt:    request.ExpiresAt,
 	}}, nil
@@ -191,6 +194,7 @@ func (h *ConsentHandler) newOAuthGrant(grant Grant) OAuthGrant {
 		ClientName: grant.ClientName,
 		ClientHost: clientHost(client),
 		Verified:   grant.ClientSource == ClientSourceMetadataDocument,
+		Resource:   grant.Resource,
 		Scopes:     h.parsedScopes(grant.Scope),
 		CreatedAt:  grant.CreatedAt,
 		LastUsedAt: grant.LastUsedAt,

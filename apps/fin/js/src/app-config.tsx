@@ -35,30 +35,4 @@ export const appConfig: AppConfig = {
     ],
     announceDeletion,
   },
-  apps: { mcpReads: "your finances" },
-  consent: {
-    readScope: "fin:read",
-    readTitle: "Read your accounts, balances and transactions",
-    optionalScopes: [
-      {
-        scope: "fin:sync",
-        title: "Refresh data from your connected banks",
-        subtitle: "At most once per bank every few minutes",
-        short: "refresh",
-        defaultAllowed: true,
-      },
-      {
-        scope: "fin:write",
-        title: "Edit categories, budgets and subscriptions",
-        subtitle: "Change a transaction’s category, create or edit budgets, mark subscriptions",
-        short: "edit",
-        defaultAllowed: true,
-      },
-    ],
-    limits: (allowed) =>
-      allowed.includes("fin:write")
-        ? "It cannot connect, reconnect or remove banks, or delete anything in fin."
-        : "It cannot connect, reconnect or remove banks, and it cannot change anything in fin.",
-    dataNotice: "Your data will be sent to this app and the AI model it uses.",
-  },
 };

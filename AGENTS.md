@@ -30,7 +30,7 @@ forthepeople is one repository for four self-hosted PWAs, [cal](apps/cal) (calen
 │       ├── Justfile           the app's recipes, run as `just <app> <recipe>`
 │       └── README.md, AGENTS.md, STYLEGUIDE.md
 ├── internal/                  shared Go
-│   ├── users, session, oauthserver, pushsub, ratelimit   vertical feature slices: models, stores, pgx repositories, services, handlers
+│   ├── users, session, oauthserver, pushsub, ratelimit   vertical feature slices: models, stores, pgx repositories, services, handlers (only auth runs oauthserver)
 │   ├── httpkit, pgkit, schedule, token                   plumbing: API setup, paging, problems, SPA, ops endpoints; Postgres; cron loops; tokens
 │   ├── errs                                              shared sentinel errors
 │   ├── oauth, identity, encryption, secret, push, envconfig, telemetry, mcpkit   leaf libraries

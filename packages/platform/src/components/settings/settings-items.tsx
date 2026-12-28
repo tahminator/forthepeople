@@ -168,10 +168,11 @@ export function useSettingsItems() {
       terms: mcpTerms,
       row: (
         <SettingsLinkRow
-          to="/settings/apps"
+          to="/auth/apps"
           icon={<BotIcon />}
           iconClassName="bg-warning/15 text-warning"
           title="MCP"
+          value="In auth"
         />
       ),
     } satisfies SettingsItem,

@@ -13,6 +13,8 @@ import (
 	"github.com/tahminator/forthepeople/internal/pgkit"
 )
 
+const grantPerClient = "this AI client is already connected to another app, and for now one client can connect to only one app; disconnect it from the other app on the connected apps page, then connect again"
+
 type OAuthGrantRepository struct {
 	pool *pgxpool.Pool
 }
@@ -30,9 +32,8 @@ INSERT INTO oauth_grants (
     expires_at
 )
 VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (user_id, client_id) DO UPDATE
+ON CONFLICT (user_id, client_id, resource) DO UPDATE
 SET scope      = EXCLUDED.scope,
-    resource   = EXCLUDED.resource,
     expires_at = EXCLUDED.expires_at
 RETURNING id;
 `
@@ -42,7 +43,7 @@ func (r *OAuthGrantRepository) Upsert(ctx context.Context, userID uuid.UUID, cli
 
 	err := r.pool.QueryRow(ctx, upsertOAuthGrant, userID, clientID, scope, resource, expiresAt).Scan(&id)
 	if err != nil {
-		return uuid.UUID{}, fmt.Errorf("upsert oauth grant: %w", err)
+		return uuid.UUID{}, pgkit.Conflict(fmt.Errorf("upsert oauth grant: %w", err), grantPerClient)
 	}
 
 	return id, nil
@@ -123,6 +124,21 @@ func (r *OAuthGrantRepository) DeleteByID(ctx context.Context, id uuid.UUID) err
 	_, err := r.pool.Exec(ctx, deleteOAuthGrantByID, id)
 	if err != nil {
 		return fmt.Errorf("delete oauth grant: %w", err)
+	}
+
+	return nil
+}
+
+const deleteOAuthGrantsByUserResources = `
+DELETE FROM oauth_grants
+WHERE user_id = $1
+  AND resource = ANY($2);
+`
+
+func (r *OAuthGrantRepository) DeleteByUserResources(ctx context.Context, userID uuid.UUID, resources []string) error {
+	_, err := r.pool.Exec(ctx, deleteOAuthGrantsByUserResources, userID, resources)
+	if err != nil {
+		return fmt.Errorf("delete oauth grants for resources: %w", err)
 	}
 
 	return nil

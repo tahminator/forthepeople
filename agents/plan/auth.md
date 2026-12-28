@@ -172,7 +172,7 @@ Order of operations:
 
 - **Everyone signs in once more** per device after the cleanup PR (unlinked sessions are deleted). Google once, then one tap for every other app.
 - **Every MCP connection reconnects once** when an app releases PR 6: old tokens are unknown, the client gets 401 pointing at the app's metadata, which now names auth, and the person approves again on auth's `/connect`. Clients that don't follow the MCP authorization spec must be removed and added again.
-- Until PR 7 is deployed, the same AI client can connect to only one app.
+- Until PR 7 is deployed, the same AI client can connect to only one app: approving a second app answers 409 and asks to disconnect the first on `/apps`.
 - **No user data is lost**: users and everything keyed to them, events, mail, fin data, sklcreds logins, settings, terms and admin flags stay. Encrypted data stays readable because each app's existing key is imported into auth before the switch.
 
 ## 9. Infra follow-ups

@@ -7,6 +7,7 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/handler"
 	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/session"
 )
 
@@ -18,6 +19,8 @@ type Handlers struct {
 	Admin          *handler.AdminHandler
 	Version        *httpkit.VersionHandler
 	Keys           http.Handler
+	OAuth          *oauthserver.Handler
+	OAuthConsent   *oauthserver.ConsentHandler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
 }
@@ -31,8 +34,10 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("POST /sso/leave", h.SSO.Leave)
 	mux.Handle("/sso/", http.NotFoundHandler())
 	mux.Handle("GET "+JWKSPath, h.Keys)
+	oauthserver.RegisterRoutes(mux, h.OAuth)
 
 	h.Version.Register(api)
+	h.OAuth.Document(api)
 
 	public := huma.NewGroup(api, "/api")
 	h.Requests.RegisterPublic(public)
@@ -41,6 +46,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	signedIn.UseMiddleware(h.RequireSession)
 	h.Me.Register(signedIn)
 	h.Requests.Register(signedIn)
+	h.OAuthConsent.Register(signedIn)
 
 	admin := huma.NewGroup(signedIn, "/admin")
 	h.Admin.Register(admin)

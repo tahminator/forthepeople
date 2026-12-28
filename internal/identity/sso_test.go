@@ -19,6 +19,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
 )
 
@@ -481,5 +482,58 @@ func TestAppConfigReadsTheProjectedToken(t *testing.T) {
 
 	if _, err := cfg.RequireGoogle(); err == nil {
 		t.Error("RequireGoogle succeeded for an app without a Google client")
+	}
+}
+
+func TestVerifyAccessTokenUsesThePublishedKeys(t *testing.T) {
+	good := newSigner(t)
+	now := time.Unix(1_800_000_000, 0)
+
+	sso := newTestSSO(func(*http.Request) *http.Response {
+		return respond(http.StatusOK, good.jwks())
+	})
+	sso.now = func() time.Time { return now }
+
+	claims := accesstoken.Claims{
+		Issuer:    "https://auth.example.com",
+		Subject:   uuid.New(),
+		Audience:  "https://cal.example.com/mcp",
+		Email:     "ada@example.com",
+		GrantID:   uuid.New(),
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(10 * time.Minute).Unix(),
+	}
+
+	tests := []struct {
+		name     string
+		keyID    string
+		audience string
+		wantErr  bool
+	}{
+		{name: "signed by auth for this app", keyID: good.kid, audience: "https://cal.example.com/mcp"},
+		{name: "for another app", keyID: good.kid, audience: "https://fin.example.com/mcp", wantErr: true},
+		{name: "an unpublished key", keyID: "kid-2", audience: "https://cal.example.com/mcp", wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			raw, err := accesstoken.Sign(good.key, tt.keyID, claims)
+			if err != nil {
+				t.Fatalf("Sign: %v", err)
+			}
+
+			got, err := sso.VerifyAccessToken(t.Context(), raw, tt.audience)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("VerifyAccessToken error = %v, want error %t", err, tt.wantErr)
+			}
+
+			if tt.wantErr && !errors.Is(err, accesstoken.ErrInvalid) {
+				t.Errorf("error = %v, want %v", err, accesstoken.ErrInvalid)
+			}
+
+			if !tt.wantErr && got.Email != claims.Email {
+				t.Errorf("claims = %+v", got)
+			}
+		})
 	}
 }

@@ -1,7 +1,6 @@
 const sharedServerPaths = [
   "/api/*",
   "/auth/*",
-  "/oauth/*",
   "/.well-known/*",
   "/mcp",
   "/openapi*",

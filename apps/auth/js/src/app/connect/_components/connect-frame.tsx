@@ -3,27 +3,28 @@ import type { ReactNode } from "react";
 import { LoadingRegion } from "@forthepeople/ui/components/skeletons";
 import { Skeleton } from "@forthepeople/ui/components/ui/skeleton";
 
-interface ConsentFrameProps {
+interface ConnectFrameProps {
+  logo?: string;
   title: string;
   subtitle?: ReactNode;
   children?: ReactNode;
 }
 
-export function ConsentFrame({ title, subtitle, children }: ConsentFrameProps) {
+export function ConnectFrame({ logo = "/logo.svg", title, subtitle, children }: ConnectFrameProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
       <div className="flex flex-col items-center gap-4 text-center">
         <img
-          src="/logo.svg"
+          src={logo}
           alt=""
           width={64}
           height={64}
-          className="size-16 rounded-[22%] shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+          className="size-16 rounded-[22%] bg-muted shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
         />
         <div className="flex flex-col gap-1">
           <h1 className="type-title2 font-bold">{title}</h1>
           {subtitle === undefined ? null : (
-            <p className="type-body text-muted-foreground">{subtitle}</p>
+            <div className="type-body text-muted-foreground">{subtitle}</div>
           )}
         </div>
       </div>
@@ -32,11 +33,11 @@ export function ConsentFrame({ title, subtitle, children }: ConsentFrameProps) {
   );
 }
 
-export function ConsentMessage({ title, description }: { title: string; description: string }) {
-  return <ConsentFrame title={title} subtitle={description} />;
+export function ConnectMessage({ title, description }: { title: string; description: string }) {
+  return <ConnectFrame title={title} subtitle={description} />;
 }
 
-export function ConsentSkeleton() {
+export function ConnectSkeleton() {
   return (
     <LoadingRegion label="Loading request">
       <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">

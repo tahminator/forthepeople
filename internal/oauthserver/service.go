@@ -11,6 +11,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/oauth"
 	"github.com/tahminator/forthepeople/internal/telemetry"
@@ -28,30 +29,40 @@ const (
 
 type ProtectedResource struct {
 	URL           string
-	MetadataPath  string
 	Scopes        []oauth.Scope
 	DefaultScopes []oauth.Scope
 	RequiredScope oauth.Scope
-}
-
-func MCPResource(publicURL string, scopes []oauth.Scope, required oauth.Scope) ProtectedResource {
-	return ProtectedResource{
-		URL:           publicURL + "/mcp",
-		MetadataPath:  MCPResourceMetadataPath,
-		Scopes:        scopes,
-		DefaultScopes: scopes,
-		RequiredScope: required,
-	}
 }
 
 type Config struct {
 	App             string
 	Scopes          oauth.Scopes
 	Issuer          string
+	ConsentPath     string
 	Resources       []ProtectedResource
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
 	GrantMaxAge     time.Duration
+}
+
+type Member struct {
+	Email string
+	Name  *string
+}
+
+type Members interface {
+	Member(ctx context.Context, userID uuid.UUID, resource string) (Member, error)
+}
+
+type AccessTokenSigner interface {
+	Sign(claims accesstoken.Claims) (string, error)
+}
+
+type Dependencies struct {
+	Fetcher  clientMetadataFetcher
+	Signer   AccessTokenSigner
+	Members  Members
+	Recorder telemetry.Recorder
 }
 
 type Repositories struct {
@@ -72,19 +83,23 @@ type Service struct {
 	grants         GrantStore
 	tokens         TokenStore
 	fetcher        clientMetadataFetcher
+	signer         AccessTokenSigner
+	members        Members
 	recorder       telemetry.Recorder
 	now            func() time.Time
 }
 
-func NewService(cfg Config, repos Repositories, fetcher clientMetadataFetcher, recorder telemetry.Recorder) *Service {
+func NewService(cfg Config, repos Repositories, deps Dependencies) *Service {
 	return &Service{
 		cfg:            cfg,
 		clients:        repos.Clients,
 		authorizations: repos.Authorizations,
 		grants:         repos.Grants,
 		tokens:         repos.Tokens,
-		fetcher:        fetcher,
-		recorder:       recorder,
+		fetcher:        deps.Fetcher,
+		signer:         deps.Signer,
+		members:        deps.Members,
+		recorder:       deps.Recorder,
 		now:            time.Now,
 	}
 }
@@ -288,19 +303,14 @@ func (s *Service) Authorize(ctx context.Context, request AuthorizeRequest) (Auth
 		return fail(oauth.ErrInvalidRequest, "state is too long")
 	}
 
-	resource := s.cfg.Resources[0]
-	if request.Resource != "" {
-		found, ok := s.resource(normalizeResource(request.Resource))
-		if !ok {
-			return fail(oauth.ErrInvalidTarget, "resource must be "+resource.URL)
-		}
-
-		resource = found
-	}
-
 	scopes, err := s.cfg.Scopes.Parse(request.Scope)
 	if err != nil {
 		return fail(oauth.ErrInvalidScope, err.Error())
+	}
+
+	resource, ok := s.targetOf(normalizeResource(request.Resource), scopes)
+	if !ok {
+		return fail(oauth.ErrInvalidTarget, "resource must be one of "+s.resourceURLs())
 	}
 
 	if len(scopes) == 0 {
@@ -342,6 +352,7 @@ func (s *Service) Authorize(ctx context.Context, request AuthorizeRequest) (Auth
 type PendingConsent struct {
 	Client      Client
 	RedirectURI string
+	Resource    string
 	Scopes      []oauth.Scope
 	ExpiresAt   time.Time
 }
@@ -365,6 +376,7 @@ func (s *Service) PendingRequest(ctx context.Context, requestToken string) (Pend
 	return PendingConsent{
 		Client:      client,
 		RedirectURI: authorization.RedirectURI,
+		Resource:    authorization.Resource,
 		Scopes:      scopes,
 		ExpiresAt:   authorization.ExpiresAt,
 	}, nil
@@ -395,6 +407,10 @@ func (s *Service) Approve(ctx context.Context, userID uuid.UUID, requestToken st
 
 	if !slices.Contains(approved, resource.RequiredScope) || !oauth.Subset(approved, requested) {
 		return "", fmt.Errorf("%w: approve %s and only scopes the app asked for", errs.ErrConflict, resource.RequiredScope)
+	}
+
+	if _, err := s.members.Member(ctx, userID, resource.URL); err != nil {
+		return "", err
 	}
 
 	scope := catalog.Format(approved)
@@ -471,6 +487,10 @@ func (s *Service) RevokeGrant(ctx context.Context, userID, grantID uuid.UUID) er
 	return s.grants.Delete(ctx, userID, grantID)
 }
 
+func (s *Service) RevokeResources(ctx context.Context, userID uuid.UUID, resources []string) error {
+	return s.grants.DeleteByUserResources(ctx, userID, resources)
+}
+
 func appendQuery(rawURL string, values url.Values) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -488,6 +508,34 @@ func appendQuery(rawURL string, values url.Values) string {
 	parsed.RawQuery = query.Encode()
 
 	return parsed.String()
+}
+
+func (s *Service) targetOf(requested string, scopes []oauth.Scope) (ProtectedResource, bool) {
+	if requested != "" {
+		return s.resource(requested)
+	}
+
+	if len(scopes) == 0 {
+		return ProtectedResource{}, false
+	}
+
+	for _, resource := range s.cfg.Resources {
+		if oauth.Subset(scopes, resource.Scopes) {
+			return resource, true
+		}
+	}
+
+	return ProtectedResource{}, false
+}
+
+func (s *Service) resourceURLs() string {
+	urls := make([]string, 0, len(s.cfg.Resources))
+
+	for _, resource := range s.cfg.Resources {
+		urls = append(urls, resource.URL)
+	}
+
+	return strings.Join(urls, ", ")
 }
 
 func (s *Service) resource(url string) (ProtectedResource, bool) {

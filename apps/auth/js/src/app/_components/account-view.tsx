@@ -1,4 +1,4 @@
-import { ShieldIcon, UserRoundIcon } from "lucide-react";
+import { PlugIcon, ShieldIcon, UserRoundIcon } from "lucide-react";
 
 import {
   ListLinkRow,
@@ -44,6 +44,21 @@ export function AccountView({ me }: { me: Me }) {
           me.apps.map((app) => <AppRow key={app.app} app={app} />)
         )}
       </ListSection>
+
+      {me.apps.length === 0 ? null : (
+        <ListSection footer="AI apps such as Claude that can use your apps for you.">
+          <ListLinkRow
+            to="/apps"
+            leading={
+              <span className="flex size-10 items-center justify-center rounded-xl bg-chart-2/15 text-chart-2 [&_svg]:size-5">
+                <PlugIcon />
+              </span>
+            }
+            title="Connected apps"
+            chevron
+          />
+        </ListSection>
+      )}
 
       {me.manages.length === 0 ? null : (
         <ListSection>

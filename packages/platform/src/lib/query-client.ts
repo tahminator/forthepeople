@@ -36,7 +36,7 @@ export function createQueryClient({ router, config, gcTime }: QueryClientOptions
   });
 
   function handleError(error: unknown) {
-    if (problemStatus(error) !== 401 || router().state.location.pathname === "/consent") {
+    if (problemStatus(error) !== 401) {
       return;
     }
 

@@ -1,14 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 
-import { $api } from "@forthepeople/platform/lib/api/client";
-import { flattenPages, nextPage, pageSize } from "@forthepeople/platform/lib/queries/pagination";
+import { $api } from "@/lib/api/client";
+import { requestLength } from "@/lib/queries/requests";
+
+const pageSize = 25;
 
 export function useAuthorizationRequest(requestId: string) {
   return $api.useQuery(
     "get",
     "/api/oauth/requests/{requestId}",
     { params: { path: { requestId } } },
-    { retry: false, refetchOnWindowFocus: false },
+    { enabled: requestId.length === requestLength, retry: false, refetchOnWindowFocus: false },
   );
 }
 
@@ -28,8 +30,8 @@ export function useGrants() {
     {
       pageParamName: "page",
       initialPageParam: 1,
-      getNextPageParam: nextPage,
-      select: (data) => flattenPages(data),
+      getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
+      select: (data) => data.pages.flatMap((page) => page.items),
     },
   );
 }

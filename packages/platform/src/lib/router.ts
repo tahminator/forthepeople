@@ -6,7 +6,6 @@ import type { AppConfig } from "@forthepeople/platform/lib/app-config";
 import { reachServer } from "@forthepeople/platform/lib/pwa/server-path";
 
 const sharedMovedPaths: Partial<Record<string, string>> = {
-  "/apps": "/settings/apps",
   "/admin": "/settings/admin",
 };
 
@@ -18,15 +17,6 @@ export function initialEntry(movedPaths: Partial<Record<string, string>> = {}): 
 }
 
 export const loginRoute: RouteObject = { path: "/login", Component: LoginPage };
-
-export const consentRoute: RouteObject = {
-  path: "/consent",
-  lazy: async () => {
-    const { ConsentPage } = await import("@forthepeople/platform/components/consent/consent-page");
-
-    return { Component: ConsentPage };
-  },
-};
 
 export const termsRoute: RouteObject = {
   path: "/terms",
@@ -56,15 +46,6 @@ export const accountRoute: RouteObject = {
   },
 };
 
-export const appsRoute: RouteObject = {
-  path: "apps",
-  lazy: async () => {
-    const { AppsPage } = await import("@forthepeople/platform/components/apps/apps-page");
-
-    return { Component: AppsPage };
-  },
-};
-
 export function serverPathRoute({ name, serverPaths }: AppConfig): RouteObject {
   return {
     path: "*",
@@ -84,7 +65,7 @@ export function serverPathRoute({ name, serverPaths }: AppConfig): RouteObject {
 }
 
 export function syncAddressBar(router: DataRouter, addressablePaths: string[]): void {
-  const addressable = new Set(["/consent", ...addressablePaths]);
+  const addressable = new Set(addressablePaths);
 
   const sync = (location: Location) => {
     const url = addressable.has(location.pathname) ? createPath(location) : "/";

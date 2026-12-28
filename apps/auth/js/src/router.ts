@@ -15,9 +15,25 @@ export const router = createBrowserRouter([
       { path: "/login", Component: LoginPage },
       { path: "/consent", Component: ContinuePage },
       {
+        path: "/connect",
+        lazy: async () => {
+          const { ConnectPage } = await import("@/app/connect/connect.Page");
+
+          return { Component: ConnectPage };
+        },
+      },
+      {
         Component: AuthenticatedLayout,
         children: [
           { path: "/", Component: HomePage },
+          {
+            path: "/apps",
+            lazy: async () => {
+              const { AppsPage } = await import("@/app/apps/apps.Page");
+
+              return { Component: AppsPage };
+            },
+          },
           {
             path: "/admin",
             lazy: async () => {

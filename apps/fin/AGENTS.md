@@ -9,7 +9,7 @@ fin is a personal finance tracker, one of the apps in the forthepeople monorepo:
 - [STYLEGUIDE.md](STYLEGUIDE.md): fin's own rules on top of it (money, Plaid and Alpaca, provider credentials).
 - [agents/plan/](agents/plan): build plans, the source of truth for behavior, endpoints, configuration, milestones and deployment.
   - [init.md](agents/plan/init.md): the base application, CI/CD included (§12, now the pipeline shared by every app).
-  - [mcp.md](agents/plan/mcp.md): the MCP server and its OAuth authorization server at `/mcp`.
+  - [mcp.md](agents/plan/mcp.md): the MCP server at `/mcp`; since [auth.md](../../agents/plan/auth.md), auth is its OAuth authorization server.
   - [investments.md](agents/plan/investments.md): investment sync, Alpaca market data and the Investments tab.
   - [onboarding.md](agents/plan/onboarding.md): per-user Plaid and Alpaca keys entered during onboarding, and the admin-managed allow-list.
   - [budgets.md](agents/plan/budgets.md): category budgets, over-budget alerts in the app, and Web Push notifications.

@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"uuid"
 
+	"github.com/tahminator/forthepeople/internal/accesstoken"
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/oauth"
 	"github.com/tahminator/forthepeople/internal/telemetry"
@@ -105,7 +107,13 @@ func (s *Service) exchangeCode(ctx context.Context, client Client, request Token
 		return IssuedTokens{}, invalid
 	}
 
-	return s.issueTokens(ctx, *authorization.GrantID, *authorization.UserID, authorization.Scope)
+	return s.issueTokens(ctx, issue{
+		ClientID: client.ID,
+		GrantID:  *authorization.GrantID,
+		UserID:   *authorization.UserID,
+		Resource: authorization.Resource,
+		Scope:    authorization.Scope,
+	})
 }
 
 func (s *Service) rejectReusedCode(ctx context.Context, codeHash []byte) error {
@@ -161,7 +169,13 @@ func (s *Service) exchangeRefresh(ctx context.Context, client Client, request To
 		scopes = requested
 	}
 
-	return s.issueTokens(ctx, record.GrantID, record.UserID, s.cfg.Scopes.Format(scopes))
+	return s.issueTokens(ctx, issue{
+		ClientID: client.ID,
+		GrantID:  record.GrantID,
+		UserID:   record.UserID,
+		Resource: record.Resource,
+		Scope:    s.cfg.Scopes.Format(scopes),
+	})
 }
 
 func (s *Service) rejectReusedRefresh(ctx context.Context, tokenHash []byte) error {
@@ -185,39 +199,70 @@ func (s *Service) rejectReusedRefresh(ctx context.Context, tokenHash []byte) err
 	return errTokenReuse
 }
 
-func (s *Service) issueTokens(ctx context.Context, grantID, userID uuid.UUID, scope string) (IssuedTokens, error) {
-	accessToken := s.cfg.App + "_at_" + token.Random()
-	refreshToken := s.cfg.App + "_rt_" + token.Random()
-	now := s.now()
+type issue struct {
+	ClientID string
+	GrantID  uuid.UUID
+	UserID   uuid.UUID
+	Resource string
+	Scope    string
+}
 
-	err := s.tokens.Create(
-		ctx,
-		NewToken{
-			GrantID:   grantID,
-			UserID:    userID,
-			Kind:      TokenKindAccess,
-			TokenHash: token.Hash(accessToken),
-			Scope:     scope,
-			ExpiresAt: now.Add(s.cfg.AccessTokenTTL),
-		},
-		NewToken{
-			GrantID:   grantID,
-			UserID:    userID,
-			Kind:      TokenKindRefresh,
-			TokenHash: token.Hash(refreshToken),
-			Scope:     scope,
-			ExpiresAt: now.Add(s.cfg.RefreshTokenTTL),
-		},
-	)
+func (s *Service) issueTokens(ctx context.Context, grant issue) (IssuedTokens, error) {
+	member, err := s.members.Member(ctx, grant.UserID, grant.Resource)
+	if errors.Is(err, errs.ErrNotAllowed) {
+		if err := s.grants.DeleteByID(ctx, grant.GrantID); err != nil {
+			return IssuedTokens{}, err
+		}
+
+		return IssuedTokens{}, oauth.NewError(oauth.ErrInvalidGrant, "this person no longer has access to "+grant.Resource)
+	}
+
 	if err != nil {
 		return IssuedTokens{}, err
+	}
+
+	now := s.now()
+
+	accessToken, err := s.signer.Sign(accesstoken.Claims{
+		Issuer:    s.cfg.Issuer,
+		Subject:   grant.UserID,
+		Audience:  grant.Resource,
+		Email:     member.Email,
+		Name:      member.Name,
+		ClientID:  grant.ClientID,
+		GrantID:   grant.GrantID,
+		Scope:     grant.Scope,
+		ID:        token.Random(),
+		IssuedAt:  now.Unix(),
+		ExpiresAt: now.Add(s.cfg.AccessTokenTTL).Unix(),
+	})
+	if err != nil {
+		return IssuedTokens{}, fmt.Errorf("sign access token: %w", err)
+	}
+
+	refreshToken := s.cfg.App + "_rt_" + token.Random()
+
+	err = s.tokens.Create(ctx, NewToken{
+		GrantID:   grant.GrantID,
+		UserID:    grant.UserID,
+		Kind:      TokenKindRefresh,
+		TokenHash: token.Hash(refreshToken),
+		Scope:     grant.Scope,
+		ExpiresAt: now.Add(s.cfg.RefreshTokenTTL),
+	})
+	if err != nil {
+		return IssuedTokens{}, err
+	}
+
+	if err := s.grants.TouchLastUsed(ctx, grant.GrantID); err != nil {
+		slog.WarnContext(ctx, "touch oauth grant", "grant_id", grant.GrantID, "err", err)
 	}
 
 	return IssuedTokens{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresIn:    int(s.cfg.AccessTokenTTL.Seconds()),
-		Scope:        scope,
+		Scope:        grant.Scope,
 	}, nil
 }
 
@@ -264,42 +309,6 @@ func (s *Service) Revoke(ctx context.Context, raw, clientID, clientSecret string
 	}
 
 	return s.tokens.DeleteByHash(ctx, tokenHash)
-}
-
-func (s *Service) VerifyAccessToken(ctx context.Context, raw string) (oauth.AccessGrant, error) {
-	return s.VerifyAccessTokenFor(ctx, raw, s.cfg.Resources[0].URL)
-}
-
-func (s *Service) VerifyAccessTokenFor(ctx context.Context, raw, resource string) (oauth.AccessGrant, error) {
-	if resource == "" {
-		return oauth.AccessGrant{}, oauth.ErrInvalidAccessToken
-	}
-
-	record, err := s.tokens.FindAccess(ctx, token.Hash(raw))
-	if errors.Is(err, errs.ErrNotFound) {
-		return oauth.AccessGrant{}, oauth.ErrInvalidAccessToken
-	}
-
-	if err != nil {
-		return oauth.AccessGrant{}, err
-	}
-
-	if record.Resource != resource {
-		return oauth.AccessGrant{}, oauth.ErrInvalidAccessToken
-	}
-
-	if err := s.grants.TouchLastUsed(ctx, record.GrantID); err != nil {
-		slog.WarnContext(ctx, "touch oauth grant", "grant_id", record.GrantID, "err", err)
-	}
-
-	return oauth.AccessGrant{
-		User:      record.User,
-		GrantID:   record.GrantID,
-		ClientID:  record.ClientID,
-		Resource:  record.Resource,
-		Scopes:    s.intersectScopes(record.TokenScope, record.GrantScope),
-		ExpiresAt: record.ExpiresAt,
-	}, nil
 }
 
 func (s *Service) deleteExpired(ctx context.Context) {

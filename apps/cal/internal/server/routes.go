@@ -8,8 +8,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/cal/internal/domain"
 	"github.com/tahminator/forthepeople/apps/cal/internal/handler"
 	"github.com/tahminator/forthepeople/apps/cal/internal/mcpserver"
+	"github.com/tahminator/forthepeople/internal/envconfig"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
+	"github.com/tahminator/forthepeople/internal/mcpkit"
 	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/session"
 	"github.com/tahminator/forthepeople/internal/users"
@@ -32,8 +33,7 @@ type Handlers struct {
 	FreeBusy       *handler.FreeBusyHandler
 	Sync           *handler.SyncHandler
 	Embed          *handler.EmbedHandler
-	OAuth          *oauthserver.Handler
-	OAuthConsent   *oauthserver.ConsentHandler
+	Resources      []mcpkit.Resource
 	MCP            http.Handler
 	RequireSession func(ctx huma.Context, next func(huma.Context))
 	SPA            http.Handler
@@ -45,6 +45,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
 	mux.HandleFunc("POST /auth/events", h.SSO.Events)
 	mux.HandleFunc("GET /auth/admin", h.SSO.Access)
+	mux.HandleFunc("GET /auth/apps", h.SSO.Apps)
 	mux.HandleFunc("GET /accounts/google/start", h.Accounts.GoogleStart)
 	mux.HandleFunc("GET /accounts/google/callback", h.Accounts.GoogleCallback)
 	mux.HandleFunc("GET /accounts/google/finish", h.Accounts.GoogleFinish)
@@ -70,17 +71,14 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Contacts.Register(authed)
 	h.FreeBusy.Register(authed)
 	h.Sync.Register(authed)
-	h.OAuthConsent.Register(authed)
 
-	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
+	mcpkit.DocumentResources(api, Resources("", envconfig.DefaultSSOURL)...)
 	mcpserver.Document(api)
 
-	if h.OAuth != nil {
-		oauthserver.RegisterRoutes(mux, h.OAuth)
-	}
+	mcpkit.RegisterResources(mux, h.Resources...)
 
 	if h.MCP != nil {
-		oauthserver.RegisterMCPRoute(mux, h.MCP, h.OAuth)
+		mcpkit.RegisterRoute(mux, h.MCP)
 	}
 
 	if h.EmbedPage != nil {
