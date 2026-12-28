@@ -21,6 +21,8 @@ var skippedDirs = map[string]bool{
 var (
 	revealAllowed = []string{
 		"internal/secret/",
+		"apps/auth/internal/service/",
+		"apps/auth/internal/handler/",
 		"apps/cal/internal/service/",
 		"apps/cal/internal/calendar/",
 		"apps/cal/internal/travel/",
@@ -34,6 +36,9 @@ var (
 	}
 
 	ciphertextAllowed = []string{
+		"apps/auth/internal/domain/",
+		"apps/auth/internal/repository/",
+		"apps/auth/internal/service/",
 		"apps/cal/internal/domain/",
 		"apps/cal/internal/repository/",
 		"apps/cal/internal/service/",

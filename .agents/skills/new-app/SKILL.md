@@ -1,11 +1,11 @@
 ---
 name: new-app
-description: How to add a new app to the forthepeople monorepo and take it to production, from its subdomain and database through the plan, the app PR, the Kubernetes manifests and secrets, to testing with /try. Use when asked to make, start, scaffold or deploy a new app next to cal, eml, fin and sklcreds.
+description: How to add a new app to the forthepeople monorepo and take it to production, from its subdomain and database through the plan, the app PR, the Kubernetes manifests and secrets, to testing with /try. Use when asked to make, start, scaffold or deploy a new app next to auth, cal, eml, fin and sklcreds.
 ---
 
 # New app
 
-A new app joins cal, eml, fin and sklcreds in this monorepo. It follows the same [STYLEGUIDE.md](../../../STYLEGUIDE.md) and design language, and has its own database, image, release tags and subdomain, `<app>.tahmid.io`.
+A new app joins auth, cal, eml, fin and sklcreds in this monorepo. It follows the same [STYLEGUIDE.md](../../../STYLEGUIDE.md) and design language, and has its own database, image, release tags and subdomain, `<app>.tahmid.io`.
 
 The work spans three repositories:
 

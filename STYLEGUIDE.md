@@ -1,6 +1,6 @@
 # forthepeople Style Guide
 
-These are the engineering conventions and technical constraints shared by cal, eml, fin and sklcreds. Each app's style guide ([cal](apps/cal/STYLEGUIDE.md), [eml](apps/eml/STYLEGUIDE.md), [fin](apps/fin/STYLEGUIDE.md), [sklcreds](apps/sklcreds/STYLEGUIDE.md)) adds only the rules specific to that app. The plans under `apps/<app>/agents/plan/` remain the source for feature behavior, endpoint details, milestones, and deployment configuration. These conventions describe the intended design; they do not imply every part is already implemented.
+These are the engineering conventions and technical constraints shared by auth, cal, eml, fin and sklcreds. Each app's style guide ([auth](apps/auth/STYLEGUIDE.md), [cal](apps/cal/STYLEGUIDE.md), [eml](apps/eml/STYLEGUIDE.md), [fin](apps/fin/STYLEGUIDE.md), [sklcreds](apps/sklcreds/STYLEGUIDE.md)) adds only the rules specific to that app. The plans under `apps/<app>/agents/plan/` remain the source for feature behavior, endpoint details, milestones, and deployment configuration. These conventions describe the intended design; they do not imply every part is already implemented.
 
 Paths below are relative to the repository root. `apps/<app>/...` means each app's copy; bare `internal/...` and `packages/...` are the shared code.
 
@@ -136,7 +136,7 @@ CI enforces the first three rules and the data rule below with `.github/scripts/
 - Make each migration safe to re-run after a partial failure with `IF NOT EXISTS` and `IF EXISTS`. Create an index on a large table with `CREATE INDEX CONCURRENTLY` as the only statement in its migration.
 - Order the work as DB PR first, then the app PR that depends on it. The app PR can be open meanwhile, but it is rebased, tried and merged only after the DB PR is merged, so no image ever runs ahead of its schema.
 - Roll back with a follow-up DB-only PR that applies the reverse change as a new migration, not with `/revert` down-migrations. Down files still exist for local development and the CI migration test, but production only moves forward.
-- Shared tables (`users`' core columns, `sessions`, `rate_limits`, `push_subscriptions` and the four `oauth_*` tables) change only through the same migration in every app, in one DB PR. The migration test checks them against `.github/scripts/src/test/migrations/shared-schema.json`; regenerate it with `bun run .github/scripts/src/test/migrations --app <app> --updateSharedSchema` after an intended change. See [AGENTS.md](AGENTS.md#shared-tables).
+- Shared tables (`users`' core columns, `sessions`, `rate_limits`, `push_subscriptions`, the four `oauth_*` tables and `sso_applied_events`) change only through the same migration in every app, in one DB PR. The migration test checks them against `.github/scripts/src/test/migrations/shared-schema.json`; regenerate it with `bun run .github/scripts/src/test/migrations --app <app> --updateSharedSchema` after an intended change. See [AGENTS.md](AGENTS.md#shared-tables).
 
 ### DB PR merge queue
 

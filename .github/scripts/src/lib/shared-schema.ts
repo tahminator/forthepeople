@@ -14,6 +14,7 @@ const SHARED_TABLES: Record<string, readonly string[] | undefined> = {
   oauth_grants: undefined,
   oauth_authorizations: undefined,
   oauth_tokens: undefined,
+  sso_applied_events: undefined,
 };
 
 type TableSchema = {

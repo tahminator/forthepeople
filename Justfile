@@ -1,7 +1,10 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-apps := "cal eml fin sklcreds"
+apps := "auth cal eml fin sklcreds"
 shared_go := "./internal/... ./cmd/... ./tools/..."
+
+[doc("Single sign-on service recipes: just auth <recipe>")]
+mod auth 'apps/auth'
 
 [doc("Calendar app recipes: just cal <recipe>")]
 mod cal 'apps/cal'

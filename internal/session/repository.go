@@ -91,3 +91,17 @@ func (r *SessionRepository) DeleteExpired(ctx context.Context) error {
 
 	return nil
 }
+
+const deleteSessionByID = `
+DELETE FROM sessions
+WHERE id = $1;
+`
+
+func (r *SessionRepository) DeleteByID(ctx context.Context, id uuid.UUID) error {
+	_, err := r.pool.Exec(ctx, deleteSessionByID, id)
+	if err != nil {
+		return fmt.Errorf("delete session: %w", err)
+	}
+
+	return nil
+}
