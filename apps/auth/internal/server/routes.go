@@ -6,8 +6,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/handler"
+	"github.com/tahminator/forthepeople/apps/auth/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 	"github.com/tahminator/forthepeople/internal/session"
 )
 

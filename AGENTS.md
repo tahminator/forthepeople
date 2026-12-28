@@ -30,7 +30,7 @@ forthepeople is one repository for four self-hosted PWAs, [cal](apps/cal) (calen
 │       ├── Justfile           the app's recipes, run as `just <app> <recipe>`
 │       └── README.md, AGENTS.md, STYLEGUIDE.md
 ├── internal/                  shared Go
-│   ├── users, session, oauthserver, pushsub, ratelimit   vertical feature slices: models, stores, pgx repositories, services, handlers (only auth runs oauthserver)
+│   ├── users, session, pushsub, ratelimit   vertical feature slices: models, stores, pgx repositories, services, handlers
 │   ├── httpkit, pgkit, schedule, token                   plumbing: API setup, paging, problems, SPA, ops endpoints; Postgres; cron loops; tokens
 │   ├── errs                                              shared sentinel errors
 │   ├── oauth, identity, encryption, secret, push, envconfig, telemetry, mcpkit   leaf libraries
@@ -51,7 +51,7 @@ Put code in `internal/` or `packages/` only when every app needs the same behavi
 
 - Shared code never names an app or its concepts: no calendars, mailboxes, Plaid, embeds or app scopes. `internal/` and `packages/` never import app code; `@forthepeople/platform` reaches each app's generated API types only through the `@app/api-schema` alias, which every app points at its own `schema.gen.ts`.
 - These always stay in the app: the terms date (`domain.TermsUpdatedAt`), OAuth and MCP scopes, protected OAuth resources (`internal/server/oauth.go`, such as cal's embed resource), telemetry route groups, error mappings (`handler/errors.go`, `mcpserver/registry.go`), the app's server paths (`js/src/server-paths.ts`), the app's settings rows and groups, its `AppConfig` (`js/src/app-config.tsx`) and its terms text.
-- Shared pieces take app specifics as parameters: `session.RequireTerms(api, app, termsUpdatedAt)`, `oauthserver.Config.Resources`, `httpkit.RouteGrouper(authPrefixes...)`, `mcpkit.Call.MapError`, `SettingsLayout` groups, `serverPathPatterns(appPaths)`, `registerAppServiceWorker({ serverPaths, extraRoutes })`.
+- Shared pieces take app specifics as parameters: `session.RequireTerms(api, app, termsUpdatedAt)`, `httpkit.RouteGrouper(authPrefixes...)`, `mcpkit.Call.MapError`, `SettingsLayout` groups, `serverPathPatterns(appPaths)`, `registerAppServiceWorker({ serverPaths, extraRoutes })`.
 - In the frontend, `@forthepeople/ui` holds components with no API knowledge, and `@forthepeople/platform` holds features that call the shared API. Lint forbids ui from importing platform, React Query, OpenAPI or the API schema.
 - A change to shared code affects every app that depends on it: CI runs each one (see [Commands](#commands) to run the same checks locally).
 

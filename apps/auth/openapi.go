@@ -9,10 +9,10 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/auth/internal/domain"
 	"github.com/tahminator/forthepeople/apps/auth/internal/handler"
+	"github.com/tahminator/forthepeople/apps/auth/internal/oauthserver"
 	"github.com/tahminator/forthepeople/apps/auth/internal/server"
 	"github.com/tahminator/forthepeople/apps/auth/internal/service"
 	"github.com/tahminator/forthepeople/internal/envconfig"
-	"github.com/tahminator/forthepeople/internal/oauthserver"
 )
 
 func printOpenAPI(out io.Writer) error {

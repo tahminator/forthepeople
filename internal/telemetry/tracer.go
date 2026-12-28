@@ -20,7 +20,6 @@ type queryStart struct {
 }
 
 var sharedRepositoryPackages = []string{
-	"github.com/tahminator/forthepeople/internal/oauthserver",
 	"github.com/tahminator/forthepeople/internal/pgkit",
 	"github.com/tahminator/forthepeople/internal/pushsub",
 	"github.com/tahminator/forthepeople/internal/ratelimit",

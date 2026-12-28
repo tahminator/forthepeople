@@ -25,7 +25,7 @@ Scopes are prefixed with the app, so one catalog holds them all. A request witho
 
 ## 3. Protocol
 
-`internal/oauthserver` (shared code, now run only by auth; depguard `apps-oauth` keeps it out of the apps) serves, on auth's origin:
+`internal/oauthserver` (shared code until the cleanup, then moved to `apps/auth/internal/oauthserver`, its only user) serves, on auth's origin:
 
 - `GET /.well-known/oauth-authorization-server` (and `/.well-known/openid-configuration`): issuer `https://auth.tahmid.io`, every scope.
 - `GET /oauth/authorize`: as before (client ID metadata documents or registered clients, PKCE S256, exact redirect URI), then `303` to `/connect?request=<43 characters>`.
