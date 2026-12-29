@@ -4,6 +4,7 @@ import {
   Columns3Icon,
   Columns4Icon,
   ListIcon,
+  ListTodoIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router";
@@ -28,12 +29,15 @@ export function TabBar() {
   return (
     <SharedTabBar
       label="Views"
-      items={calendarViews.map((entry) => ({
-        to: `${entry.path}${query}`,
-        label: entry.label,
-        shortcut: viewShortcuts[entry.view],
-        icon: viewIcons[entry.view],
-      }))}
+      items={[
+        ...calendarViews.map((entry) => ({
+          to: `${entry.path}${query}`,
+          label: entry.label,
+          shortcut: viewShortcuts[entry.view],
+          icon: viewIcons[entry.view],
+        })),
+        { to: `/tasks${query}`, label: "Tasks", icon: <ListTodoIcon className="size-6" /> },
+      ]}
     />
   );
 }

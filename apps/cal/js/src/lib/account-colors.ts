@@ -13,6 +13,14 @@ export const accountColorOptions: readonly AccountColorOption[] = [
   { value: "pink", label: "Pink" },
 ];
 
+export const accountColorValue: Record<AccountColor, string> = {
+  blue: "var(--chart-1)",
+  gray: "var(--chart-2)",
+  indigo: "var(--chart-3)",
+  teal: "var(--chart-4)",
+  pink: "var(--chart-5)",
+};
+
 export const accountColorClass: Record<AccountColor, string> = {
   blue: "bg-chart-1",
   gray: "bg-chart-2",

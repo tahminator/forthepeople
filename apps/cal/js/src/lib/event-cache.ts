@@ -8,6 +8,7 @@ export const eventCache = createQueryCache({
     range: { path: "/api/events", limit: 60, label: "Date ranges" },
     event: { path: "/api/events/{eventId}", limit: 300, label: "Events" },
     calendars: { path: "/api/calendars", limit: 1, label: "Calendar lists" },
+    tasks: { path: "/api/tasks", limit: 1, label: "Task lists" },
   },
 });
 

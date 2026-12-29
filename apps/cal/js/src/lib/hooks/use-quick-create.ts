@@ -4,160 +4,89 @@ import { toast } from "sonner";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 import { HOUR_MS } from "@/lib/calendar-time";
-import {
-  allDayRange,
-  draftSummary,
-  formStateToBody,
-  fromInputValue,
-  newEventFormState,
-  withEventType,
-  withTimedRange,
-} from "@/lib/draft-fields";
-import type { DraftEventType, DraftFormState } from "@/lib/draft-fields";
+import { withTimedRange } from "@/lib/draft-fields";
+import type { DraftFormState } from "@/lib/draft-fields";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
+import { useSaveQuickEvent } from "@/lib/hooks/use-save-quick-event";
+import { useSaveQuickTask } from "@/lib/hooks/use-save-quick-task";
 import { newEventStart } from "@/lib/new-event-start";
-import { useCreateDraft, useSaveDraft, useUpdateDraft } from "@/lib/queries/drafts";
-import { placeholderEvent, useOptimisticEvents } from "@/lib/queries/optimistic-events";
-import type { EventDraft } from "@/lib/types/api";
-
-export interface QuickDraft {
-  start: Date;
-  end: Date;
-  form: DraftFormState;
-}
-
-function timedRange(form: DraftFormState, prev: QuickDraft): { start: Date; end: Date } {
-  if (form.allDay) {
-    return { start: prev.start, end: prev.end };
-  }
-
-  const start = new Date(fromInputValue(form.startValue, false, prev.start.toISOString()));
-  const end = new Date(fromInputValue(form.endValue, false, prev.end.toISOString()));
-
-  return end > start ? { start, end } : { start, end: new Date(start.getTime() + HOUR_MS) };
-}
-
-function placeholderFor(quick: QuickDraft) {
-  const { form } = quick;
-  const range = form.allDay ? allDayRange(form, quick.start) : quick;
-
-  return placeholderEvent({
-    start: range.start,
-    end: range.end,
-    summary: draftSummary(form) || "New event",
-    allDay: form.allDay,
-    eventType: form.eventType,
-  });
-}
-
-function usePersistQuickDraft() {
-  const createDraft = useCreateDraft();
-  const updateDraft = useUpdateDraft();
-
-  const persist = async (quick: QuickDraft, calendarId: string): Promise<EventDraft> => {
-    const created = await createDraft.mutateAsync({
-      body: {
-        mode: "new",
-        ...(calendarId === "" ? {} : { calendarId }),
-        start: quick.start.toISOString(),
-        end: quick.end.toISOString(),
-        allDay: false,
-        timeZone: quick.form.timeZone,
-        eventType: quick.form.eventType,
-      },
-    });
-
-    return updateDraft.mutateAsync({
-      params: { path: { draftId: created.id } },
-      body: formStateToBody(
-        { ...quick.form, summary: draftSummary(quick.form), calendarId },
-        created,
-        created.version,
-      ),
-    });
-  };
-
-  return { persist, persisting: createDraft.isPending || updateDraft.isPending };
-}
+import { gridDraft, withForm, withQuickType, withSlot } from "@/lib/quick-draft";
+import type { QuickCreateType, QuickDraft, QuickTask } from "@/lib/quick-draft";
 
 export function useQuickCreateState() {
-  const { persist, persisting } = usePersistQuickDraft();
-  const saveDraft = useSaveDraft();
-  const cache = useOptimisticEvents();
+  const { saveEvent, saving } = useSaveQuickEvent();
+  const { taskLists, defaultListKey, saveTask } = useSaveQuickTask();
   const { calendars, outOfOfficeCalendars, defaultCalendarId } = useNewEventCalendars();
   const [draft, setDraft] = useState<QuickDraft | null>(null);
+  const defaults = {
+    calendarId: defaultCalendarId,
+    listKey: defaultListKey,
+    outOfOfficeCalendars,
+  };
 
-  const save = async () => {
-    if (draft === null) {
+  const update = (change: (prev: QuickDraft) => QuickDraft) => {
+    setDraft((prev) => (prev === null ? prev : change(prev)));
+  };
+
+  const save = async (pending: QuickDraft) => {
+    if (pending.task !== null && pending.form.summary.trim() === "") {
+      toast.error("Give the task a title");
+
       return;
     }
-
-    const pending = draft;
-    const rollback = cache.insert(placeholderFor(pending));
 
     setDraft(null);
 
     try {
-      const stored = await persist(pending, pending.form.calendarId || defaultCalendarId);
-
-      await saveDraft.mutateAsync({ params: { path: { draftId: stored.id } } });
+      await (pending.task === null
+        ? saveEvent(pending, pending.form.calendarId || defaultCalendarId)
+        : saveTask(pending.task, pending.form));
     } catch (error) {
-      rollback();
       setDraft(pending);
-      toast.error("Couldn’t save event", { description: errorMessage(error) });
+      toast.error(pending.task === null ? "Couldn’t save event" : "Couldn’t save task", {
+        description: errorMessage(error),
+      });
     }
-  };
-
-  const begin = (start: Date, end = new Date(start.getTime() + HOUR_MS)) => {
-    setDraft((prev) => ({
-      start,
-      end,
-      form:
-        prev === null
-          ? newEventFormState(start, end)
-          : withTimedRange({ ...prev.form, allDay: false }, start, end),
-    }));
-  };
-
-  const setType = (eventType: DraftEventType) => {
-    setDraft((prev) =>
-      prev === null
-        ? prev
-        : {
-            ...prev,
-            form: withEventType(
-              { ...prev.form, calendarId: prev.form.calendarId || defaultCalendarId },
-              eventType,
-              outOfOfficeCalendars,
-            ),
-          },
-    );
   };
 
   return {
     draft,
-    busy: persisting,
+    gridDraft: gridDraft(draft),
+    busy: saving,
     calendars,
     outOfOfficeCalendars,
-    setType,
+    taskLists,
     calendarId: draft === null ? "" : draft.form.calendarId || defaultCalendarId,
-    begin,
-    beginOn: (date: Date, today: Date) => {
-      begin(newEventStart(date, today, Date.now()));
+    begin: (start: Date, end = new Date(start.getTime() + HOUR_MS)) => {
+      setDraft((prev) => withSlot(prev, start, end));
     },
-    setRange: (start: Date, end: Date) => {
+    beginOn: (date: Date, today: Date, type: QuickCreateType = "default") => {
+      const start = newEventStart(date, today, Date.now());
+      const slot = withSlot(null, start, new Date(start.getTime() + HOUR_MS));
+
       setDraft((prev) =>
-        prev === null ? prev : { start, end, form: withTimedRange(prev.form, start, end) },
+        prev === null ? withQuickType(slot, type, defaults) : withSlot(prev, slot.start, slot.end),
       );
     },
+    setType: (type: QuickCreateType) => {
+      update((prev) => withQuickType(prev, type, defaults));
+    },
+    setTask: (task: QuickTask) => {
+      update((prev) => ({ ...prev, task }));
+    },
+    setRange: (start: Date, end: Date) => {
+      update((prev) => ({ ...prev, start, end, form: withTimedRange(prev.form, start, end) }));
+    },
     setForm: (form: DraftFormState) => {
-      setDraft((prev) => (prev === null ? prev : { ...timedRange(form, prev), form }));
+      update((prev) => withForm(prev, form));
     },
     cancel: () => {
       setDraft(null);
     },
     save: () => {
-      void save();
+      if (draft !== null) {
+        void save(draft);
+      }
     },
   };
 }

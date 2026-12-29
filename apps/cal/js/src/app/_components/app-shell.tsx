@@ -16,7 +16,8 @@ function isOverlay(pathname: string): boolean {
     pathname.startsWith("/events/") ||
     pathname === "/search" ||
     pathname.startsWith("/compose/") ||
-    pathname === "/drafts"
+    pathname === "/drafts" ||
+    pathname.startsWith("/tasks/")
   );
 }
 

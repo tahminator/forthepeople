@@ -1,32 +1,35 @@
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import type { DraftEventType } from "@/lib/draft-fields";
+import type { QuickCreateType } from "@/lib/quick-draft";
 
-const options: readonly { value: DraftEventType; label: string }[] = [
-  { value: "default", label: "Event" },
-  { value: "outOfOffice", label: "Out of office" },
-];
+const labels: Record<QuickCreateType, string> = {
+  default: "Event",
+  task: "Task",
+  outOfOffice: "Out of office",
+};
 
 export function EventTypeSwitch({
   value,
+  types,
   onChange,
 }: {
-  value: DraftEventType;
-  onChange: (value: DraftEventType) => void;
+  value: QuickCreateType;
+  types: readonly QuickCreateType[];
+  onChange: (value: QuickCreateType) => void;
 }) {
   return (
-    <fieldset className="mx-4 mt-3 grid grid-cols-2 gap-1 rounded-full border-0 bg-fill p-1">
+    <fieldset className="mx-4 mt-3 grid auto-cols-fr grid-flow-col gap-1 rounded-full border-0 bg-fill p-1">
       <legend className="sr-only">Event type</legend>
-      {options.map((option) => {
-        const selected = option.value === value;
+      {types.map((type) => {
+        const selected = type === value;
 
         return (
           <button
-            key={option.value}
+            key={type}
             type="button"
             aria-pressed={selected}
             onClick={() => {
-              onChange(option.value);
+              onChange(type);
             }}
             className={cn(
               "min-h-8 rounded-full px-3 type-subheadline font-medium transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/35",
@@ -35,7 +38,7 @@ export function EventTypeSwitch({
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {option.label}
+            {labels[type]}
           </button>
         );
       })}

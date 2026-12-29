@@ -2,13 +2,21 @@ import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query"
 
 import { $api } from "@forthepeople/platform/lib/api/client";
 
-import type { AccountList, CalendarList, Event, EventList, EventSearchPage } from "@/lib/types/api";
+import type {
+  AccountList,
+  CalendarList,
+  Event,
+  EventList,
+  EventSearchPage,
+  TaskBoard,
+} from "@/lib/types/api";
 
 const accountsKey = $api.queryOptions("get", "/api/accounts").queryKey;
 const calendarsKey = $api.queryOptions("get", "/api/calendars").queryKey;
 const listsKey = ["get", "/api/events"];
 const searchKey = ["get", "/api/events/search"];
 const detailsKey = ["get", "/api/events/{eventId}"];
+const tasksKey = ["get", "/api/tasks"];
 
 type SearchData = InfiniteData<EventSearchPage>;
 
@@ -35,8 +43,8 @@ function without<Item>(items: Item[], removed: (item: Item) => boolean): Item[] 
 }
 
 export function snapshotAccountData(queryClient: QueryClient): () => void {
-  const saved = [accountsKey, calendarsKey, listsKey, searchKey, detailsKey].flatMap((queryKey) =>
-    queryClient.getQueriesData({ queryKey }),
+  const saved = [accountsKey, calendarsKey, listsKey, searchKey, detailsKey, tasksKey].flatMap(
+    (queryKey) => queryClient.getQueriesData({ queryKey }),
   );
 
   return () => {
@@ -69,6 +77,17 @@ export function purgeAccounts(queryClient: QueryClient, accountIds: ReadonlySet<
 
     return items === null ? list : { ...list, items };
   });
+  replaceData<TaskBoard>(queryClient, tasksKey, (board) => {
+    const accounts = without(board.accounts, owned);
+
+    return accounts === null
+      ? board
+      : {
+          accounts,
+          lists: board.lists.filter((list) => !owned(list)),
+          items: board.items.filter((task) => !owned(task)),
+        };
+  });
   replaceData<SearchData>(queryClient, searchKey, (data) => {
     const pages = data.pages.map((page) => {
       const items = without(page.items, owned);
@@ -86,36 +105,26 @@ export function purgeAccounts(queryClient: QueryClient, accountIds: ReadonlySet<
   }
 }
 
+function cachedAccountIds(queryClient: QueryClient): string[] {
+  const cached = <Data>(queryKey: QueryKey) =>
+    queryClient
+      .getQueriesData<Data>({ queryKey })
+      .flatMap(([, data]) => (data === undefined ? [] : [data]));
+
+  return [
+    ...cached<CalendarList>(calendarsKey).flatMap((list) => list.items),
+    ...cached<EventList>(listsKey).flatMap((list) => list.items),
+    ...cached<TaskBoard>(tasksKey).flatMap((board) => board.accounts),
+    ...cached<SearchData>(searchKey).flatMap((data) => data.pages.flatMap((page) => page.items)),
+    ...cached<Event>(detailsKey),
+  ].map((item) => item.accountId);
+}
+
 export function pruneRemovedAccounts(queryClient: QueryClient, accounts: AccountList) {
   const known = new Set(accounts.items.map((account) => account.id));
-  const removed = new Set<string>();
-  const collect = (accountId: string) => {
-    if (accountId !== "" && !known.has(accountId)) {
-      removed.add(accountId);
-    }
-  };
+  const removed = cachedAccountIds(queryClient).filter(
+    (accountId) => accountId !== "" && !known.has(accountId),
+  );
 
-  for (const item of queryClient.getQueryData<CalendarList>(calendarsKey)?.items ?? []) {
-    collect(item.accountId);
-  }
-
-  for (const [, list] of queryClient.getQueriesData<EventList>({ queryKey: listsKey })) {
-    for (const item of list?.items ?? []) {
-      collect(item.accountId);
-    }
-  }
-
-  for (const [, data] of queryClient.getQueriesData<SearchData>({ queryKey: searchKey })) {
-    for (const item of data?.pages.flatMap((page) => page.items) ?? []) {
-      collect(item.accountId);
-    }
-  }
-
-  for (const [, event] of queryClient.getQueriesData<Event>({ queryKey: detailsKey })) {
-    if (event !== undefined) {
-      collect(event.accountId);
-    }
-  }
-
-  purgeAccounts(queryClient, removed);
+  purgeAccounts(queryClient, new Set(removed));
 }

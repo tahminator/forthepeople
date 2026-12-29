@@ -1,11 +1,41 @@
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import { eventKey } from "@/app/_components/calendar/time-grid-day";
+import { allDaySpans, itemKey } from "@/app/_components/calendar/all-day-items";
+import type { AllDayItem } from "@/app/_components/calendar/all-day-items";
 import { EventChip } from "@/components/event-chip";
+import { MoreTasksChip, TaskChip } from "@/components/task-chip";
 import { formatDayOfMonth, formatWeekday } from "@/lib/calendar-format";
-import type { SpanPlacement } from "@/lib/calendar-layout";
 import { formatDateParam, isSameDay } from "@/lib/calendar-time";
-import type { Event } from "@/lib/types/calendar";
+import type { Event, Task } from "@/lib/types/calendar";
+
+function AllDayChip({
+  item,
+  calendarColors,
+  onSelectEvent,
+}: {
+  item: AllDayItem;
+  calendarColors: ReadonlyMap<string, string>;
+  onSelectEvent: (event: Event) => void;
+}) {
+  if (item.kind === "task") {
+    return <TaskChip task={item.task} interactive />;
+  }
+
+  if (item.kind === "more") {
+    return <MoreTasksChip count={item.count} />;
+  }
+
+  return (
+    <EventChip
+      event={item.event}
+      color={calendarColors.get(item.event.calendarId)}
+      compact
+      onClick={() => {
+        onSelectEvent(item.event);
+      }}
+    />
+  );
+}
 
 export function columnsStyle(count: number) {
   return { gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` };
@@ -64,34 +94,35 @@ export function DayHeaders({
 
 export function AllDayStrip({
   days,
-  spans,
+  events,
+  tasks,
   calendarColors,
   onSelectEvent,
 }: {
   days: readonly Date[];
-  spans: readonly SpanPlacement<Event>[];
+  events: readonly Event[];
+  tasks: readonly Task[];
   calendarColors: ReadonlyMap<string, string>;
   onSelectEvent: (event: Event) => void;
 }) {
+  const spans = allDaySpans(events, tasks, days);
+
   return (
     <div className="flex min-h-6.5 pb-1.5">
       <div className="w-14 shrink-0" />
       <div className="grid flex-1 gap-0.5 px-px" style={columnsStyle(days.length)}>
         {spans.map((span) => (
           <div
-            key={`${eventKey(span.item)}-${span.first}-${span.last}`}
+            key={`${itemKey(span.item)}-${span.first}-${span.last}`}
             style={{
               gridColumn: `${span.first + 1} / ${span.last + 2}`,
               gridRow: span.row + 1,
             }}
           >
-            <EventChip
-              event={span.item}
-              color={calendarColors.get(span.item.calendarId)}
-              compact
-              onClick={() => {
-                onSelectEvent(span.item);
-              }}
+            <AllDayChip
+              item={span.item}
+              calendarColors={calendarColors}
+              onSelectEvent={onSelectEvent}
             />
           </div>
         ))}

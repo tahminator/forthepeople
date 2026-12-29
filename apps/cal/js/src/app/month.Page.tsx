@@ -11,7 +11,7 @@ export function MonthPage() {
   const { date, today, setDate } = useFocusedDate();
   const cal = useCalendarState();
   const firstDay = weekStartDay();
-  const { events, items, prevItems, nextItems } = useViewEvents("month", date, {
+  const { events, tasks, items, prevItems, nextItems } = useViewEvents("month", date, {
     account: cal.scope.accountId,
   });
   const stepMonth = (direction: number) => {
@@ -26,6 +26,7 @@ export function MonthPage() {
       today={today}
       firstDay={firstDay}
       events={monthEvents}
+      tasks={tasks}
       calendarColors={cal.calendarColors}
       onSelectDay={setDate}
       onSelectEvent={cal.openEvent}

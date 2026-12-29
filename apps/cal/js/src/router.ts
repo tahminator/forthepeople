@@ -83,6 +83,22 @@ export const router = createMemoryRouter(
                 return { Component: EventPage };
               },
             },
+            {
+              path: "/tasks",
+              lazy: async () => {
+                const { TasksPage } = await import("@/app/tasks/tasks.Page");
+
+                return { Component: TasksPage };
+              },
+            },
+            {
+              path: "/tasks/:accountId/:listId/:taskId",
+              lazy: async () => {
+                const { TaskPage } = await import("@/app/tasks/task.Page");
+
+                return { Component: TaskPage };
+              },
+            },
             { path: "/compose/new", loader: () => redirect("/") },
             {
               path: "/compose/:draftId",

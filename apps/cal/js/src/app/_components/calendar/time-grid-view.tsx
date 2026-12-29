@@ -29,6 +29,7 @@ export function TimeGridView({ view }: { view: CalendarView }) {
   const reschedule = useReschedule(cal.calendars);
   const {
     events,
+    tasks,
     items: currentEvents,
     prevItems,
     nextItems,
@@ -50,6 +51,7 @@ export function TimeGridView({ view }: { view: CalendarView }) {
       <TimeGrid
         days={viewDays(view, anchor)}
         events={direction === -1 ? prevItems : nextItems}
+        tasks={tasks}
         today={today}
         calendarColors={cal.calendarColors}
         onSelectEvent={cal.openEvent}
@@ -80,9 +82,10 @@ export function TimeGridView({ view }: { view: CalendarView }) {
           <TimeGrid
             days={viewDays(view, date)}
             events={currentEvents}
+            tasks={tasks}
             today={today}
             calendarColors={cal.calendarColors}
-            draft={quick.draft?.form.allDay === true ? null : quick.draft}
+            draft={quick.gridDraft}
             busy={busy}
             onSelectEvent={cal.openEvent}
             onSelectDay={view === "day" ? undefined : openDay}

@@ -2,13 +2,15 @@ import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section"
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { Spinner } from "@forthepeople/ui/components/ui/spinner";
 
-import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
+import { ScheduleDaySection } from "@/app/_components/calendar/schedule-day-section";
 import { formatDateParam } from "@/lib/calendar-time";
 import type { DayGroup } from "@/lib/calendar-time";
+import type { Task } from "@/lib/types/api";
 import type { Event } from "@/lib/types/calendar";
 
 interface ScheduleListProps {
   days: readonly DayGroup<Event>[];
+  tasks: readonly Task[];
   today: Date;
   calendarColors: ReadonlyMap<string, string>;
   onSelectEvent: (event: Event) => void;
@@ -21,6 +23,7 @@ interface ScheduleListProps {
 
 export function ScheduleList({
   days,
+  tasks,
   today,
   calendarColors,
   onSelectEvent,
@@ -45,6 +48,7 @@ export function ScheduleList({
         <ScheduleDaySection
           key={formatDateParam(group.day)}
           group={group}
+          tasks={tasks}
           today={today}
           calendarColors={calendarColors}
           onSelectEvent={onSelectEvent}

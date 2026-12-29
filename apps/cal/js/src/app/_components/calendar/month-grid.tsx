@@ -1,8 +1,9 @@
 import { cn } from "@forthepeople/ui/lib/utils";
 
-import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
+import { ScheduleDaySection } from "@/app/_components/calendar/schedule-day-section";
 import { CalendarDot } from "@/components/calendar-dot";
 import { EventChip } from "@/components/event-chip";
+import { TaskChip, TaskDot } from "@/components/task-chip";
 import { formatDayOfMonth, formatWeekday } from "@/lib/calendar-format";
 import {
   eventsForDay,
@@ -11,6 +12,8 @@ import {
   isSameMonth,
   monthGrid,
 } from "@/lib/calendar-time";
+import { taskKey, tasksForDay } from "@/lib/tasks";
+import type { Task } from "@/lib/types/api";
 import type { Event } from "@/lib/types/calendar";
 
 interface MonthGridProps {
@@ -19,6 +22,7 @@ interface MonthGridProps {
   today: Date;
   firstDay: number;
   events: readonly Event[];
+  tasks: readonly Task[];
   calendarColors: ReadonlyMap<string, string>;
   onSelectDay: (day: Date) => void;
   onSelectEvent: (event: Event) => void;
@@ -30,12 +34,64 @@ function eventKey(event: Event): string {
   return event.id === "" ? event.externalId : event.id;
 }
 
+function DayMarks({
+  dayEvents,
+  dayTasks,
+  calendarColors,
+}: {
+  dayEvents: readonly Event[];
+  dayTasks: readonly Task[];
+  calendarColors: ReadonlyMap<string, string>;
+}) {
+  const shown = dayEvents.slice(0, maxVisibleChips);
+  const shownTasks = dayTasks.slice(0, maxVisibleChips - shown.length);
+  const overflow = dayEvents.length + dayTasks.length - shown.length - shownTasks.length;
+
+  return (
+    <>
+      <div className="flex items-center gap-1 sm:hidden">
+        {shown.map((event) => (
+          <CalendarDot
+            key={eventKey(event)}
+            color={calendarColors.get(event.calendarId)}
+            className="size-1.5"
+          />
+        ))}
+        {shownTasks.map((task) => (
+          <TaskDot key={taskKey(task)} task={task} />
+        ))}
+        {overflow > 0 ? (
+          <span className="type-caption2 text-muted-foreground">+{overflow}</span>
+        ) : null}
+      </div>
+
+      <div className="hidden flex-col gap-0.5 sm:flex">
+        {shown.map((event) => (
+          <EventChip
+            key={eventKey(event)}
+            event={event}
+            color={calendarColors.get(event.calendarId)}
+            compact
+          />
+        ))}
+        {shownTasks.map((task) => (
+          <TaskChip key={taskKey(task)} task={task} />
+        ))}
+        {overflow > 0 ? (
+          <span className="px-1 type-caption2 text-muted-foreground">+{overflow}</span>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function DayCell({
   day,
   monthDate,
   selectedDay,
   today,
   dayEvents,
+  dayTasks,
   calendarColors,
   onSelectDay,
 }: {
@@ -44,14 +100,13 @@ function DayCell({
   selectedDay: Date;
   today: Date;
   dayEvents: readonly Event[];
+  dayTasks: readonly Task[];
   calendarColors: ReadonlyMap<string, string>;
   onSelectDay: (day: Date) => void;
 }) {
   const inMonth = isSameMonth(day, monthDate);
   const selected = isSameDay(day, selectedDay);
   const isToday = isSameDay(day, today);
-  const shown = dayEvents.slice(0, maxVisibleChips);
-  const overflow = dayEvents.length - shown.length;
 
   return (
     <button
@@ -76,32 +131,7 @@ function DayCell({
         {formatDayOfMonth(day)}
       </span>
 
-      <div className="flex items-center gap-1 sm:hidden">
-        {shown.map((event) => (
-          <CalendarDot
-            key={eventKey(event)}
-            color={calendarColors.get(event.calendarId)}
-            className="size-1.5"
-          />
-        ))}
-        {overflow > 0 ? (
-          <span className="type-caption2 text-muted-foreground">+{overflow}</span>
-        ) : null}
-      </div>
-
-      <div className="hidden flex-col gap-0.5 sm:flex">
-        {shown.map((event) => (
-          <EventChip
-            key={eventKey(event)}
-            event={event}
-            color={calendarColors.get(event.calendarId)}
-            compact
-          />
-        ))}
-        {overflow > 0 ? (
-          <span className="px-1 type-caption2 text-muted-foreground">+{overflow}</span>
-        ) : null}
-      </div>
+      <DayMarks dayEvents={dayEvents} dayTasks={dayTasks} calendarColors={calendarColors} />
     </button>
   );
 }
@@ -112,6 +142,7 @@ export function MonthGrid({
   today,
   firstDay,
   events,
+  tasks,
   calendarColors,
   onSelectDay,
   onSelectEvent,
@@ -143,6 +174,7 @@ export function MonthGrid({
               selectedDay={selectedDay}
               today={today}
               dayEvents={eventsForDay(events, day)}
+              dayTasks={tasksForDay(tasks, day)}
               calendarColors={calendarColors}
               onSelectDay={onSelectDay}
             />
@@ -152,6 +184,7 @@ export function MonthGrid({
 
       <ScheduleDaySection
         group={{ day: selectedDay, events: selectedEvents }}
+        tasks={tasks}
         today={today}
         calendarColors={calendarColors}
         onSelectEvent={onSelectEvent}

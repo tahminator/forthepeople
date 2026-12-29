@@ -39,6 +39,7 @@ export function useRemoveAccount() {
         queryClient.cancelQueries({ queryKey: accountsKey }),
         queryClient.cancelQueries({ queryKey: ["get", "/api/calendars"] }),
         queryClient.cancelQueries({ queryKey: ["get", "/api/events"] }),
+        queryClient.cancelQueries({ queryKey: ["get", "/api/tasks"] }),
       ]);
 
       const rollback = snapshotAccountData(queryClient);
@@ -58,6 +59,7 @@ export function useRemoveAccount() {
         queryClient.invalidateQueries({ queryKey: ["get", "/api/events"] }),
         queryClient.invalidateQueries({ queryKey: ["get", "/api/events/search"] }),
         queryClient.invalidateQueries({ queryKey: ["get", "/api/drafts"] }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/tasks"] }),
         queryClient.invalidateQueries({ queryKey: notificationSettingsKey }),
       ]);
     },

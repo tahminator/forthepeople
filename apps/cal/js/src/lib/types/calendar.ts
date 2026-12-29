@@ -23,4 +23,5 @@ export type {
   EventType,
   Guest,
   RsvpStatus,
+  Task,
 } from "@/lib/types/api";

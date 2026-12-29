@@ -93,4 +93,10 @@ export type TravelMode = Trip["mode"];
 
 export type TripModeChoice = Schemas["PutTripBody"]["mode"];
 
+export type Task = Schemas["Task"];
+
+export type TaskList = Schemas["TaskList"];
+
+export type TaskBoard = Schemas["TaskBoard"];
+
 export type PlaceSuggestion = Schemas["PlaceSuggestion"];

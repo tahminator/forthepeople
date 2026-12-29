@@ -10,10 +10,10 @@ export function TermsText() {
         anything else.
       </p>
       <p>
-        Running cal means syncing your calendar lists and events, keeping what it needs to show them
-        quickly, sending reminders and notifications you enable, and creating, updating, deleting or
-        answering events when you ask it to. Your calendar data is not sold, shared, or used for the
-        operator’s own purposes.
+        Running cal means syncing your calendar lists and events, showing your Google Tasks if you
+        allow it, keeping what it needs to show them quickly, sending reminders and notifications
+        you enable, and creating, updating, deleting or answering events and tasks when you ask it
+        to. Your calendar data is not sold, shared, or used for the operator’s own purposes.
       </p>
       <p>
         Google refresh tokens that cal keeps for your accounts are encrypted before they are stored.
