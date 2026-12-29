@@ -14,7 +14,7 @@ const subjectStages: [PackageStage, RegExp][] = [
   ["out", /\b(?:out for delivery|arriving today|delivery today)\b/iu],
   [
     "label",
-    /\b(?:label (?:has been |was )?created|preparing (?:your|to ship)|shipment (?:ready|information)|getting ready to ship)\b/iu,
+    /\b(?:label (?:has been |was )?created|preparing (?:your|to ship)|shipment (?:ready|information)|will (?:soon )?be handed (?:over )?to|getting ready to ship)\b/iu,
   ],
   [
     "transit",
@@ -31,7 +31,7 @@ const bodyStages: [PackageStage, RegExp][] = [
   ["out", /\bout for delivery\b/iu],
   [
     "label",
-    /\b(?:label (?:has been |was )?created|carrier (?:has not|hasn[’']t) (?:yet )?(?:received|picked up))\b/iu,
+    /\b(?:label (?:has been |was )?created|carrier (?:has not|hasn[’']t) (?:yet )?(?:received|picked up)|will (?:soon )?be (?:handed (?:over )?to|picked up by))\b/iu,
   ],
 ];
 
@@ -52,10 +52,11 @@ export function packageStage(subject: string, lines: string[]): PackageStage {
 const weekday = String.raw`(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?`;
 const month = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`;
 const day = String.raw`${month}\.? \d{1,2}`;
-const label = String.raw`(?:(?:estimated|expected|scheduled) (?:delivery|arrival)(?: date)?|arriv(?:ing|es)|delivery (?:date|by)|get it)`;
+const numericDay = String.raw`\d{1,2}/\d{1,2}(?:/(?:\d{4}|\d{2}))?`;
+const label = String.raw`(?:(?:estimated|expected|scheduled) (?:delivery|arrival)(?: date)?|arriv(?:ing|es)|delivery (?:date|by)|(?:should|will) be delivered|get it)`;
 
 const estimatePattern = new RegExp(
-  String.raw`\b${label}\b[ :]{0,3}(?:(?:by|on|is) )?(?<date>(?:${weekday},? )?${day}(?: ?[-–] ?(?:(?:${weekday},? )?${day}|\d{1,2}))?)(?!\d)`,
+  String.raw`\b${label}\b[ :]{0,3}(?:(?:by|on|is) )?(?<date>(?:${weekday},? )?${day}(?: ?[-–] ?(?:(?:${weekday},? )?${day}|\d{1,2}))?|${numericDay})(?![\d/])`,
   "iu",
 );
 
