@@ -5,10 +5,10 @@ import { NoAccountsState } from "@/app/_components/calendar/no-accounts-state";
 import { ScheduleList } from "@/app/_components/calendar/schedule-list";
 import { UpNextCard } from "@/app/_components/calendar/up-next-card";
 import { ScheduleSkeleton } from "@/components/skeletons";
-import { SCHEDULE_PAGE_DAYS, addDays, rangeQuery, scheduleDays } from "@/lib/calendar-time";
+import { SCHEDULE_PAGE_DAYS, addDays } from "@/lib/calendar-time";
 import { useCalendarState } from "@/lib/hooks/use-calendar-state";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
-import { useEventsRange } from "@/lib/queries/events";
+import { useScheduleDays } from "@/lib/hooks/use-schedule-days";
 
 export function SchedulePage() {
   const { date, today, hasCustomDate } = useFocusedDate();
@@ -16,8 +16,7 @@ export function SchedulePage() {
   const [span, setSpan] = useState({ past: 0, future: SCHEDULE_PAGE_DAYS });
 
   const range = { start: addDays(date, -span.past), end: addDays(date, span.future) };
-  const events = useEventsRange({ ...rangeQuery(range), account: cal.scope.accountId });
-  const days = scheduleDays(events.data?.items ?? [], range, today);
+  const { events, tasks, days } = useScheduleDays(range, cal.scope.accountId);
 
   return (
     <CalendarViewShell
@@ -41,6 +40,7 @@ export function SchedulePage() {
           )}
           <ScheduleList
             days={days}
+            tasks={tasks}
             today={today}
             calendarColors={cal.calendarColors}
             onSelectEvent={cal.openEvent}

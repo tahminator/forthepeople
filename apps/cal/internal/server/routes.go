@@ -30,6 +30,7 @@ type Handlers struct {
 	EventDrafts    *handler.EventDraftHandler
 	Contacts       *handler.ContactHandler
 	FreeBusy       *handler.FreeBusyHandler
+	Tasks          *handler.TaskHandler
 	Sync           *handler.SyncHandler
 	Embed          *handler.EmbedHandler
 	OAuth          *oauthserver.Handler
@@ -67,6 +68,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.EventDrafts.Register(authed)
 	h.Contacts.Register(authed)
 	h.FreeBusy.Register(authed)
+	h.Tasks.Register(authed)
 	h.Sync.Register(authed)
 	h.OAuthConsent.Register(authed)
 

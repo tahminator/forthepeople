@@ -2,12 +2,13 @@ import { useRef } from "react";
 
 import { useNow } from "@forthepeople/ui/lib/hooks/use-now";
 
+import { ScrollAnchor } from "@/app/_components/calendar/scroll-anchor";
 import { DayColumn, busyForDay } from "@/app/_components/calendar/time-grid-day";
 import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
 import { AllDayStrip, DayHeaders, columnsStyle } from "@/app/_components/calendar/time-grid-header";
 import { ZoomableHours } from "@/app/_components/calendar/time-grid-zoom";
-import { hourHeightValue, layoutSpans, layoutTimed, minutesToOffset } from "@/lib/calendar-layout";
-import type { SpanPlacement, TimedPlacement } from "@/lib/calendar-layout";
+import { hourHeightValue, layoutTimed } from "@/lib/calendar-layout";
+import type { TimedPlacement } from "@/lib/calendar-layout";
 import {
   dayRange,
   eventRange,
@@ -20,14 +21,14 @@ import {
 } from "@/lib/calendar-time";
 import type { DateRange } from "@/lib/calendar-time";
 import { useDraftDrag } from "@/lib/hooks/use-draft-drag";
-import { useScrollIntoViewOnce } from "@/lib/hooks/use-scroll-into-view-once";
-import type { Event } from "@/lib/types/calendar";
+import type { Event, Task } from "@/lib/types/calendar";
 
 const defaultScrollHour = 8;
 
 interface TimeGridProps {
   days: readonly Date[];
   events: readonly Event[];
+  tasks: readonly Task[];
   today: Date;
   calendarColors: ReadonlyMap<string, string>;
   draft?: DateRange | null | undefined;
@@ -37,38 +38,6 @@ interface TimeGridProps {
   onSelectSlot?: ((start: Date, end?: Date) => void) | undefined;
   onDraftChange?: ((start: Date, end: Date) => void) | undefined;
   onMoveEvent?: ((event: Event) => MoveEventHandler | undefined) | undefined;
-}
-
-function spanRange(event: Event, days: readonly Date[]): { first: number; last: number } | null {
-  const range = eventRange(event);
-  let first = -1;
-  let last = -1;
-
-  for (let index = 0; index < days.length; index += 1) {
-    const day = days[index];
-
-    if (day !== undefined && overlaps(range, dayRange(day))) {
-      if (first === -1) {
-        first = index;
-      }
-
-      last = index;
-    }
-  }
-
-  return first === -1 ? null : { first, last };
-}
-
-function allDaySpans(events: readonly Event[], days: readonly Date[]): SpanPlacement<Event>[] {
-  const items = events
-    .filter((event) => event.allDay)
-    .flatMap((event) => {
-      const span = spanRange(event, days);
-
-      return span === null ? [] : [{ item: event, first: span.first, last: span.last }];
-    });
-
-  return layoutSpans(items);
 }
 
 function timedForDay(events: readonly Event[], day: Date): TimedPlacement<Event>[] {
@@ -99,6 +68,7 @@ function draftForDay(draft: DateRange | null | undefined, day: Date): DraftMinut
 export function TimeGrid({
   days,
   events,
+  tasks,
   today,
   calendarColors,
   draft,
@@ -110,9 +80,7 @@ export function TimeGrid({
   onMoveEvent,
 }: TimeGridProps) {
   const nowTimestamp = useNow();
-  const anchorRef = useRef<HTMLDivElement>(null);
   const anchor = days[0] ?? today;
-  const spans = allDaySpans(events, days);
   const now = new Date(nowTimestamp);
   const showsToday = days.some((day) => isSameDay(day, now));
   const scrollMinutes = showsToday ? minutesIntoDay(now, now) : defaultScrollHour * 60;
@@ -130,26 +98,20 @@ export function TimeGrid({
   });
   const canDrag = onSelectSlot !== undefined && onDraftChange !== undefined;
 
-  useScrollIntoViewOnce(anchorRef, String(days.length));
-
   return (
     <div className="flex flex-col" style={{ "--hour-height": hourHeightValue() }}>
       <div className="sticky top-[calc(env(safe-area-inset-top)+3.375rem)] z-10 border-b bg-background before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-2 before:bg-background">
         <DayHeaders days={days} today={today} onSelectDay={onSelectDay} />
         <AllDayStrip
           days={days}
-          spans={spans}
+          events={events}
+          tasks={tasks}
           calendarColors={calendarColors}
           onSelectEvent={onSelectEvent}
         />
       </div>
       <div className="relative pt-3 pb-4 [overflow-anchor:none]">
-        <div
-          ref={anchorRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute h-px w-px"
-          style={{ top: `calc(${minutesToOffset(scrollMinutes)} + 0.75rem)` }}
-        />
+        <ScrollAnchor minutes={scrollMinutes} scope={String(days.length)} />
         <ZoomableHours hours={hourMarks(anchor)}>
           <div
             ref={gridRef}

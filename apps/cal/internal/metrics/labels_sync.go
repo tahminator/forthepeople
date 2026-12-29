@@ -65,6 +65,8 @@ const (
 	ProviderOperationDelete
 	ProviderOperationRespond
 	ProviderOperationFind
+	ProviderOperationTasks
+	ProviderOperationTaskWrite
 )
 
 func (o ProviderOperation) String() string {
@@ -87,6 +89,10 @@ func (o ProviderOperation) String() string {
 		return "respond"
 	case ProviderOperationFind:
 		return "find"
+	case ProviderOperationTasks:
+		return "tasks"
+	case ProviderOperationTaskWrite:
+		return "task_write"
 	}
 
 	return "unknown"
@@ -103,5 +109,7 @@ func allProviderOperations() []ProviderOperation {
 		ProviderOperationDelete,
 		ProviderOperationRespond,
 		ProviderOperationFind,
+		ProviderOperationTasks,
+		ProviderOperationTaskWrite,
 	}
 }

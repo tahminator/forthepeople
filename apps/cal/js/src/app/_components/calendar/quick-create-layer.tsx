@@ -12,7 +12,9 @@ export function QuickCreateLayer() {
       calendars={quick.calendars}
       outOfOfficeCalendars={quick.outOfOfficeCalendars}
       onChange={quick.setForm}
+      taskLists={quick.taskLists}
       onTypeChange={quick.setType}
+      onTaskChange={quick.setTask}
       onCancel={quick.cancel}
       onSave={quick.save}
     />

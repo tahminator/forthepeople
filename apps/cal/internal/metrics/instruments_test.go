@@ -63,7 +63,7 @@ var expectedSeries = []struct {
 	count     int
 }{
 	{name: "cal_syncs_total", collector: syncsTotal, count: 10},
-	{name: "cal_calendar_provider_requests_total", collector: calendarProviderRequestsTotal, count: 18},
+	{name: "cal_calendar_provider_requests_total", collector: calendarProviderRequestsTotal, count: 22},
 	{name: "cal_scheduled_sync_last_run_timestamp_seconds", collector: scheduledSyncLastRun, count: 1},
 	{name: "cal_scheduled_sync_last_run_accounts", collector: scheduledSyncAccounts, count: 1},
 	{name: "cal_scheduled_sync_last_run_failures", collector: scheduledSyncFailures, count: 1},

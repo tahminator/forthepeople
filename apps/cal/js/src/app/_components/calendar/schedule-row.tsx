@@ -1,12 +1,10 @@
-import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
+import { ListRow } from "@forthepeople/ui/components/list-section";
 import { Badge } from "@forthepeople/ui/components/ui/badge";
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { EventContextMenu } from "@/components/event-context-menu";
 import { eventColorStyle } from "@/lib/calendar-colors";
-import { dayHeading, eventTimeLabel } from "@/lib/calendar-format";
-import { formatDateParam } from "@/lib/calendar-time";
-import type { DayGroup } from "@/lib/calendar-time";
+import { eventTimeLabel } from "@/lib/calendar-format";
 import { isDeclined, isInvitation } from "@/lib/event-status";
 import type { Event } from "@/lib/types/calendar";
 
@@ -81,37 +79,5 @@ export function ScheduleEventRow({
         </button>
       </EventContextMenu>
     </ListRow>
-  );
-}
-
-export function ScheduleDaySection({
-  group,
-  today,
-  calendarColors,
-  onSelectEvent,
-}: {
-  group: DayGroup<Event>;
-  today: Date;
-  calendarColors: ReadonlyMap<string, string>;
-  onSelectEvent: (event: Event) => void;
-}) {
-  return (
-    <ListSection header={dayHeading(group.day, today)}>
-      {group.events.length === 0 ? (
-        <ListRow>
-          <span className="type-subheadline text-muted-foreground">Nothing scheduled</span>
-        </ListRow>
-      ) : (
-        group.events.map((event) => (
-          <ScheduleEventRow
-            key={`${event.id === "" ? event.externalId : event.id}-${formatDateParam(group.day)}`}
-            event={event}
-            day={group.day}
-            color={calendarColors.get(event.calendarId)}
-            onSelect={onSelectEvent}
-          />
-        ))
-      )}
-    </ListSection>
   );
 }

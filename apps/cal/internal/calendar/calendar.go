@@ -16,6 +16,7 @@ var (
 	ErrSyncExpired    = errors.New("calendar sync token expired")
 	ErrNotFound       = errors.New("calendar or event not found")
 	ErrForbidden      = errors.New("calendar does not allow this change")
+	ErrTasksConsent   = errors.New("google tasks access not granted")
 )
 
 type Credentials struct {
@@ -70,6 +71,14 @@ type BusyRange struct {
 
 type BusyFinder interface {
 	FreeBusy(ctx context.Context, credentials Credentials, emails []string, from, to time.Time) (map[string][]BusyRange, error)
+}
+
+type TaskProvider interface {
+	TaskLists(ctx context.Context, credentials Credentials) ([]domain.TaskList, error)
+	Tasks(ctx context.Context, credentials Credentials, listID string, completedSince time.Time) ([]domain.Task, error)
+	CreateTask(ctx context.Context, credentials Credentials, listID string, task domain.NewTask) (domain.Task, error)
+	UpdateTask(ctx context.Context, credentials Credentials, listID, taskID string, update domain.TaskUpdate) (domain.Task, error)
+	DeleteTask(ctx context.Context, credentials Credentials, listID, taskID string) error
 }
 
 type GoogleGrant struct {

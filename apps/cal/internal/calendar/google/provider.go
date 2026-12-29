@@ -25,6 +25,7 @@ var (
 	_ calendar.Provider         = (*Provider)(nil)
 	_ calendar.ContactFinder    = (*Provider)(nil)
 	_ calendar.BusyFinder       = (*Provider)(nil)
+	_ calendar.TaskProvider     = (*Provider)(nil)
 	_ calendar.GoogleAuthorizer = (*OAuth)(nil)
 )
 

@@ -4,6 +4,7 @@ import { viewQuery } from "@/lib/calendar-views";
 import type { GuestChip } from "@/lib/guests";
 import { useDwell } from "@/lib/hooks/use-dwell";
 import { useGuestBusy } from "@/lib/hooks/use-guest-busy";
+import { useViewTasks } from "@/lib/hooks/use-view-tasks";
 import { useEventsRange } from "@/lib/queries/events";
 
 const neighborDwellMs = 350;
@@ -33,10 +34,12 @@ export function useViewEvents(
   });
 
   const busy = useGuestBusy(guests, current);
+  const tasks = useViewTasks(account);
 
   return {
     events,
     busy,
+    tasks,
     items: events.data?.items ?? [],
     prevItems: prev.data?.items ?? [],
     nextItems: next.data?.items ?? [],

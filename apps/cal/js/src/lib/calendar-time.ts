@@ -246,14 +246,14 @@ export function eventsForDay<Item extends EventTiming>(events: readonly Item[], 
 export function scheduleDays<Item extends EventTiming>(
   events: readonly Item[],
   range: DateRange,
-  today: Date,
+  keepDay: (day: Date) => boolean,
 ): DayGroup<Item>[] {
   const groups: DayGroup<Item>[] = [];
 
   for (let day = startOfDay(range.start); day < range.end; day = addDays(day, 1)) {
     const dayEvents = eventsForDay(events, day);
 
-    if (dayEvents.length > 0 || isSameDay(day, today)) {
+    if (dayEvents.length > 0 || keepDay(day)) {
       groups.push({ day, events: dayEvents });
     }
   }

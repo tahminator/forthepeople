@@ -14,6 +14,10 @@ import { viewDays, viewForPath } from "@/lib/calendar-views";
 import { useFocusedDate } from "@/lib/hooks/use-focused-date";
 import { useCalendars } from "@/lib/queries/calendars";
 
+function titleForView(onTasks: boolean): string {
+  return onTasks ? "Tasks" : "";
+}
+
 interface ToolbarProps {
   refreshing: boolean;
   onRefresh: () => void;
@@ -26,43 +30,46 @@ export function Toolbar({ refreshing, onRefresh }: ToolbarProps) {
   const { date, today, setDate } = useFocusedDate();
   const quick = useQuickCreate();
   const view = viewForPath(pathname);
+  const onTasks = pathname === "/tasks";
   const backLabel = titleFor(location.pathname);
   const canCompose = calendars.data?.items.some((cal) => cal.writable) ?? false;
 
   return (
     <ShellToolbar
-      title={view === null ? "" : periodTitle(view, viewDays(view, date), today)}
+      title={view === null ? titleForView(onTasks) : periodTitle(view, viewDays(view, date), today)}
       actions={
         <>
           <ToolbarRefreshButton desktopOnly refreshing={refreshing} onRefresh={onRefresh} />
-          <ToolbarButton
-            aria-label="Today"
-            aria-keyshortcuts="t"
-            onClick={() => {
-              setDate(null);
-            }}
-          >
-            <span className="relative flex">
-              <CalendarIcon />
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-[3px] text-center text-[0.5rem] leading-none font-bold tabular-nums"
-              >
-                {formatDayOfMonth(today)}
+          {onTasks ? null : (
+            <ToolbarButton
+              aria-label="Today"
+              aria-keyshortcuts="t"
+              onClick={() => {
+                setDate(null);
+              }}
+            >
+              <span className="relative flex">
+                <CalendarIcon />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-[3px] text-center text-[0.5rem] leading-none font-bold tabular-nums"
+                >
+                  {formatDayOfMonth(today)}
+                </span>
               </span>
-            </span>
-          </ToolbarButton>
+            </ToolbarButton>
+          )}
           <ToolbarButton asChild>
             <Link to="/search" state={{ backLabel }} aria-label="Search" aria-keyshortcuts="/">
               <SearchIcon />
             </Link>
           </ToolbarButton>
           <ToolbarButton
-            aria-label="New event"
+            aria-label={onTasks ? "New task" : "New event"}
             aria-keyshortcuts="c"
-            disabled={!canCompose}
+            disabled={onTasks ? quick.taskLists.length === 0 : !canCompose}
             onClick={() => {
-              quick.beginOn(date, today);
+              quick.beginOn(date, today, onTasks ? "task" : "default");
             }}
           >
             <PencilIcon />

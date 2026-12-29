@@ -11,6 +11,7 @@ import {
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { CalendarsSheetAccount } from "@/app/_components/calendar/calendars-sheet-account";
+import { TasksToggle } from "@/app/_components/calendar/tasks-toggle";
 import type { useCalendarState } from "@/lib/hooks/use-calendar-state";
 
 interface CalendarsSheetProps {
@@ -96,6 +97,8 @@ export function CalendarsSheet({ open, onOpenChange, cal }: CalendarsSheetProps)
             }}
           />
         ))}
+
+        <TasksToggle />
 
         <ListSection>
           <LinkRow to="/drafts" icon={<FileEditIcon />} label="Drafts" onNavigate={close} />

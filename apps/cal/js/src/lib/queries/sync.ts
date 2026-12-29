@@ -12,6 +12,7 @@ export function useSyncAccounts() {
         queryClient.invalidateQueries({ queryKey: ["get", "/api/calendars"] }),
         queryClient.invalidateQueries({ queryKey: ["get", "/api/events"] }),
         queryClient.invalidateQueries({ queryKey: ["get", "/api/events/search"] }),
+        queryClient.invalidateQueries({ queryKey: ["get", "/api/tasks"] }),
       ]);
     },
   });

@@ -26,6 +26,7 @@ cal is a PWA calendar client for Google accounts, forked from eml and now one of
   - [mcp.md](agents/plan/mcp.md): MCP calendar tools and the OAuth scopes, including eml's `cal:embed`.
   - [decline-note.md](agents/plan/decline-note.md): the optional note sent with an RSVP, the inline note field under No, and guest notes.
   - [out-of-office.md](agents/plan/out-of-office.md): setting out of office on a Workspace primary calendar, auto-declining meetings and how it shows.
+  - [tasks.md](agents/plan/tasks.md): Google Tasks read live: the Tasks tab, tasks in the calendar views and in the new event sheet.
   - [context-menu.md](agents/plan/context-menu.md): the right-click menu on events, shared with eml through `packages/ui`.
 
 ## Working with the plans

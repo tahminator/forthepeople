@@ -4,7 +4,7 @@ import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { LoadMoreSection } from "@forthepeople/ui/components/paged-list-section";
 import { QueryContent } from "@forthepeople/ui/components/query-content";
 
-import { ScheduleDaySection } from "@/app/_components/calendar/schedule-row";
+import { ScheduleDaySection } from "@/app/_components/calendar/schedule-day-section";
 import { ScheduleSkeleton } from "@/components/skeletons";
 import { formatDateParam, startOfDay } from "@/lib/calendar-time";
 import { groupByStartDay } from "@/lib/day-groups";

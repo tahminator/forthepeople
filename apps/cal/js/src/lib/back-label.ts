@@ -4,4 +4,5 @@ export const tabTitles: Partial<Record<string, string>> = {
   day: "Day",
   "three-day": "3 Day",
   month: "Month",
+  tasks: "Tasks",
 };

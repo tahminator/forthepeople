@@ -13,6 +13,7 @@ import (
 	"golang.org/x/oauth2"
 	calendarapi "google.golang.org/api/calendar/v3"
 	peopleapi "google.golang.org/api/people/v1"
+	tasksapi "google.golang.org/api/tasks/v1"
 
 	"github.com/tahminator/forthepeople/apps/cal/internal/calendar"
 	"github.com/tahminator/forthepeople/internal/secret"
@@ -48,6 +49,7 @@ func NewOAuth(ctx context.Context, httpClient *http.Client, clientID, clientSecr
 		peopleapi.ContactsOtherReadonlyScope,
 		peopleapi.DirectoryReadonlyScope,
 		calendarapi.CalendarFreebusyScope,
+		tasksapi.TasksScope,
 	}
 
 	return &OAuth{
