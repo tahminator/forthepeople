@@ -1,3 +1,4 @@
+import { htmlText } from "@/lib/copyable-code";
 import { isDhl, isFedex, isPost, isUps, isUsps } from "@/lib/package-carriers";
 import type { CarrierId } from "@/lib/package-carriers";
 import { packageEstimate, packageStage } from "@/lib/package-stage";
@@ -12,7 +13,7 @@ export interface DetectedPackage {
 
 interface PackageSource {
   subject: string;
-  text: string;
+  text: string | null;
   html: string | null;
 }
 
@@ -102,14 +103,25 @@ function linksIn(html: string | null): string[] {
   );
 }
 
-function numbersIn(lines: string[], links: string[]): TrackingNumber[] {
+function linesOf(subject: string, text: string): string[] {
+  return [subject, ...text.split(/\r?\n/u)]
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
+function numbersInLines(lines: string[]): (TrackingNumber | null)[] {
   const mentions = lines.join("\n");
-  const fromLines = lines.flatMap((line, index) => {
+
+  return lines.flatMap((line, index) => {
     const nearby = lines.slice(Math.max(0, index - contextLines), index + 1).join("\n");
     const context = shippingWords.test(nearby) ? mentions : "";
 
     return tokensIn(line).map((token) => identify(token, context));
   });
+}
+
+function numbersIn(versions: string[][], links: string[]): TrackingNumber[] {
+  const fromLines = versions.flatMap((lines) => numbersInLines(lines));
   const fromLinks = links.flatMap((link) => tokensIn(link).map((token) => identify(token, link)));
   const unique = new Map<string, TrackingNumber>();
 
@@ -123,14 +135,16 @@ function numbersIn(lines: string[], links: string[]): TrackingNumber[] {
 }
 
 export function findPackages({ subject, text, html }: PackageSource): DetectedPackage[] {
-  if (!shippingWords.test(subject) && !shippingWords.test(text)) {
+  const versions = [text, html === null ? null : htmlText(html)]
+    .filter((version) => version !== null)
+    .map((version) => linesOf(subject, version));
+  const lines = versions.find((version) => version.length > 1) ?? [subject];
+
+  if (!versions.some((version) => shippingWords.test(version.join("\n")))) {
     return [];
   }
 
-  const lines = [subject, ...text.split(/\r?\n/u)]
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-  const numbers = numbersIn(lines, linksIn(html));
+  const numbers = numbersIn(versions, linksIn(html));
 
   if (numbers.length === 0) {
     return [];

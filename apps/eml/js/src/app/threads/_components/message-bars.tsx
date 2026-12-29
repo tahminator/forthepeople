@@ -19,7 +19,7 @@ function messageText(body: MessageBody): string {
 export function MessageBars({ message, body, mailboxId }: MessageBarsProps) {
   const text = messageText(body);
   const code = findCopyableCode(message.subject, text);
-  const packages = findPackages({ subject: message.subject, text, html: body.html });
+  const packages = findPackages({ subject: message.subject, text: body.text, html: body.html });
 
   return (
     <>
