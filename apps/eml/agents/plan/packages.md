@@ -4,8 +4,6 @@ A message that carries a shipping number shows a package card above its body: th
 
 Changes: [reading.md](reading.md) (the bars above a message body in the thread view gain this card, after the code bar and before the calendar card).
 
-## 1. The card
-
 | Area         | Decision                                                                                                                                                                                                                            |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Where        | Client only, in `lib/package-detection.ts`, `lib/package-carriers.ts` and `lib/package-stage.ts`, from the subject, the body text and the link addresses of the sanitized HTML parsed with `DOMParser`, which loads nothing. No API, schema or MCP change |
@@ -19,7 +17,3 @@ Changes: [reading.md](reading.md) (the bars above a message body in the thread v
 | Honesty      | The card says "As of" the message's time, because the stage is what the message said, not live                                                                                                                                      |
 | Look         | A header in the carrier's colors with a route of four stops. The truck drives to its stop when the card opens and pulses while the package moves; both are off with reduced motion                                                   |
 | Privacy      | Nothing is sent to a carrier until the person taps **Track on …**                                                                                                                                                                   |
-
-## 2. Later: live status and Notify
-
-Not built yet. The card gains **Notify me**, which registers the number with a tracking service, keeps its live status on the server and sends a push notification when the stage changes. It needs a table, a scheduled check and an API key, so it ships as a DB PR and then an app PR.
