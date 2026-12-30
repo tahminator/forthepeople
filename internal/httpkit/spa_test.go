@@ -60,7 +60,6 @@ func TestSPA(t *testing.T) {
 		{name: "root serves index without caching", path: "/", body: indexBody, cacheControl: "no-cache"},
 		{name: "client route falls back to index", path: "/transactions", body: indexBody, cacheControl: "no-cache"},
 		{name: "nested client route falls back to index", path: "/connections/abc/settings", body: indexBody, cacheControl: "no-cache"},
-		{name: "missing asset falls back to index", path: "/assets/missing.js", body: indexBody, cacheControl: "no-cache"},
 		{name: "directory falls back to index", path: "/assets", body: indexBody, cacheControl: "no-cache"},
 		{name: "service worker is never cached", path: "/sw.js", body: swBody, cacheControl: "no-cache"},
 		{name: "static dir file uses its cache control", path: "/tiles/0/0.pbf", body: tileBody, cacheControl: "public, max-age=604800"},
@@ -142,15 +141,24 @@ func TestSPAHeadServesHeadersWithoutBody(t *testing.T) {
 
 func TestSPAMissingStaticFilesAreNotFound(t *testing.T) {
 	spa := httpkit.NewSPA(newDist(t), tiles)
-	rec := httptest.NewRecorder()
 
-	spa.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/tiles/9/9.pbf", nil))
+	for _, path := range []string{"/tiles/9/9.pbf", "/assets/missing.js"} {
+		t.Run(path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
 
-	if rec.Code != http.StatusNotFound {
-		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
-	}
+			spa.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
 
-	if rec.Body.String() == indexBody {
-		t.Error("served index for a missing static file")
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+			}
+
+			if rec.Body.String() == indexBody {
+				t.Error("served index for a missing static file")
+			}
+
+			if got := rec.Header().Get("Cache-Control"); got != "" {
+				t.Errorf("Cache-Control = %q, want none", got)
+			}
+		})
 	}
 }
