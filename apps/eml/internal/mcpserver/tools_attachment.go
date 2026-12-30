@@ -31,7 +31,7 @@ type AttachmentInput struct {
 	Filename      string `json:"filename,omitempty" jsonschema:"File name recipients see. Required with content_text or content_base64; defaults to the original name when copying from a message."`
 	MIMEType      string `json:"mime_type,omitempty" jsonschema:"Media type such as text/csv or application/pdf. Defaults to text/plain for content_text, application/octet-stream for content_base64, and the original type when copying."`
 	ContentText   string `json:"content_text,omitempty" jsonschema:"The file's content as text (UTF-8), for text files such as .txt, .csv, .ics or .md."`
-	ContentBase64 string `json:"content_base64,omitempty" jsonschema:"The file's content, base64 encoded, for any other file."`
+	ContentBase64 string `json:"content_base64,omitempty" jsonschema:"The file's content, base64 encoded. Only for files of a few KB: for anything larger, attach to a draft with create_attachment_upload."`
 	MessageID     string `json:"message_id,omitempty" jsonschema:"With attachment_id, copies an attachment from a message the person received or sent (IDs from get_thread)."`
 	AttachmentID  string `json:"attachment_id,omitempty" jsonschema:"With message_id: the attachment to copy."`
 }

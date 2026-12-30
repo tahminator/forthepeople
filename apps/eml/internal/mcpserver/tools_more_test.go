@@ -311,3 +311,25 @@ func TestUpdateThreads(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateAttachmentUpload(t *testing.T) {
+	data := &fakeData{draft: domain.DraftDetail{Draft: domain.Draft{ID: uuid.New()}}}
+	server, _ := newServer(t, domain.Scopes(), data, refusingLimiter{})
+
+	output := structured(t, callTool(t, server, "create_attachment_upload", map[string]any{"draft_id": data.draft.Draft.ID.String()}))
+
+	if output["upload_url"] != publicURL+"/api/draft-uploads" || output["authorization_header"] != "Bearer eml_up_abc" || output["expires_at"] != "2026-01-02T03:04:05Z" {
+		t.Errorf("output = %v", output)
+	}
+
+	want := `curl -sS --fail-with-body -H 'Authorization: Bearer eml_up_abc' -F 'file=@"/path/to/file"' '` + publicURL + `/api/draft-uploads'`
+	if output["command"] != want {
+		t.Errorf("command = %v, want %v", output["command"], want)
+	}
+
+	for _, id := range []string{"nope", uuid.New().String()} {
+		if result := callTool(t, server, "create_attachment_upload", map[string]any{"draft_id": id}); result["isError"] != true {
+			t.Errorf("draft %q = %v, want an error", id, result)
+		}
+	}
+}

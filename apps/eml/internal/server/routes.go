@@ -28,6 +28,7 @@ type Handlers struct {
 	Threads        *handler.ThreadHandler
 	Unsubscribe    *handler.UnsubscribeHandler
 	Drafts         *handler.DraftHandler
+	DraftUploads   *handler.DraftUploadHandler
 	SenderLogos    *handler.SenderLogoHandler
 	OAuth          *oauthserver.Handler
 	OAuthConsent   *oauthserver.ConsentHandler
@@ -47,6 +48,8 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /cal/connect/finish", h.Cal.ConnectFinish)
 
 	h.Version.Register(api)
+
+	h.DraftUploads.Register(huma.NewGroup(api, "/api"))
 
 	signedIn := huma.NewGroup(api, "/api")
 	signedIn.UseMiddleware(h.RequireSession)

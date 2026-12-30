@@ -102,3 +102,13 @@ type DraftDetail struct {
 	Draft       Draft
 	Attachments []DraftAttachment
 }
+
+type DraftUploadTicket struct {
+	Value     string
+	ExpiresAt time.Time
+}
+
+type DraftUploadGrant struct {
+	UserID  uuid.UUID
+	DraftID uuid.UUID
+}

@@ -146,6 +146,14 @@ type AddDraftAttachmentInput struct {
 	RawBody huma.MultipartFormFiles[DraftAttachmentForm]
 }
 
+type UploadDraftAttachmentForm struct {
+	File []huma.FormFile `form:"file" required:"true"`
+}
+
+type UploadDraftAttachmentInput struct {
+	RawBody huma.MultipartFormFiles[UploadDraftAttachmentForm]
+}
+
 type DraftAttachmentOutput struct {
 	Body DraftAttachment
 }

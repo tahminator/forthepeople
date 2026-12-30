@@ -31,7 +31,7 @@ const (
 )
 
 var (
-	draftTools    = []string{"create_draft", "update_draft", "list_drafts", "get_draft", "delete_draft"}
+	draftTools    = []string{"create_draft", "update_draft", "list_drafts", "get_draft", "delete_draft", "create_attachment_upload"}
 	sendTools     = []string{"send_email", "send_draft", "unsubscribe"}
 	organizeTools = []string{"update_threads"}
 )
@@ -129,6 +129,16 @@ func (f *fakeData) Unsubscribe(_ context.Context, _ users.User, messageID uuid.U
 	f.unsubs = append(f.unsubs, messageID)
 
 	return f.unsubbed, f.unsubErr
+}
+
+func (f *fakeData) StartUpload(_ context.Context, user users.User, draftID uuid.UUID) (domain.DraftUploadTicket, error) {
+	f.userIDs = append(f.userIDs, user.ID)
+
+	if f.draft.Draft.ID != draftID {
+		return domain.DraftUploadTicket{}, errs.ErrNotFound
+	}
+
+	return domain.DraftUploadTicket{Value: "eml_up_abc", ExpiresAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)}, nil
 }
 
 type draftStart struct {
@@ -248,6 +258,7 @@ func newServerFor(t *testing.T, user users.User, scopes []oauth.Scope, data *fak
 		Attachments:  data,
 		Unread:       data,
 		Drafts:       data,
+		Uploads:      data,
 		Sender:       data,
 		Unsubscriber: data,
 		Organizer:    data,
