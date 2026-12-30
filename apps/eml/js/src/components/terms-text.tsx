@@ -14,6 +14,10 @@ export function TermsText() {
         sold, shared, or used for the operator’s own purposes.
       </p>
       <p>
+        When a message has a shipping number, eml sends that number, and nothing else from your
+        mail, to the package’s carrier to ask where it is.
+      </p>
+      <p>
         Google sign-ins and custom-domain passwords that eml keeps for your mailboxes are encrypted
         before they are stored.
       </p>

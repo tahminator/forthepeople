@@ -30,6 +30,7 @@ type Handlers struct {
 	Drafts         *handler.DraftHandler
 	DraftUploads   *handler.DraftUploadHandler
 	SenderLogos    *handler.SenderLogoHandler
+	Packages       *handler.PackageHandler
 	OAuth          *oauthserver.Handler
 	OAuthConsent   *oauthserver.ConsentHandler
 	MCP            http.Handler
@@ -67,6 +68,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	h.Unsubscribe.Register(authed)
 	h.Drafts.Register(authed)
 	h.SenderLogos.Register(authed)
+	h.Packages.Register(authed)
 	h.OAuthConsent.Register(authed)
 
 	admin := huma.NewGroup(authed, "/admin")

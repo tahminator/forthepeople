@@ -80,3 +80,5 @@ export type CalStatus = Schemas["CalStatus"];
 export type CalEmbed = Schemas["CalEmbed"];
 
 export type CreateCalEmbedBody = Schemas["CreateCalEmbedBody"];
+
+export type PackageStatus = Schemas["PackageStatus"];

@@ -1,4 +1,4 @@
-export type PackageStage = "label" | "transit" | "out" | "delivered" | "problem";
+export type PackageStage = "label" | "transit" | "out" | "pickup" | "delivered" | "problem";
 
 const openingLines = 15;
 
@@ -11,6 +11,7 @@ const subjectStages: [PackageStage, RegExp][] = [
     /\b(?:delay(?:ed)?|delivery (?:exception|attempt(?:ed)?|problem|issue)|unable to deliver|missed (?:you|delivery)|undeliverable)\b/iu,
   ],
   ["delivered", /\bdelivered\b/iu],
+  ["pickup", /\b(?:ready|available) for pick ?-?up\b/iu],
   ["out", /\b(?:out for delivery|arriving today|delivery today)\b/iu],
   [
     "label",
@@ -28,6 +29,7 @@ const bodyStages: [PackageStage, RegExp][] = [
     /\b(?:(?:has been|is|was) delayed|delivery exception|(?:we )?attempted (?:to deliver|delivery)|unable to deliver)\b/iu,
   ],
   ["delivered", /\b(?:has been|have been|was|were) delivered\b/iu],
+  ["pickup", /\b(?:ready|available) for pick ?-?up\b/iu],
   ["out", /\bout for delivery\b/iu],
   [
     "label",

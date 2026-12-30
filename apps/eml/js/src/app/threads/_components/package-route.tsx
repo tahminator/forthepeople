@@ -1,4 +1,4 @@
-import { Check, PackageCheck, TriangleAlert, Truck } from "lucide-react";
+import { Check, PackageCheck, Store, TriangleAlert, Truck } from "lucide-react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
@@ -11,6 +11,7 @@ const positions: Record<PackageStage, number> = {
   transit: 50,
   problem: 50,
   out: 200 / 3,
+  pickup: 200 / 3,
   delivered: 100,
 };
 
@@ -25,6 +26,10 @@ function VehicleIcon({ stage }: { stage: PackageStage }) {
 
   if (stage === "problem") {
     return <TriangleAlert className="size-5" />;
+  }
+
+  if (stage === "pickup") {
+    return <Store className="size-5" />;
   }
 
   return <Truck className="size-5" />;
