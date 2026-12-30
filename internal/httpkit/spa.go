@@ -9,7 +9,10 @@ import (
 	"strings"
 )
 
-const indexFile = "index.html"
+const (
+	indexFile    = "index.html"
+	assetsPrefix = "assets/"
+)
 
 var noCacheFiles = map[string]bool{
 	indexFile:              true,
@@ -47,7 +50,9 @@ func (s spa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 	static, isStatic := s.staticDir(name)
 
-	if isStatic && !s.isFile(name) {
+	isAsset := strings.HasPrefix(name, assetsPrefix)
+
+	if (isStatic || isAsset) && !s.isFile(name) {
 		http.NotFound(w, r)
 
 		return
@@ -60,7 +65,7 @@ func (s spa) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case isStatic:
 		w.Header().Set("Cache-Control", static.CacheControl)
-	case strings.HasPrefix(name, "assets/"):
+	case isAsset:
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	case noCacheFiles[name]:
 		w.Header().Set("Cache-Control", "no-cache")
