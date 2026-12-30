@@ -1138,6 +1138,7 @@ Request logging: `slog` JSON handler, one line per request from the same middlew
 ### 5.9 SPA serving (`server/spa.go`)
 
 - If the requested path exists under `STATIC_DIR` → serve it. `/assets/*` gets `Cache-Control: public, max-age=31536000, immutable`; `index.html`, `sw.js`, `manifest.webmanifest` get `no-cache`.
+- A missing `/assets/*` file → 404, so a service worker updating during a rolling deploy never caches `index.html` as a script.
 - Otherwise → `index.html` (client-side routes). `/api/*` never falls through (explicit 404 in `routes.go`).
 - Since the monorepo, SPA serving is the shared `httpkit.NewSPA` (fin adds its `map-fonts/` static directory in `server/spa.go`), and `index.html` is sent with `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, as cal already did. In the app, an unknown path redirects to `/`.
 
