@@ -27,6 +27,7 @@ var (
 		"apps/eml/internal/service/",
 		"apps/eml/internal/mail/",
 		"apps/eml/internal/cal/",
+		"apps/eml/internal/parcel/",
 		"apps/fin/internal/service/",
 		"apps/sklcreds/internal/service/",
 		"apps/sklcreds/internal/handler/",

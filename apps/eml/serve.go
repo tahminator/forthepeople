@@ -46,6 +46,7 @@ const (
 	imageTimeout       = 10 * time.Second
 	unsubscribeTimeout = 10 * time.Second
 	calTimeout         = 10 * time.Second
+	parcelTimeout      = 10 * time.Second
 	pushTimeout        = 10 * time.Second
 	readHeaderTimeout  = 10 * time.Second
 	shutdownTimeout    = 15 * time.Second
@@ -249,6 +250,7 @@ func serve() error {
 		Drafts:         handler.NewDraftHandler(draftService),
 		DraftUploads:   handler.NewDraftUploadHandler(draftUploads),
 		SenderLogos:    handler.NewSenderLogoHandler(senderLogos),
+		Packages:       handler.NewPackageHandler(service.NewPackageService(newParcelProviders(cfg.Parcel), rateLimiter, time.Now)),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}

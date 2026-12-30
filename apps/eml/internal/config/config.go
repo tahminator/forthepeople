@@ -9,6 +9,7 @@ import (
 	"github.com/robfig/cron/v3"
 
 	"github.com/tahminator/forthepeople/internal/envconfig"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 const DefaultSyncCron = "*/5 * * * *"
@@ -18,6 +19,29 @@ type Config struct {
 
 	CalURL string
 	Sync   SyncConfig
+	Parcel ParcelConfig
+}
+
+type ParcelConfig struct {
+	FedEx  ClientCredentials
+	UPS    ClientCredentials
+	DHLKey secret.String
+}
+
+type ClientCredentials struct {
+	ID     string
+	Secret secret.String
+}
+
+func (c ClientCredentials) Enabled() bool {
+	return c.ID != "" && !c.Secret.IsEmpty()
+}
+
+func readClientCredentials(env *envconfig.Reader, prefix string) ClientCredentials {
+	return ClientCredentials{
+		ID:     env.Optional(prefix+"_CLIENT_ID", ""),
+		Secret: secret.New(env.Optional(prefix+"_CLIENT_SECRET", "")),
+	}
 }
 
 type SyncConfig struct {
@@ -39,11 +63,17 @@ func NewFromEnv() (Config, error) {
 			WindowDays: env.Int("SYNC_WINDOW_DAYS", 90),
 			WindowMax:  env.Int("SYNC_WINDOW_MAX", 2000),
 		},
+		Parcel: ParcelConfig{
+			FedEx:  readClientCredentials(env, "FEDEX"),
+			UPS:    readClientCredentials(env, "UPS"),
+			DHLKey: secret.New(env.Optional("DHL_API_KEY", "")),
+		},
 	}
 
 	env.Fail(cfg.Validate(cfg.MCP.Enabled)...)
 	env.Fail(cfg.validateSync()...)
 	env.Fail(cfg.validateCal()...)
+	env.Fail(cfg.validateParcel()...)
 
 	if err := env.Err(); err != nil {
 		return Config{}, err
@@ -81,6 +111,20 @@ func (c Config) validateCal() []error {
 	}
 
 	return nil
+}
+
+func (c Config) validateParcel() []error {
+	var errs []error
+
+	if (c.Parcel.FedEx.ID == "") != c.Parcel.FedEx.Secret.IsEmpty() {
+		errs = append(errs, errors.New("FEDEX_CLIENT_ID and FEDEX_CLIENT_SECRET must be set together"))
+	}
+
+	if (c.Parcel.UPS.ID == "") != c.Parcel.UPS.Secret.IsEmpty() {
+		errs = append(errs, errors.New("UPS_CLIENT_ID and UPS_CLIENT_SECRET must be set together"))
+	}
+
+	return errs
 }
 
 func (c Config) GoogleMailboxRedirectURL() string {

@@ -210,6 +210,16 @@ linters:
               desc: the cal client is stateless; CalService loads and saves the connection
             - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
               desc: the cal client sits below the service layer
+        eml-parcel:
+          files:
+            - "**/apps/eml/internal/parcel/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: carrier clients are stateless and never decrypt anything
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/repository
+              desc: carrier clients are stateless; PackageService caches their answers
+            - pkg: github.com/tahminator/forthepeople/apps/eml/internal/service
+              desc: carrier clients sit below the service layer
         eml-domain:
           files:
             - "**/apps/eml/internal/domain/**"
