@@ -1,0 +1,28 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+bundle := "bin/spot.app"
+
+[doc("List recipes")]
+default:
+    @just --list
+
+[doc("Build spot.app into apps/spot/bin (macOS only)")]
+[macos]
+build:
+    pnpm --dir js build
+    rm -rf {{ bundle }}
+    mkdir -p {{ bundle }}/Contents/MacOS {{ bundle }}/Contents/Resources
+    cp build/Info.plist {{ bundle }}/Contents/Info.plist
+    cp build/spot.icns {{ bundle }}/Contents/Resources/spot.icns
+    cp -R js/dist {{ bundle }}/Contents/Resources/web
+    go build -tags production -o {{ bundle }}/Contents/MacOS/spot .
+    codesign --force --sign - {{ bundle }}
+
+[doc("Build spot.app and open it, with its log in the terminal (macOS only)")]
+[macos]
+run: build
+    {{ bundle }}/Contents/MacOS/spot
+
+[doc("Typecheck the macOS build from any computer, without Xcode")]
+check-mac:
+    GOOS=darwin CGO_ENABLED=0 go vet -tags purego .

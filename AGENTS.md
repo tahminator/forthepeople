@@ -2,6 +2,8 @@
 
 forthepeople is one repository for four self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email), [fin](apps/fin) (personal finance) and [sklcreds](apps/sklcreds) (school logins for AI assistants). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
 
+[apps/spot](apps/spot/README.md) is a macOS playback test, not one of these apps: it has no database, image or deployment, and no app list includes it.
+
 ## Read first
 
 - [STYLEGUIDE.md](STYLEGUIDE.md): the engineering conventions and hard rules every app follows (no comments, natural blank lines, layering, secret handling, shared design language, lint, tests, database changes, CI/CD). Follow it for every change.
