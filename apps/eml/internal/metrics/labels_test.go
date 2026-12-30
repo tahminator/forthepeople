@@ -16,8 +16,8 @@ func TestEnumLabels(t *testing.T) {
 		{
 			name:       "MCPTool",
 			labels:     telemetry.LabelValues(AllMCPTools()),
-			declared:   int(ToolUpdateThreads) + 1,
-			outOfRange: []string{MCPTool(-1).String(), (ToolUpdateThreads + 1).String()},
+			declared:   int(ToolCreateAttachmentUpload) + 1,
+			outOfRange: []string{MCPTool(-1).String(), (ToolCreateAttachmentUpload + 1).String()},
 		},
 		{
 			name:       "SendKind",

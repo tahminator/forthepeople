@@ -204,6 +204,7 @@ func serve() error {
 		Limiter:   rateLimiter,
 		Recorder:  recorder,
 	})
+	draftUploads := service.NewDraftUploadService(draftService, sealer, time.Now)
 	unsubscribeService := service.NewUnsubscribeService(service.UnsubscribeDependencies{
 		Access:    mailAccess,
 		Messages:  messages,
@@ -246,6 +247,7 @@ func serve() error {
 		Threads:        handler.NewThreadHandler(messageService, syncService),
 		Unsubscribe:    handler.NewUnsubscribeHandler(unsubscribeService),
 		Drafts:         handler.NewDraftHandler(draftService),
+		DraftUploads:   handler.NewDraftUploadHandler(draftUploads),
 		SenderLogos:    handler.NewSenderLogoHandler(senderLogos),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
@@ -265,6 +267,7 @@ func serve() error {
 			Attachments:  mcpMessages,
 			Unread:       mcpMessages,
 			Drafts:       mcpDrafts,
+			Uploads:      draftUploads,
 			Sender:       mcpDrafts,
 			Unsubscriber: unsubscribeService,
 			Organizer:    mcpMessages,

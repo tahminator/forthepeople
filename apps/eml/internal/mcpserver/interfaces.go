@@ -54,6 +54,10 @@ type ThreadUpdater interface {
 	UpdateThread(ctx context.Context, user users.User, threadID uuid.UUID, change domain.ThreadChange) error
 }
 
+type UploadStarter interface {
+	StartUpload(ctx context.Context, user users.User, draftID uuid.UUID) (domain.DraftUploadTicket, error)
+}
+
 type DraftPage struct {
 	Items      []domain.Draft
 	NextCursor *string

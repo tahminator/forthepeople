@@ -17,6 +17,7 @@ const (
 	ToolGetDraft
 	ToolDeleteDraft
 	ToolUpdateThreads
+	ToolCreateAttachmentUpload
 )
 
 func (t MCPTool) String() string {
@@ -49,6 +50,8 @@ func (t MCPTool) String() string {
 		return "delete_draft"
 	case ToolUpdateThreads:
 		return "update_threads"
+	case ToolCreateAttachmentUpload:
+		return "create_attachment_upload"
 	}
 
 	return "unknown"
@@ -70,5 +73,6 @@ func AllMCPTools() []MCPTool {
 		ToolGetDraft,
 		ToolDeleteDraft,
 		ToolUpdateThreads,
+		ToolCreateAttachmentUpload,
 	}
 }
