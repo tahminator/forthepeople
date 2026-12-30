@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/tahminator/forthepeople/apps/spot/internal/domain"
+	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/pushsub"
 	"github.com/tahminator/forthepeople/internal/ratelimit"
@@ -109,9 +110,9 @@ func TestFullTextWarnsAboutTheNextPerson(t *testing.T) {
 
 func TestMacSignInNeedsAWorkingToken(t *testing.T) {
 	people := &fakePeople{}
-	service := NewPeopleService(people, &fakeAPI{err: errs.ErrNotAllowed}, fakeNotifier{}, ratelimit.NewLimiter(&fakeLimits{}))
+	service := NewPeopleService(people, &fakeAPI{err: spotify.ErrRevoked}, fakeNotifier{}, ratelimit.NewLimiter(&fakeLimits{}))
 
-	if err := service.SignedInOnMac(t.Context(), secret.New("forged")); !errors.Is(err, errs.ErrNotAllowed) || len(people.rows) != 0 {
+	if err := service.SignedInOnMac(t.Context(), secret.New("forged")); !errors.Is(err, errs.ErrInvalid) || len(people.rows) != 0 {
 		t.Fatalf("SignedInOnMac() = %v with %d people, want refused", err, len(people.rows))
 	}
 }

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -22,6 +23,8 @@ const (
 )
 
 const scopeMacSignIn ratelimit.Scope = "mac_sign_in"
+
+var errRefusedToken = fmt.Errorf("%w: Spotify didn't accept this access token", errs.ErrInvalid)
 
 var macSignInLimit = ratelimit.Limit{Scope: scopeMacSignIn, Max: 60, Window: time.Hour}
 
@@ -78,6 +81,10 @@ func (s *PeopleService) SignedInOnMac(ctx context.Context, token secret.String) 
 	}
 
 	profile, err := s.api.Profile(ctx, token)
+	if errors.Is(err, spotify.ErrRevoked) {
+		return errRefusedToken
+	}
+
 	if err != nil {
 		return err
 	}
