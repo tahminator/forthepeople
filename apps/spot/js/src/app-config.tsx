@@ -1,0 +1,34 @@
+import type { AppConfig } from "@forthepeople/platform/lib/app-config";
+
+import { TermsText } from "@/components/terms-text";
+import { musicCache } from "@/lib/music-cache";
+import { serverPaths } from "@/server-paths";
+
+export const appConfig: AppConfig = {
+  name: "spot",
+  tagline: "Your Spotify, on your phone and your Mac.",
+  serverPaths,
+  terms: <TermsText />,
+  account: {
+    erasedOnDelete: [
+      "Your Spotify connection (your Spotify library isn’t touched)",
+      "Apps connected through MCP and their access",
+    ],
+    clearLocalData: musicCache.clearAll,
+  },
+  apps: { mcpReads: "what you’re playing" },
+  consent: {
+    readScope: "spot:read",
+    readTitle: "See the song you’re playing and the device it’s on",
+    optionalScopes: [],
+    limits: () => "It can’t play, pause or change anything in your Spotify library.",
+    dataNotice:
+      "The song, artist and device you’re playing on will be sent to this app and the AI model it uses.",
+  },
+  admin: {
+    addUserHint:
+      "They can sign in with this Google account. Add their Spotify account in Spotify’s developer dashboard too.",
+    deleteUserWarning:
+      "They lose access to spot, and their Spotify connection and connected apps are removed. This can’t be undone.",
+  },
+};

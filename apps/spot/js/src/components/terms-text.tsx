@@ -1,0 +1,47 @@
+import { isDesktopApp } from "@/lib/desktop";
+
+function DesktopTerms() {
+  return (
+    <div className="flex flex-col gap-4 type-body">
+      <p>
+        spot runs on this Mac and talks to Spotify directly. Your Spotify sign-in is kept in the
+        macOS Keychain and is never sent to the operator.
+      </p>
+      <p>
+        Disconnecting Spotify in Settings removes the sign-in from this Mac. Playing music needs
+        Spotify Premium.
+      </p>
+    </div>
+  );
+}
+
+export function TermsText() {
+  if (isDesktopApp) {
+    return <DesktopTerms />;
+  }
+
+  return (
+    <div className="flex flex-col gap-4 type-body">
+      <p>
+        spot runs on a server kept by its operator. It keeps the Spotify sign-in you give it, so you
+        can play your music and see your library without signing in to Spotify each time.
+      </p>
+      <p className="font-semibold">
+        The operator uses your Spotify connection only to run spot for you, never for anything else.
+      </p>
+      <p>
+        Your Spotify sign-in is encrypted before it is stored. Your library, searches and playback
+        go straight between your device and Spotify. They are not stored on the server, sold or
+        shared.
+      </p>
+      <p>
+        AI assistants you connect can see the song you’re playing and the device it’s on. Connect
+        only assistants you trust, and cut one off at any time from Settings → MCP.
+      </p>
+      <p>
+        You can disconnect Spotify or delete your spot account and all of its data from Settings.
+        Spotify’s own terms still apply, and playing music needs Spotify Premium.
+      </p>
+    </div>
+  );
+}

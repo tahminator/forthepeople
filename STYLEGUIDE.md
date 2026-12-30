@@ -1,6 +1,6 @@
 # forthepeople Style Guide
 
-These are the engineering conventions and technical constraints shared by cal, eml, fin and sklcreds. Each app's style guide ([cal](apps/cal/STYLEGUIDE.md), [eml](apps/eml/STYLEGUIDE.md), [fin](apps/fin/STYLEGUIDE.md), [sklcreds](apps/sklcreds/STYLEGUIDE.md)) adds only the rules specific to that app. The plans under `apps/<app>/agents/plan/` remain the source for feature behavior, endpoint details, milestones, and deployment configuration. These conventions describe the intended design; they do not imply every part is already implemented.
+These are the engineering conventions and technical constraints shared by cal, eml, fin, sklcreds and spot. Each app's style guide ([cal](apps/cal/STYLEGUIDE.md), [eml](apps/eml/STYLEGUIDE.md), [fin](apps/fin/STYLEGUIDE.md), [sklcreds](apps/sklcreds/STYLEGUIDE.md), [spot](apps/spot/STYLEGUIDE.md)) adds only the rules specific to that app. The plans under `apps/<app>/agents/plan/` remain the source for feature behavior, endpoint details, milestones, and deployment configuration. These conventions describe the intended design; they do not imply every part is already implemented.
 
 Paths below are relative to the repository root. `apps/<app>/...` means each app's copy; bare `internal/...` and `packages/...` are the shared code.
 

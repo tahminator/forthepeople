@@ -1,30 +1,15 @@
-import { ErrorState } from "@forthepeople/ui/components/error-state";
-import { useTheme } from "@forthepeople/ui/components/theme-provider";
-import { Toaster } from "@forthepeople/ui/components/ui/sonner";
+import { Page } from "@forthepeople/ui/components/page";
 
-import { PlayerView } from "@/app/_components/player-view";
-import { SignIn } from "@/app/_components/sign-in";
-import { WaitingForBrowser } from "@/app/_components/waiting-for-browser";
-import type { Session } from "@/lib/api";
-import { useSession } from "@/lib/queries/session";
-
-function SessionView({ session }: { session: Session }) {
-  if (session.status === "signed_in") {
-    return <PlayerView />;
-  }
-
-  return session.status === "waiting" ? <WaitingForBrowser /> : <SignIn session={session} />;
-}
+import { PlaylistShelf, RecentShelf, TopArtistShelf } from "@/app/_components/home/shelves";
+import { TopSongs } from "@/app/_components/home/top-songs";
 
 export function HomePage() {
-  const { resolved } = useTheme();
-  const session = useSession();
-
   return (
-    <>
-      {session.isError ? <ErrorState error={session.error} onRetry={session.refetch} /> : null}
-      {session.data === undefined ? null : <SessionView session={session.data} />}
-      <Toaster theme={resolved} position="top-center" />
-    </>
+    <Page title="Home">
+      <RecentShelf />
+      <PlaylistShelf />
+      <TopSongs />
+      <TopArtistShelf />
+    </Page>
   );
 }

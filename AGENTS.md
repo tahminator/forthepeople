@@ -1,8 +1,8 @@
 # AGENTS.md
 
-forthepeople is one repository for four self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email), [fin](apps/fin) (personal finance) and [sklcreds](apps/sklcreds) (school logins for AI assistants). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
+forthepeople is one repository for five self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email), [fin](apps/fin) (personal finance), [sklcreds](apps/sklcreds) (school logins for AI assistants) and [spot](apps/spot) (Spotify client). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
 
-[apps/spot](apps/spot/README.md) is a macOS playback test, not one of these apps: it has no database, image or deployment, and no app list includes it.
+spot also ships as a Mac app: the same frontend in a [Wails](https://v3.wails.io/) window, built from `apps/spot/cmd/desktop`.
 
 ## Read first
 
@@ -12,7 +12,8 @@ forthepeople is one repository for four self-hosted PWAs: [cal](apps/cal) (calen
   - [apps/eml/AGENTS.md](apps/eml/AGENTS.md)
   - [apps/fin/AGENTS.md](apps/fin/AGENTS.md)
   - [apps/sklcreds/AGENTS.md](apps/sklcreds/AGENTS.md)
-- The app's plans in `apps/<app>/agents/plan/`, the source of truth for behavior, endpoints, configuration and deployment. The CI/CD contract for every app is [agents/plan/ci-cd.md](agents/plan/ci-cd.md) §12 (cal's, eml's and sklcreds' `ci-cd.md` and fin's `init.md` §12 point to it), and the PR slash commands are in [.agents/skills/pr-slash-commands/SKILL.md](.agents/skills/pr-slash-commands/SKILL.md).
+  - [apps/spot/AGENTS.md](apps/spot/AGENTS.md)
+- The app's plans in `apps/<app>/agents/plan/`, the source of truth for behavior, endpoints, configuration and deployment. The CI/CD contract for every app is [agents/plan/ci-cd.md](agents/plan/ci-cd.md) §12 (cal's, eml's, sklcreds' and spot's `ci-cd.md` and fin's `init.md` §12 point to it), and the PR slash commands are in [.agents/skills/pr-slash-commands/SKILL.md](.agents/skills/pr-slash-commands/SKILL.md).
 - [.agents/skills/new-app/SKILL.md](.agents/skills/new-app/SKILL.md) when adding a new app: the whole process, from its subdomain and database to testing it in production.
 
 ## Layout
@@ -20,7 +21,7 @@ forthepeople is one repository for four self-hosted PWAs: [cal](apps/cal) (calen
 ```
 .
 ├── apps/
-│   └── <app>/                 cal, eml, fin or sklcreds
+│   └── <app>/                 cal, eml, fin, sklcreds or spot
 │       ├── *.go               package main: main.go, serve.go (wiring), openapi.go
 │       ├── internal/          app code: config, domain, handler, service, repository, server, metrics, mcpserver, providers
 │       ├── cmd/               app-only commands (fin: sandbox-reset-login)

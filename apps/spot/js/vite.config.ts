@@ -1,19 +1,12 @@
-import path from "node:path";
+import { defineAppConfig } from "@forthepeople/config/vite";
 
-import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { serverPaths } from "./src/server-paths.ts";
 
-const root = import.meta.dirname;
-
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(root, "src"),
-      "@forthepeople/ui": path.resolve(root, "../../../packages/ui/src"),
-    },
-    dedupe: ["react", "react-dom", "react-router", "sonner"],
-  },
-  server: { port: 5176, strictPort: true },
+export default defineAppConfig({
+  root: import.meta.dirname,
+  name: "spot",
+  description: "Your Spotify, on your phone and your Mac",
+  apiPort: 8083,
+  serverPaths,
+  devPort: 5176,
 });
