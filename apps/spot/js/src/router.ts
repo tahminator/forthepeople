@@ -54,6 +54,14 @@ export const router = createMemoryRouter(
                     return { Component: SpotifySettingsPage };
                   },
                 },
+                {
+                  path: "notifications",
+                  lazy: async () => {
+                    const { NotificationsPage } = await import("@/app/settings/notifications.Page");
+
+                    return { Component: NotificationsPage };
+                  },
+                },
                 appearanceRoute,
                 accountRoute,
                 appsRoute,

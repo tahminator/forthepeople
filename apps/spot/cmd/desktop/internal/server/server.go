@@ -163,6 +163,8 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, signin.ErrInvalidClientID):
 		status = http.StatusUnprocessableEntity
+	case errors.Is(err, signin.ErrNoClientID):
+		status = http.StatusServiceUnavailable
 	case errors.Is(err, signin.ErrSignedOut):
 		status = http.StatusNotFound
 	default:

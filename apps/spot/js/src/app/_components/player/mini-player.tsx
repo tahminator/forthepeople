@@ -1,15 +1,41 @@
-import { Link } from "react-router";
+import { useRef } from "react";
+import type { RefObject } from "react";
 
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { Artwork } from "@/app/_components/music/artwork";
 import { MiniProgress } from "@/app/_components/player/seek-bar";
 import { PlayPauseButton, SkipButton } from "@/app/_components/player/transport";
+import type { DragSheet } from "@/lib/hooks/use-drag-sheet";
+import { usePan } from "@/lib/hooks/use-pan";
 import { usePlayer } from "@/lib/hooks/use-player";
+import { useSwipeSkip } from "@/lib/hooks/use-swipe-skip";
 import { artistNames } from "@/lib/spotify/models";
 
-export function MiniPlayer({ aboveTabs }: { aboveTabs: boolean }) {
+interface MiniPlayerProps {
+  dockRef: RefObject<HTMLElement | null>;
+  sheet: DragSheet;
+  aboveTabs: boolean;
+}
+
+export function MiniPlayer({ dockRef, sheet, aboveTabs }: MiniPlayerProps) {
   const { track, device } = usePlayer();
+
+  const songRef = useRef<HTMLButtonElement>(null);
+  const shown = track !== null;
+
+  useSwipeSkip(songRef, shown);
+  usePan(
+    dockRef,
+    {
+      axis: "y",
+      canLock: (delta) => delta < 0,
+      onStart: sheet.grab,
+      onMove: sheet.follow,
+      onEnd: sheet.release,
+    },
+    shown,
+  );
 
   if (track === null) {
     return null;
@@ -25,13 +51,16 @@ export function MiniPlayer({ aboveTabs }: { aboveTabs: boolean }) {
       )}
     >
       <section
+        ref={dockRef}
         aria-label="Now playing"
-        className="pointer-events-auto relative flex w-full max-w-md items-center gap-1 rounded-[22px] glass py-1.5 pr-1.5 pl-2"
+        className="pointer-events-auto relative flex w-full max-w-md touch-none items-center gap-1 overflow-hidden rounded-[22px] glass py-1.5 pr-1.5 pl-2"
       >
-        <Link
-          to="/player"
-          preventScrollReset
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-[16px] outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+        <button
+          ref={songRef}
+          type="button"
+          aria-label={`Open player: ${track.name}`}
+          onClick={sheet.show}
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-[16px] text-left outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
         >
           <Artwork src={track.album?.artwork.small ?? null} kind="track" className="size-11" />
           <span className="min-w-0 flex-1">
@@ -42,7 +71,7 @@ export function MiniPlayer({ aboveTabs }: { aboveTabs: boolean }) {
                 : `Playing on ${device.name}`}
             </span>
           </span>
-        </Link>
+        </button>
         <SkipButton direction="previous" className="hidden sm:inline-flex" />
         <PlayPauseButton className="[&_svg]:size-6" />
         <SkipButton direction="next" />

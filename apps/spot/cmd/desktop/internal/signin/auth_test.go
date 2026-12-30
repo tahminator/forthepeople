@@ -62,7 +62,24 @@ func (m *memoryTokens) Delete() error {
 	return nil
 }
 
+type hostedClient struct {
+	id       string
+	err      error
+	reported chan secret.String
+}
+
+func (h hostedClient) ClientID(context.Context) (string, error) {
+	return h.id, h.err
+}
+
+func (h hostedClient) ReportSignIn(_ context.Context, access secret.String) error {
+	h.reported <- access
+
+	return nil
+}
+
 type stores struct {
+	hosted   hostedClient
 	settings memorySettings
 	tokens   memoryTokens
 }
@@ -125,6 +142,7 @@ func newAuth(t *testing.T, fake *accounts, saved *stores, openURL func(string) e
 		},
 		APIURL:   fake.URL,
 		OpenURL:  openURL,
+		Hosted:   saved.hosted,
 		Settings: &saved.settings,
 		Tokens:   &saved.tokens,
 	})
@@ -325,5 +343,76 @@ func TestSignInRejectsClientID(t *testing.T) {
 
 	if err := auth.SignIn("my client"); !errors.Is(err, ErrInvalidClientID) {
 		t.Fatalf("SignIn() = %v, want ErrInvalidClientID", err)
+	}
+}
+
+func TestSignInChoosesClientID(t *testing.T) {
+	const (
+		hostedID = "11111111111111111111111111111111"
+		savedID  = "22222222222222222222222222222222"
+	)
+
+	tests := map[string]struct {
+		own     string
+		hosted  hostedClient
+		saved   string
+		want    string
+		wantErr error
+	}{
+		"own ID wins":              {own: testClientID, hosted: hostedClient{id: hostedID}, saved: savedID, want: testClientID},
+		"server over the last one": {hosted: hostedClient{id: hostedID}, saved: savedID, want: hostedID},
+		"server down":              {hosted: hostedClient{err: http.ErrServerClosed}, saved: savedID, want: savedID},
+		"server answers nonsense":  {hosted: hostedClient{id: "changeme"}, saved: savedID, want: savedID},
+		"nothing to use":           {hosted: hostedClient{err: http.ErrServerClosed}, wantErr: ErrNoClientID},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			opened := ""
+			saved := &stores{hosted: test.hosted, settings: memorySettings{saved: settings.Settings{ClientID: test.saved}}}
+			auth := newAuth(t, newAccounts(t), saved, func(target string) error {
+				parsed, err := url.Parse(target)
+				opened = parsed.Query().Get("client_id")
+
+				return err
+			})
+			t.Cleanup(func() { _ = auth.SignOut() })
+
+			if err := auth.SignIn(test.own); !errors.Is(err, test.wantErr) {
+				t.Fatalf("SignIn() = %v, want %v", err, test.wantErr)
+			}
+
+			if opened != test.want {
+				t.Fatalf("signed in with %q, want %q", opened, test.want)
+			}
+		})
+	}
+}
+
+func TestReportOnlyCountsTheHostedClientID(t *testing.T) {
+	tests := map[string]struct {
+		hosted hostedClient
+		want   int
+	}{
+		"hosted ID":   {hosted: hostedClient{id: testClientID}, want: 1},
+		"own ID":      {hosted: hostedClient{id: "11111111111111111111111111111111"}},
+		"server down": {hosted: hostedClient{err: http.ErrServerClosed}},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			test.hosted.reported = make(chan secret.String, 1)
+			saved := &stores{
+				hosted:   test.hosted,
+				settings: memorySettings{saved: settings.Settings{ClientID: testClientID, Account: &settings.Account{ID: "ada"}}},
+				tokens:   memoryTokens{refresh: secret.New("saved")},
+			}
+
+			newAuth(t, newAccounts(t), saved, nil).Report()
+
+			if got := len(test.hosted.reported); got != test.want {
+				t.Fatalf("reported %d times, want %d", got, test.want)
+			}
+		})
 	}
 }

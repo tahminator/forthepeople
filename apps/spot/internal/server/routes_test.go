@@ -68,7 +68,8 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	server.RegisterRoutes(mux, api, server.Handlers{
 		Auth:           session.NewAuthHandler(auth, session.CookieConfig{App: domain.App}),
 		Version:        httpkit.NewVersionHandler("1.2.3"),
-		Spotify:        handler.NewSpotifyHandler(nil, resolver, session.CookieConfig{App: domain.App}),
+		Spotify:        handler.NewSpotifyHandler(nil, resolver, session.CookieConfig{App: domain.App}, "id"),
+		People:         handler.NewPeopleHandler(nil),
 		AdminUsers:     users.NewAdminUserHandler(fakeUsers{}, userService, domain.TermsUpdatedAt),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, session.CookieConfig{App: domain.App}.Cleared),
@@ -211,6 +212,8 @@ func TestRoutesNonAPIPaths(t *testing.T) {
 		{name: "google login redirects to identity provider", method: http.MethodGet, path: "/auth/google/login", status: http.StatusFound, wantIndex: false},
 		{name: "connecting Spotify needs a session", method: http.MethodGet, path: "/spotify/start", status: http.StatusSeeOther, wantIndex: false},
 		{name: "Spotify callback forwards inside the site", method: http.MethodGet, path: "/spotify/callback", status: http.StatusOK, wantIndex: false},
+		{name: "Spotify client is served without a session", method: http.MethodGet, path: "/api/spotify/client", status: http.StatusOK, wantIndex: false},
+		{name: "Mac sign-in without a token is refused", method: http.MethodPost, path: "/api/spotify/mac-sign-ins", status: http.StatusBadRequest, wantIndex: false},
 		{name: "version is served without a session", method: http.MethodGet, path: "/version", status: http.StatusOK, wantIndex: false},
 		{name: "non-get client route is not allowed", method: http.MethodPost, path: "/settings", status: http.StatusMethodNotAllowed, wantIndex: false},
 	}
@@ -253,6 +256,8 @@ func TestRoutesOpenAPIDocumentListsAPIPaths(t *testing.T) {
 		"/api/admin/users",
 		"/api/spotify",
 		"/api/spotify/token",
+		"/api/spotify/client",
+		"/api/admin/spotify-people",
 		"/api/push/config",
 		"/api/oauth/grants",
 		"/version",
@@ -322,6 +327,7 @@ func TestRoutesAdminRequiresAdminUser(t *testing.T) {
 	}{
 		{name: "signed out", method: http.MethodGet, path: "/api/admin/users", status: http.StatusUnauthorized},
 		{name: "member cannot list users", method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
+		{name: "member cannot see who uses Spotify", method: http.MethodGet, path: "/api/admin/spotify-people", cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
 		{name: "member cannot delete users", method: http.MethodDelete, path: target, cookies: []*http.Cookie{cookie}, status: http.StatusForbidden},
 		{name: "admin lists users", isAdmin: true, method: http.MethodGet, path: "/api/admin/users", cookies: []*http.Cookie{cookie}, status: http.StatusOK},
 	}

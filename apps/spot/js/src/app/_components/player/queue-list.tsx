@@ -2,7 +2,7 @@ import { ListMusicIcon } from "lucide-react";
 
 import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { ListRow, ListRowLabel, ListSection } from "@forthepeople/ui/components/list-section";
-import { PanelPage } from "@forthepeople/ui/components/page";
+import { QueryContent } from "@forthepeople/ui/components/query-content";
 
 import { Artwork } from "@/app/_components/music/artwork";
 import { RowsSkeleton } from "@/app/_components/music/rows-skeleton";
@@ -34,15 +34,12 @@ function withKeys(tracks: Track[]) {
   });
 }
 
-export function QueuePage() {
+export function QueueList() {
   const current = usePlayerValue((snapshot) => snapshot.track);
   const queue = useQueue(current?.uri ?? "");
 
   return (
-    <PanelPage
-      title="Up next"
-      backLabel="Now playing"
-      backTo="/player"
+    <QueryContent
       query={queue}
       skeleton={<RowsSkeleton />}
       errorTitle="Couldn’t load the queue"
@@ -62,6 +59,6 @@ export function QueuePage() {
           ))}
         </ListSection>
       )}
-    </PanelPage>
+    </QueryContent>
   );
 }

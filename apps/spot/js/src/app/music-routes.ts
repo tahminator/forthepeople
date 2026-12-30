@@ -42,22 +42,4 @@ export const musicRoutes: RouteObject[] = [
       return { Component: ArtistPage };
     },
   },
-  {
-    path: "/player",
-    lazy: async () => {
-      const { PlayerPage } = await import("@/app/player/player.Page");
-
-      return { Component: PlayerPage };
-    },
-    children: [
-      {
-        path: "queue",
-        lazy: async () => {
-          const { QueuePage } = await import("@/app/player/queue.Page");
-
-          return { Component: QueuePage };
-        },
-      },
-    ],
-  },
 ];

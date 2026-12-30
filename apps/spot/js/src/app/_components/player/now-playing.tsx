@@ -1,11 +1,11 @@
 import { Fragment } from "react";
 import { Link } from "react-router";
 
-import { Artwork } from "@/app/_components/music/artwork";
 import { LikeButton } from "@/app/_components/music/like-button";
 import { TrackMenuButton } from "@/app/_components/music/track-menu";
 import { DevicePicker } from "@/app/_components/player/device-picker";
 import { SeekBar } from "@/app/_components/player/seek-bar";
+import { SwipeArtwork } from "@/app/_components/player/swipe-artwork";
 import {
   PlayPauseButton,
   RepeatButton,
@@ -27,7 +27,7 @@ function ArtistLinks({ artists }: { artists: ArtistRef[] }) {
       ) : (
         <Link
           to={`/artists/${id}`}
-          state={{ backLabel: "Now playing", title: name }}
+          state={{ backLabel: "Back", title: name }}
           className={linkClass}
         >
           {name}
@@ -49,7 +49,7 @@ function SongTitle({ track }: { track: Track }) {
           ) : (
             <Link
               to={`/albums/${albumId}`}
-              state={{ backLabel: "Now playing", title: track.album?.name ?? "Album" }}
+              state={{ backLabel: "Back", title: track.album?.name ?? "Album" }}
               className={linkClass}
             >
               {track.name}
@@ -69,11 +69,7 @@ function SongTitle({ track }: { track: Track }) {
 export function NowPlaying({ track }: { track: Track }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <Artwork
-        src={track.album?.artwork.large ?? null}
-        kind="track"
-        className="mx-auto aspect-square w-full max-w-[min(100%,48dvh)] rounded-[26px] shadow-[0_16px_48px_rgba(0,0,0,0.22)]"
-      />
+      <SwipeArtwork track={track} />
       <SongTitle track={track} />
       <SeekBar />
       <div className="flex items-center justify-between">

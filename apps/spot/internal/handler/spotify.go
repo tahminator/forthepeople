@@ -34,10 +34,11 @@ type SpotifyHandler struct {
 	spotify  *service.SpotifyService
 	sessions SessionResolver
 	cookies  session.CookieConfig
+	clientID string
 }
 
-func NewSpotifyHandler(spotify *service.SpotifyService, sessions SessionResolver, cookies session.CookieConfig) *SpotifyHandler {
-	return &SpotifyHandler{spotify: spotify, sessions: sessions, cookies: cookies}
+func NewSpotifyHandler(spotify *service.SpotifyService, sessions SessionResolver, cookies session.CookieConfig, clientID string) *SpotifyHandler {
+	return &SpotifyHandler{spotify: spotify, sessions: sessions, cookies: cookies, clientID: clientID}
 }
 
 func (h *SpotifyHandler) Register(api huma.API) {
@@ -70,6 +71,20 @@ func (h *SpotifyHandler) Register(api huma.API) {
 		Tags:        tags,
 		Security:    httpkit.CookieAuth,
 	}, h.token)
+}
+
+func (h *SpotifyHandler) RegisterPublic(api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "get-spotify-client",
+		Method:      http.MethodGet,
+		Path:        "/api/spotify/client",
+		Summary:     "The Spotify app that the Mac app signs in with",
+		Tags:        []string{"spotify"},
+	}, h.client)
+}
+
+func (h *SpotifyHandler) client(context.Context, *struct{}) (*SpotifyClientOutput, error) {
+	return &SpotifyClientOutput{Body: SpotifyClient{ClientID: h.clientID}}, nil
 }
 
 func (h *SpotifyHandler) status(ctx context.Context, _ *struct{}) (*SpotifyStatusOutput, error) {

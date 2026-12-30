@@ -30,6 +30,7 @@ const (
 
 var (
 	ErrInvalidClientID = errors.New("a Spotify Client ID is 32 letters and numbers")
+	ErrNoClientID      = errors.New("spot’s server didn’t answer, so try again later or use your own Client ID")
 	ErrSignedOut       = errors.New("connect Spotify to spot first")
 
 	errRefused       = errors.New("the sign-in was refused")
@@ -57,10 +58,16 @@ type TokenStore interface {
 	Delete() error
 }
 
+type HostedServer interface {
+	ClientID(ctx context.Context) (string, error)
+	ReportSignIn(ctx context.Context, access secret.String) error
+}
+
 type Options struct {
 	Endpoint oauth2.Endpoint
 	APIURL   string
 	OpenURL  func(string) error
+	Hosted   HostedServer
 	Settings SettingsStore
 	Tokens   TokenStore
 }
@@ -129,9 +136,10 @@ func (a *Auth) Session() Session {
 	return a.session
 }
 
-func (a *Auth) SignIn(clientID string) error {
-	if !clientIDPattern.MatchString(clientID) {
-		return ErrInvalidClientID
+func (a *Auth) SignIn(ownClientID string) error {
+	clientID, err := a.chooseClientID(ownClientID)
+	if err != nil {
+		return err
 	}
 
 	if err := a.SignOut(); err != nil {
@@ -174,6 +182,29 @@ func (a *Auth) SignIn(clientID string) error {
 	return nil
 }
 
+func (a *Auth) chooseClientID(own string) (string, error) {
+	if own != "" {
+		if !clientIDPattern.MatchString(own) {
+			return "", ErrInvalidClientID
+		}
+
+		return own, nil
+	}
+
+	hosted, err := a.Hosted.ClientID(a.ctx)
+	if err == nil && clientIDPattern.MatchString(hosted) {
+		return hosted, nil
+	}
+
+	slog.WarnContext(a.ctx, "no Client ID from spot's server", "err", err)
+
+	if saved := a.Session().ClientID; saved != "" {
+		return saved, nil
+	}
+
+	return "", ErrNoClientID
+}
+
 func (a *Auth) SignOut() error {
 	a.tokenMu.Lock()
 	defer a.tokenMu.Unlock()
@@ -205,6 +236,35 @@ func (a *Auth) AccessToken(ctx context.Context) (spotify.Tokens, error) {
 	a.keep(tokens)
 
 	return tokens, nil
+}
+
+func (a *Auth) Report() {
+	session := a.Session()
+	if session.Status != StatusSignedIn {
+		return
+	}
+
+	hosted, err := a.Hosted.ClientID(a.ctx)
+	if err == nil && hosted != session.ClientID {
+		return
+	}
+
+	if err == nil {
+		err = a.reportSignIn()
+	}
+
+	if err != nil {
+		slog.InfoContext(a.ctx, "sign-in not reported to spot's server", "err", err)
+	}
+}
+
+func (a *Auth) reportSignIn() error {
+	tokens, err := a.AccessToken(a.ctx)
+	if err != nil {
+		return err
+	}
+
+	return a.Hosted.ReportSignIn(a.ctx, tokens.Access)
 }
 
 func (a *Auth) forget() error {
@@ -247,6 +307,8 @@ func (a *Auth) succeed(current *attempt, tokens spotify.Tokens, profile spotify.
 	if err := a.Settings.Save(settings.Settings{ClientID: current.clientID, Account: account}); err != nil {
 		slog.WarnContext(a.ctx, "account not saved", "err", err)
 	}
+
+	go a.Report()
 
 	return nil
 }

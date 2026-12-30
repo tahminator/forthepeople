@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -71,6 +72,12 @@ func (f fakeResolver) ResolveSession(_ context.Context, token string) (users.Use
 	return f.user, nil
 }
 
+type nobody struct{}
+
+func (nobody) SignedInOnWeb(context.Context, uuid.UUID, spotify.Profile) error {
+	return nil
+}
+
 type fixture struct {
 	handler     *SpotifyHandler
 	api         humatest.TestAPI
@@ -112,10 +119,12 @@ func newFixture(t *testing.T) *fixture {
 			sealer,
 			spotify.NewOAuth(upstream.Client(), endpoint, "id", secret.New("secret"), "https://spot.example.com/spotify/callback"),
 			spotify.NewAPI(upstream.URL, upstream.Client()),
+			nobody{},
 			time.Now,
 		),
 		fakeResolver{user: user},
 		session.CookieConfig{App: domain.App, Secure: true},
+		"id",
 	)
 
 	_, f.api = humatest.New(t)
@@ -123,6 +132,7 @@ func newFixture(t *testing.T) *fixture {
 	group.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
 		next(users.WithCurrent(ctx, user))
 	})
+	f.handler.RegisterPublic(f.api)
 	f.handler.Register(group)
 
 	return f
@@ -248,5 +258,20 @@ func TestConnectCallbackStaysOnTheSite(t *testing.T) {
 
 	if page := response.Body.String(); !strings.Contains(page, `location.replace("/spotify/finish?`) || strings.Contains(page, `"</script>"`) || strings.Contains(page, "evil") {
 		t.Fatalf("page = %s", page)
+	}
+}
+
+func TestClientIsPublicAndHasNoSecret(t *testing.T) {
+	var body map[string]any
+
+	response := newFixture(t).api.Get("/api/spotify/client")
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+
+	delete(body, "$schema")
+
+	if len(body) != 1 || body["clientId"] != "id" {
+		t.Fatalf("client = %v, want only the Client ID", body)
 	}
 }

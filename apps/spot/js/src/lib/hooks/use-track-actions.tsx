@@ -8,10 +8,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 
 import { useAddToPlaylistDialog } from "@/lib/hooks/use-add-to-playlist";
-import { player } from "@/lib/player/player";
+import { queueTrack } from "@/lib/player/queue-track";
 import { useSaved, useSetSaved } from "@/lib/queries/library";
 import type { Track } from "@/lib/spotify/models";
 
@@ -20,12 +19,6 @@ export interface TrackAction {
   label: string;
   icon: ReactNode;
   run: () => void;
-}
-
-async function queueTrack(track: Track) {
-  if (await player.addToQueue(track)) {
-    toast.success("Added to queue");
-  }
 }
 
 export function useTrackActions(track: Track): TrackAction[] {

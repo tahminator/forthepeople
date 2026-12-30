@@ -116,7 +116,7 @@ Needs a Mac with Xcode's command line tools, and no database or server.
 
 1. Add the redirect URI `http://127.0.0.1:43117/callback` to your Spotify app.
 2. Run `just install`, then `just spot desktop`.
-3. Paste the app's Client ID and finish signing in in your browser. spot remembers it after that.
+3. Click **Sign in with Spotify** and finish in your browser. If you run your own copy, choose **Use your own Client ID** instead and paste yours. spot remembers it after that.
 
 `just spot desktop-install` builds it and copies it to `/Applications`. The app is signed only for the Mac that built it.
 

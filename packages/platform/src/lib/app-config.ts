@@ -41,6 +41,7 @@ export interface ConsentConfig {
 export interface AdminConfig {
   addUserHint: string;
   deleteUserWarning: string;
+  section?: ReactNode;
   userBadges?: (user: AllowedUser) => ReactNode;
   editFields?: {
     render: (user: AllowedUser) => ReactNode;

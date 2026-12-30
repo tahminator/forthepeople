@@ -23,6 +23,10 @@ func (fakeAuth) Session() signin.Session {
 }
 
 func (f fakeAuth) SignIn(clientID string) error {
+	if clientID == "" {
+		return signin.ErrNoClientID
+	}
+
 	if clientID != "abc" {
 		return signin.ErrInvalidClientID
 	}
@@ -53,6 +57,7 @@ func TestServer(t *testing.T) {
 		"sign-in status":    {method: "GET", path: "/api/desktop/sign-in", wantStatus: 200, wantBody: signin.RedirectURI},
 		"sign in":           {method: "POST", path: "/api/desktop/sign-in", body: `{"clientId":" abc "}`, wantStatus: 204},
 		"bad client ID":     {method: "POST", path: "/api/desktop/sign-in", body: `{"clientId":"x"}`, wantStatus: 422, wantBody: "Client ID"},
+		"no client ID":      {method: "POST", path: "/api/desktop/sign-in", body: `{}`, wantStatus: 503, wantBody: "own Client ID"},
 		"broken body":       {method: "POST", path: "/api/desktop/sign-in", body: `{`, wantStatus: 400, wantBody: "request"},
 		"disconnect":        {method: "DELETE", path: "/api/spotify", wantStatus: 204},
 		"token":             {method: "POST", path: "/api/spotify/token", wantStatus: 200, wantBody: `"accessToken":"token"`},

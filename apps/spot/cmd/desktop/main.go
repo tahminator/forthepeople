@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/hosted"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/keychain"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/server"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/settings"
@@ -16,7 +17,10 @@ import (
 	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 )
 
-const version = "Mac app"
+const (
+	version   = "Mac app"
+	serverURL = "https://spot.tahmid.io"
+)
 
 var errNoWebFiles = errors.New("the web files are missing: open spot with `just spot desktop`")
 
@@ -47,12 +51,15 @@ func run() error {
 		Endpoint: spotify.Endpoint(oauth2.AuthStyleInParams),
 		APIURL:   spotify.APIURL,
 		OpenURL:  desktop.OpenURL,
+		Hosted:   hosted.NewClient(serverURL),
 		Settings: settings.NewStore(filepath.Join(configDir, "spot", "settings.json")),
 		Tokens:   keychain.Store{},
 	})
 	if err != nil {
 		return err
 	}
+
+	go auth.Report()
 
 	return desktop.Run(server.New(server.Options{Auth: auth, WebDir: webDir, Version: version}))
 }

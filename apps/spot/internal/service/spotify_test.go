@@ -95,12 +95,24 @@ func (f *fakeAPI) PlayerState(context.Context, secret.String) (*spotify.PlayerSt
 	return f.state, f.err
 }
 
+type fakeRecorder struct {
+	seen []string
+	err  error
+}
+
+func (f *fakeRecorder) SignedInOnWeb(_ context.Context, _ uuid.UUID, profile spotify.Profile) error {
+	f.seen = append(f.seen, profile.ID)
+
+	return f.err
+}
+
 type fixture struct {
 	*SpotifyService
 
 	connections *fakeConnections
 	oauth       *fakeOAuth
 	api         *fakeAPI
+	people      *fakeRecorder
 	now         time.Time
 	userID      uuid.UUID
 }
@@ -116,12 +128,13 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{
 		connections: &fakeConnections{rows: map[uuid.UUID]domain.Connection{}},
 		api:         &fakeAPI{},
+		people:      &fakeRecorder{},
 		now:         start,
 		userID:      uuid.New(),
 	}
 	clock := func() time.Time { return f.now }
 	f.oauth = &fakeOAuth{now: clock, next: "refresh-0"}
-	f.SpotifyService = NewSpotifyService(f.connections, sealer, f.oauth, f.api, clock)
+	f.SpotifyService = NewSpotifyService(f.connections, sealer, f.oauth, f.api, f.people, clock)
 
 	return f
 }
@@ -260,4 +273,16 @@ func TestPlayback(t *testing.T) {
 	if playback.Track != "Song" || strings.Join(playback.Artists, ",") != "One,Two" || playback.Progress != 1500*time.Millisecond || playback.Device != "Kitchen" {
 		t.Fatalf("Playback() = %+v", playback)
 	}
+}
+
+func TestConnectCountsThePerson(t *testing.T) {
+	f := newFixture(t)
+	f.people.err = errs.ErrUnavailable
+	f.connect(t)
+
+	if len(f.people.seen) != 1 || f.people.seen[0] != "ada" {
+		t.Fatalf("counted %v, want ada", f.people.seen)
+	}
+
+	f.wantToken(t, "access-0")
 }

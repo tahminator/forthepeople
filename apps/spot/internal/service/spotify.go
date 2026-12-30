@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 	"uuid"
@@ -41,6 +42,10 @@ type SpotifyAPI interface {
 	PlayerState(ctx context.Context, token secret.String) (*spotify.PlayerState, error)
 }
 
+type SignInRecorder interface {
+	SignedInOnWeb(ctx context.Context, userID uuid.UUID, profile spotify.Profile) error
+}
+
 type ConnectStart struct {
 	URL   string
 	State string
@@ -57,6 +62,7 @@ type SpotifyService struct {
 	sealer      Sealer
 	oauth       OAuthClient
 	api         SpotifyAPI
+	people      SignInRecorder
 	now         func() time.Time
 
 	mu     sync.Mutex
@@ -68,12 +74,13 @@ type tokenCache struct {
 	token domain.AccessToken
 }
 
-func NewSpotifyService(connections repository.ConnectionRepository, sealer Sealer, oauth OAuthClient, api SpotifyAPI, now func() time.Time) *SpotifyService {
+func NewSpotifyService(connections repository.ConnectionRepository, sealer Sealer, oauth OAuthClient, api SpotifyAPI, people SignInRecorder, now func() time.Time) *SpotifyService {
 	return &SpotifyService{
 		connections: connections,
 		sealer:      sealer,
 		oauth:       oauth,
 		api:         api,
+		people:      people,
 		now:         now,
 		caches:      map[uuid.UUID]*tokenCache{},
 	}
@@ -133,6 +140,10 @@ func (s *SpotifyService) FinishConnect(ctx context.Context, userID uuid.UUID, ca
 	}
 
 	cache.token = domain.AccessToken{Value: tokens.Access, ExpiresAt: tokens.ExpiresAt}
+
+	if err := s.people.SignedInOnWeb(ctx, userID, profile); err != nil {
+		slog.WarnContext(ctx, "Spotify person not counted", "err", err)
+	}
 
 	return nil
 }

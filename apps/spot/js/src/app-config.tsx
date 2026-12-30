@@ -1,5 +1,6 @@
 import type { AppConfig } from "@forthepeople/platform/lib/app-config";
 
+import { SpotifyPeople } from "@/components/spotify-people";
 import { TermsText } from "@/components/terms-text";
 import { musicCache } from "@/lib/music-cache";
 import { serverPaths } from "@/server-paths";
@@ -30,5 +31,6 @@ export const appConfig: AppConfig = {
       "They can sign in with this Google account. Add their Spotify account in Spotify’s developer dashboard too.",
     deleteUserWarning:
       "They lose access to spot, and their Spotify connection and connected apps are removed. This can’t be undone.",
+    section: <SpotifyPeople />,
   },
 };

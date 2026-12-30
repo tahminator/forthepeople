@@ -5,6 +5,7 @@ import { ListButtonRow } from "@forthepeople/ui/components/list-section";
 import { cn } from "@forthepeople/ui/lib/utils";
 
 import { Artwork } from "@/app/_components/music/artwork";
+import { SwipeToQueue } from "@/app/_components/music/swipe-to-queue";
 import { TrackContextMenu, TrackMenuButton } from "@/app/_components/music/track-menu";
 import { formatDuration } from "@/lib/format";
 import { usePlayerValue } from "@/lib/hooks/use-player";
@@ -82,7 +83,14 @@ export function TrackRow({ track, leading, onPlay }: TrackRowProps) {
         }
         tone={current ? "primary" : "default"}
         disabled={!track.playable}
-        accessory={track.id === null ? undefined : <TrackMenuButton track={track} />}
+        accessory={
+          track.id === null ? undefined : (
+            <>
+              <SwipeToQueue track={track} />
+              <TrackMenuButton track={track} />
+            </>
+          )
+        }
         onClick={onPlay}
       />
     </TrackContextMenu>

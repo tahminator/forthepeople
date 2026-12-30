@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { FormError } from "@forthepeople/ui/components/form-error";
 import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
 import { QueryContent } from "@forthepeople/ui/components/query-content";
@@ -35,16 +37,19 @@ function Waiting() {
   );
 }
 
-function ClientIdForm({ session }: { session: DesktopSignIn }) {
-  const start = useStartDesktopSignIn();
-  const error = start.error ?? (session.error === undefined ? null : new Error(session.error));
+interface OwnClientIdProps {
+  session: DesktopSignIn;
+  pending: boolean;
+  onStart: (clientId: string) => void;
+}
 
+function OwnClientId({ session, pending, onStart }: OwnClientIdProps) {
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        start.mutate(formText(new FormData(event.currentTarget), "clientId"));
+        onStart(formText(new FormData(event.currentTarget), "clientId"));
       }}
     >
       <TextField
@@ -58,9 +63,8 @@ function ClientIdForm({ session }: { session: DesktopSignIn }) {
         spellCheck={false}
         hint="From your app in Spotify’s developer dashboard."
       />
-      {error === null ? null : <FormError title="Couldn’t connect Spotify" error={error} />}
-      <Button type="submit" size="lg" disabled={start.isPending}>
-        Connect Spotify
+      <Button type="submit" variant="outline" size="lg" disabled={pending}>
+        Use this Client ID
       </Button>
       <ListSection header="Redirect URI" footer="The same app needs this redirect URI.">
         <ListRow>
@@ -71,14 +75,45 @@ function ClientIdForm({ session }: { session: DesktopSignIn }) {
   );
 }
 
+function SignIn({ session }: { session: DesktopSignIn }) {
+  const start = useStartDesktopSignIn();
+  const [ownId, setOwnId] = useState(false);
+  const error = start.error ?? (session.error === undefined ? null : new Error(session.error));
+
+  return (
+    <div className="flex flex-col gap-4">
+      {error === null ? null : <FormError title="Couldn’t connect Spotify" error={error} />}
+      <Button
+        size="lg"
+        disabled={start.isPending}
+        onClick={() => {
+          start.mutate("");
+        }}
+      >
+        Sign in with Spotify
+      </Button>
+      {ownId ? (
+        <OwnClientId session={session} pending={start.isPending} onStart={start.mutate} />
+      ) : (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setOwnId(true);
+          }}
+        >
+          Use your own Client ID
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function DesktopConnect() {
   const signIn = useDesktopSignIn();
 
   return (
     <QueryContent query={signIn} skeleton={<Skeleton className="h-28 w-full rounded-2xl" />}>
-      {(session) =>
-        session.status === "signed_out" ? <ClientIdForm session={session} /> : <Waiting />
-      }
+      {(session) => (session.status === "signed_out" ? <SignIn session={session} /> : <Waiting />)}
     </QueryContent>
   );
 }

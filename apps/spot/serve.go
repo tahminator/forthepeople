@@ -39,6 +39,7 @@ const (
 	spotifyTimeout    = 15 * time.Second
 	readHeaderTimeout = 10 * time.Second
 	shutdownTimeout   = 15 * time.Second
+	pushTimeout       = 15 * time.Second
 )
 
 func serve() error {
@@ -90,14 +91,30 @@ func serve() error {
 
 	rateLimiter := ratelimit.NewLimiter(rateLimits)
 	authService := session.NewAuthService(userRepo, sessions, google, recorder, cfg.SessionTTL)
-	pushService := pushsub.NewService(pushSubscriptions, push.Disabled{}, pushsub.Config{Enabled: false}, rateLimiter, recorder)
+
+	var pushSender pushsub.Sender = push.Disabled{}
+
+	if cfg.Push.Enabled() {
+		pushSender = push.NewWebPush(&http.Client{Timeout: pushTimeout}, cfg.Push.VAPIDPublicKey, cfg.Push.VAPIDPrivateKey, cfg.Push.VAPIDSubject)
+	}
+
+	pushService := pushsub.NewService(
+		pushSubscriptions,
+		pushSender,
+		pushsub.Config{Enabled: cfg.Push.Enabled(), PublicKey: cfg.Push.VAPIDPublicKey, TestTitle: domain.App, TestURL: "/settings"},
+		rateLimiter,
+		recorder,
+	)
 	userService := users.NewService(userRepo)
 	spotifyClient := &http.Client{Timeout: spotifyTimeout}
+	spotifyAPI := spotify.NewAPI(spotify.APIURL, spotifyClient)
+	peopleService := service.NewPeopleService(postgres.NewPeopleRepository(pool), spotifyAPI, pushService, rateLimiter)
 	spotifyService := service.NewSpotifyService(
 		connections,
 		sealer,
 		spotify.NewOAuth(spotifyClient, spotify.Endpoint(oauth2.AuthStyleInHeader), cfg.Spotify.ClientID, cfg.Spotify.ClientSecret, cfg.SpotifyRedirectURL()),
-		spotify.NewAPI(spotify.APIURL, spotifyClient),
+		spotifyAPI,
+		peopleService,
 		time.Now,
 	)
 	oauthService := oauthserver.NewService(
@@ -126,7 +143,8 @@ func serve() error {
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
-		Spotify:        handler.NewSpotifyHandler(spotifyService, authService, cookies),
+		Spotify:        handler.NewSpotifyHandler(spotifyService, authService, cookies, cfg.Spotify.ClientID),
+		People:         handler.NewPeopleHandler(peopleService),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),
 	}

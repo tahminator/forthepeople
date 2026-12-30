@@ -24,6 +24,7 @@ type Handlers struct {
 	AdminUsers     *users.AdminUserHandler
 	Deletion       *users.AccountDeletionHandler
 	Spotify        *handler.SpotifyHandler
+	People         *handler.PeopleHandler
 	OAuth          *oauthserver.Handler
 	OAuthConsent   *oauthserver.ConsentHandler
 	MCP            http.Handler
@@ -39,6 +40,8 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	mux.HandleFunc("GET /spotify/finish", h.Spotify.ConnectFinish)
 
 	h.Version.Register(api)
+	h.Spotify.RegisterPublic(api)
+	h.People.RegisterPublic(api)
 
 	signedIn := huma.NewGroup(api, "/api")
 	signedIn.UseMiddleware(h.RequireSession)
@@ -55,6 +58,7 @@ func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
 	admin := huma.NewGroup(authed, "/admin")
 	admin.UseMiddleware(session.RequireAdmin(api))
 	h.AdminUsers.Register(admin)
+	h.People.RegisterAdmin(admin)
 
 	oauthserver.Document(api, domain.Scopes(), OAuthResources(""))
 	mcpserver.Document(api)
