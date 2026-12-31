@@ -21,6 +21,8 @@ Google Tasks in cal: a Tasks tab, tasks on their day in every calendar view, and
 | `PATCH /api/accounts/{accountId}/task-lists/{listId}/tasks/{id}` | Any of `title`, `notes`, `due`, `completed`. An empty `due` clears the date                                                  |
 | `DELETE /api/accounts/{accountId}/task-lists/{listId}/tasks/{id}` | A task that is already gone counts as deleted                                                                                |
 
+Swapping has no endpoint of its own: the client creates one item and deletes the other, so a failed delete leaves both and says so. It is not offered for repeating events, events with guests, out of office, or tasks with subtasks, because deleting those would lose or cancel more than the one item.
+
 Writes share the event write rate limit. A missing scope is `ErrTasksConsent` and never marks the account `needs_reauth`.
 
 ## 3. Screens
@@ -33,6 +35,7 @@ Writes share the event write rate limit. A missing scope is `ErrTasksConsent` an
 | Day to week     | Chips in the all-day strip, at most three a day, then a count                                                                                                  |
 | Month, Schedule | Ring dots and chips in the month, rows after the day's events in the lists                                                                                     |
 | New event sheet | **Event**, **Task** and, where allowed, **Out of office**. Task shows Date and List. The compose button on the Tasks tab opens it on Task                      |
+| Swapping        | Editing an event, or opening a task, shows an **Event** / **Task** switch. Picking the other type opens the new event sheet with the title, notes and day filled in; **Save** creates the new item and then deletes the old one, and **Discard** leaves the old one alone |
 | Calendars sheet | **Tasks** shows or hides tasks in the calendar views on this device                                                                                            |
 
 ## 4. Setup

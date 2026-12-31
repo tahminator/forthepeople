@@ -86,6 +86,13 @@ export function useOptimisticEvents() {
 
       return rollback;
     },
+    remove: (eventId: string) => {
+      const rollback = snapshot(queryClient, eventId);
+
+      mapLists(queryClient, (items) => items.filter((item) => item.id !== eventId));
+
+      return rollback;
+    },
     insert: (event: Event) => {
       const rollback = snapshot(queryClient, event.id);
 

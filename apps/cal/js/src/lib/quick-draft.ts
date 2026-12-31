@@ -6,17 +6,21 @@ import {
   withTimedRange,
 } from "@/lib/draft-fields";
 import type { DraftEventType, DraftFormState } from "@/lib/draft-fields";
+import type { Event, Task } from "@/lib/types/api";
 
 export interface QuickTask {
   due: string;
   listKey: string;
 }
 
+export type QuickSource = { kind: "event"; event: Event } | { kind: "task"; task: Task };
+
 export interface QuickDraft {
   start: Date;
   end: Date;
   form: DraftFormState;
   task: QuickTask | null;
+  source: QuickSource | null;
 }
 
 export type QuickCreateType = DraftEventType | "task";
@@ -52,12 +56,13 @@ export function withForm(prev: QuickDraft, form: DraftFormState): QuickDraft {
 
 export function withSlot(prev: QuickDraft | null, start: Date, end: Date): QuickDraft {
   if (prev === null) {
-    return { start, end, task: null, form: newEventFormState(start, end) };
+    return { start, end, task: null, source: null, form: newEventFormState(start, end) };
   }
 
   return {
     start,
     end,
+    source: prev.source,
     task: prev.task === null ? null : { ...prev.task, due: formatDateParam(start) },
     form: withTimedRange({ ...prev.form, allDay: false }, start, end),
   };

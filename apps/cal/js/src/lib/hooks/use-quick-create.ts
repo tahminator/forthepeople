@@ -7,15 +7,13 @@ import { HOUR_MS } from "@/lib/calendar-time";
 import { withTimedRange } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
-import { useSaveQuickEvent } from "@/lib/hooks/use-save-quick-event";
-import { useSaveQuickTask } from "@/lib/hooks/use-save-quick-task";
+import { useSaveQuickDraft } from "@/lib/hooks/use-save-quick-draft";
 import { newEventStart } from "@/lib/new-event-start";
 import { gridDraft, withForm, withQuickType, withSlot } from "@/lib/quick-draft";
 import type { QuickCreateType, QuickDraft, QuickTask } from "@/lib/quick-draft";
 
 export function useQuickCreateState() {
-  const { saveEvent, saving } = useSaveQuickEvent();
-  const { taskLists, defaultListKey, saveTask } = useSaveQuickTask();
+  const { taskLists, defaultListKey, saveDraft, saving } = useSaveQuickDraft();
   const { calendars, outOfOfficeCalendars, defaultCalendarId } = useNewEventCalendars();
   const [draft, setDraft] = useState<QuickDraft | null>(null);
   const defaults = {
@@ -38,9 +36,7 @@ export function useQuickCreateState() {
     setDraft(null);
 
     try {
-      await (pending.task === null
-        ? saveEvent(pending, pending.form.calendarId || defaultCalendarId)
-        : saveTask(pending.task, pending.form));
+      await saveDraft(pending, pending.form.calendarId || defaultCalendarId);
     } catch (error) {
       setDraft(pending);
       toast.error(pending.task === null ? "Couldn’t save event" : "Couldn’t save task", {
@@ -56,6 +52,7 @@ export function useQuickCreateState() {
     calendars,
     outOfOfficeCalendars,
     taskLists,
+    defaultListKey,
     calendarId: draft === null ? "" : draft.form.calendarId || defaultCalendarId,
     begin: (start: Date, end = new Date(start.getTime() + HOUR_MS)) => {
       setDraft((prev) => withSlot(prev, start, end));
@@ -67,6 +64,9 @@ export function useQuickCreateState() {
       setDraft((prev) =>
         prev === null ? withQuickType(slot, type, defaults) : withSlot(prev, slot.start, slot.end),
       );
+    },
+    convert: (next: QuickDraft) => {
+      setDraft(next);
     },
     setType: (type: QuickCreateType) => {
       update((prev) => withQuickType(prev, type, defaults));
