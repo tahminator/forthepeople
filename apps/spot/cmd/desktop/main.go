@@ -2,22 +2,29 @@ package main
 
 import (
 	"context"
+	"embed"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/keychain"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/server"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/update"
 )
 
 var (
 	version   = "0.0.0"
 	serverURL = "https://spot.tahmid.io"
+	updateURL = "https://github.com/tahminator/forthepeople/releases/latest/download/spot-update.json"
+	updateKey = ""
 )
+
+//go:embed all:web
+var embedded embed.FS
 
 var errNoWebFiles = errors.New("the web files are missing: open spot with `just spot desktop`")
 
@@ -29,7 +36,7 @@ func main() {
 }
 
 func run() error {
-	webDir, err := findWebDir()
+	web, err := webFiles()
 	if err != nil {
 		return err
 	}
@@ -44,15 +51,16 @@ func run() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	desktop := newDesktop()
+	desktop := newDesktop(updateConfig{version: version, url: updateURL, key: updateKey})
 
 	auth := signin.New(ctx, signin.Options{ServerURL: serverURL, OpenURL: desktop.OpenURL, Sessions: keychain.Store{}})
 
 	return desktop.Run(server.New(server.Options{
 		Auth:      auth,
+		Updates:   update.New(ctx, desktop, updateKey != ""),
 		ServerURL: target,
 		OpenURL:   desktop.OpenURL,
-		WebDir:    webDir,
+		Web:       web,
 		Version:   version,
 	}))
 }
@@ -72,20 +80,15 @@ func removeDirectSpotifyLogin() {
 	}
 }
 
-func findWebDir() (string, error) {
-	executable, err := os.Executable()
+func webFiles() (fs.FS, error) {
+	files, err := fs.Sub(embedded, "web")
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	dir := filepath.Join(filepath.Dir(executable), "..", "Resources", "web")
-	if runtime.GOOS == "windows" {
-		dir = filepath.Join(filepath.Dir(executable), "web")
+	if _, err := fs.Stat(files, "index.html"); err != nil {
+		return nil, errNoWebFiles
 	}
 
-	if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
-		return "", errNoWebFiles
-	}
-
-	return dir, nil
+	return files, nil
 }

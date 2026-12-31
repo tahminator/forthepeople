@@ -27,6 +27,13 @@ One connection per user, in `spotify_connections`. When Spotify says the refresh
 
 Signing in: `POST /api/desktop/sign-in` listens on a free `127.0.0.1` port and opens `/auth/google/login?desktop_port=&desktop_challenge=&desktop_state=` in the browser. After Google, the server checks the allow-list and redirects to that port with a sealed code that lasts two minutes. The app swaps the code and its PKCE verifier for a session at `POST /api/auth/desktop-session`. `POST /api/desktop/connect-spotify` opens `/spotify/start` in the same browser, which is signed in by then.
 
+Updating: **Check for updates** in Settings asks for `spot-update.json`, which every release carries, and offers the version it names if that is newer. [Wails' updater](https://v3.wails.io/guides/updater) downloads the zip, checks its signature against the public key built into the app, swaps the app and restarts it. The routes are `GET /api/desktop/update` and `POST /api/desktop/update/check` and `/install`.
+
+- spot reads `releases/latest`, which covers the whole repository. If another app ever gets GitHub releases, create them with `--latest=false`.
+- The updater replaces one file on Windows, so the web files are inside `spot.exe` (and inside the Mac binary, to keep one way).
+- An app can only trust one key. After changing `SPOT_UPDATE_KEY`, everyone has to download the next version by hand.
+- A build without a public key, like the ones from `just spot desktop`, hides the button.
+
 Both apps check `/api/me` every minute. Removing someone in Admin deletes their sessions, so the next check signs them out and stops the player.
 
 ## 4. Spotify's five people
@@ -62,7 +69,7 @@ Since February 2026 a new Spotify app needs a Premium owner, allows five users a
 
 ## 8. Left out
 
-Lyrics, podcasts and audiobooks, downloads, creating or reordering playlists, removing songs from a playlist, song notifications, menu bar controls and automatic updates for the desktop app.
+Lyrics, podcasts and audiobooks, downloads, creating or reordering playlists, removing songs from a playlist, song notifications, menu bar controls, and looking for desktop updates without being asked.
 
 ## 9. Checking it by hand
 

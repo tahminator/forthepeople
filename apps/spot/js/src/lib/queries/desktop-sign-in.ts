@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { ProblemError } from "@forthepeople/ui/lib/errors";
+import { desktopRequest } from "@/lib/queries/desktop-request";
 
 const signInPath = "/api/desktop/sign-in";
 const queryKey = ["get", signInPath];
@@ -14,23 +14,11 @@ const signInSchema = z.object({
 
 export type DesktopSignInState = z.infer<typeof signInSchema>;
 
-const problemSchema = z.object({ status: z.number(), detail: z.string() });
-
-async function request(method: string, path: string): Promise<Response> {
-  const response = await fetch(path, { method });
-
-  if (!response.ok) {
-    throw new ProblemError(problemSchema.parse(await response.json()), null);
-  }
-
-  return response;
-}
-
 export function useDesktopSignIn() {
   return useQuery({
     queryKey,
     queryFn: async () => {
-      const response = await request("GET", signInPath);
+      const response = await desktopRequest("GET", signInPath);
 
       return signInSchema.parse(await response.json());
     },
@@ -44,7 +32,7 @@ export function useStartDesktopSignIn() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => request("POST", signInPath),
+    mutationFn: () => desktopRequest("POST", signInPath),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
@@ -53,13 +41,13 @@ export function useCancelDesktopSignIn() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => request("DELETE", signInPath),
+    mutationFn: () => desktopRequest("DELETE", signInPath),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
 
 export function useOpenSpotifyConnect() {
   return useMutation({
-    mutationFn: () => request("POST", "/api/desktop/connect-spotify"),
+    mutationFn: () => desktopRequest("POST", "/api/desktop/connect-spotify"),
   });
 }

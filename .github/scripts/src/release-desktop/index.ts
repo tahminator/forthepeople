@@ -1,3 +1,6 @@
+import { createPublicKey } from "node:crypto";
+
+import { Utils } from "@tahminator/pipeline";
 import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
@@ -24,28 +27,52 @@ const NOTES = `spot isn't signed by Apple or Microsoft, so both systems warn you
 
 ### Windows (64-bit)
 
-1. Right-click the \`windows\` download, choose **Extract All**, and keep everything in the folder together.
+1. Right-click the \`windows\` download, choose **Extract All** and move \`spot.exe\` somewhere it can stay.
 2. Open \`spot.exe\`. If Windows says it protected your PC, click **More info**, then **Run anyway**.
 
-If Smart App Control is on, Windows blocks spot without a way to allow it.`;
+If Smart App Control is on, Windows blocks spot without a way to allow it.
+
+### Updating
+
+In spot, open **Settings** and click **Check for updates**.`;
+
+function publicKeyOf(privateKey: string): string {
+  const { x } = createPublicKey(privateKey).export({ format: "jwk" });
+
+  return x!;
+}
 
 async function main() {
+  const { SPOT_UPDATE_KEY: updateKey } = Utils.requiredEnv(["SPOT_UPDATE_KEY"]);
+  const buildEnv = { ...process.env, SPOT_UPDATE_PUBLIC_KEY: publicKeyOf(updateKey) };
   const { app, version } = parseReleaseTag(releaseTag);
   const { dir } = appConfig(app);
   const bin = `${dir}/bin`;
   const mac = `${app}-${version}-mac-arm64.zip`;
   const windows = `${app}-${version}-windows-x64.zip`;
+  const manifest = `${app}-update.json`;
 
   await $`pnpm install --frozen-lockfile --filter ${`{${dir}/js}...`}`;
 
-  await $`just ${app} desktop-build ${version}`;
+  await $`just ${app} desktop-build ${version}`.env(buildEnv);
   await $`ditto -c -k --keepParent ${app}.app ${mac}`.cwd(bin);
 
-  await $`just ${app} desktop-build-windows ${version}`;
-  await $`zip -qr ../${windows} ${app}`.cwd(`${bin}/windows`);
+  await $`just ${app} desktop-build-windows ${version}`.env(buildEnv);
+  await $`zip -q ../${windows} ${app}.exe`.cwd(`${bin}/windows`);
+
+  const wails = (
+    await $`go list -m -f ${"{{.Version}}"} github.com/wailsapp/wails/v3`.text()
+  ).trim();
+  const keyFile = `${process.env.RUNNER_TEMP}/spot-update.key`;
+  await Bun.write(keyFile, updateKey, { mode: 0o600 });
+
+  const downloads = `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/${releaseTag}`;
+  await $`go run github.com/wailsapp/wails/v3/cmd/wails3@${wails} updater manifest -version ${version} -key ${keyFile} -url-prefix ${downloads} -output ${manifest} ${mac} ${windows}`.cwd(
+    bin,
+  );
 
   const token = await githubAppToken();
-  await $`gh release create ${releaseTag} ${mac} ${windows} --verify-tag --title ${`${app} ${version}`} --notes ${NOTES}`
+  await $`gh release create ${releaseTag} ${mac} ${windows} ${manifest} --verify-tag --title ${`${app} ${version}`} --notes ${NOTES}`
     .cwd(bin)
     .env({ ...process.env, GH_TOKEN: token });
 }
