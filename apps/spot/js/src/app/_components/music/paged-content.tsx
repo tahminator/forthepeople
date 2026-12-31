@@ -17,6 +17,7 @@ interface PagedContentProps<Item> {
   label: string;
   header?: string;
   query: PagedQuery<Item>;
+  first?: ReactNode;
   icon: ReactNode;
   emptyTitle: string;
   emptyDescription: string;
@@ -27,6 +28,7 @@ export function PagedContent<Item>({
   label,
   header,
   query,
+  first,
   icon,
   emptyTitle,
   emptyDescription,
@@ -49,6 +51,7 @@ export function PagedContent<Item>({
           onLoadMore={query.fetchNextPage}
           autoLoad
         >
+          {first}
           {items.map((item) => children(item))}
         </PagedListSection>
       )}

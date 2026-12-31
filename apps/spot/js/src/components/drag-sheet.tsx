@@ -40,11 +40,11 @@ export function DragSheet({
       tabIndex={-1}
       data-scroll-lock=""
       className={cn(
-        "fixed inset-0 z-40 overflow-y-auto overscroll-contain rounded-t-[26px] bg-background shadow-[0_-8px_48px_rgba(0,0,0,0.22)] will-change-transform outline-none",
+        "fixed inset-0 z-40 flex flex-col overflow-y-auto overscroll-contain rounded-t-[26px] bg-background shadow-[0_-8px_48px_rgba(0,0,0,0.22)] will-change-transform outline-none",
         className,
       )}
     >
-      <header className="sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-10 shrink-0 pt-[env(safe-area-inset-top)]">
         <SheetGrabber className="top-[calc(env(safe-area-inset-top)+0.375rem)]" />
         <div className="mx-auto flex h-16 max-w-2xl items-end justify-between gap-3 px-4 pb-1">
           <Button
@@ -59,7 +59,7 @@ export function DragSheet({
           {trailing}
         </div>
       </header>
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-1 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <div className="mx-auto flex w-full max-w-2xl flex-[1_0_auto] flex-col gap-6 px-4 pt-1 pb-[max(env(safe-area-inset-bottom),1rem)]">
         {children}
       </div>
     </section>
