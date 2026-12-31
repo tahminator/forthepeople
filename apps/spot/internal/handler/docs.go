@@ -9,6 +9,7 @@ const TermsDescription = "Records that the user agrees the operator keeps access
 
 func ScopeDescriptions() map[oauth.Scope]string {
 	return map[oauth.Scope]string{
-		domain.ScopeRead: "See what is playing on your Spotify account",
+		domain.ScopeRead:    "See what is playing on your Spotify account",
+		domain.ScopeControl: "Search Spotify, see your devices, and change what plays and where",
 	}
 }

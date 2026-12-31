@@ -10,7 +10,7 @@ spot is a Spotify client in the forthepeople monorepo. The same frontend (`./js/
 - [agents/plan/](agents/plan): the source of truth for behavior, endpoints, configuration and deployment.
   - [init.md](agents/plan/init.md): how spot works, the player, the Spotify connection, the desktop app, configuration, and what is left out.
   - [lyrics.md](agents/plan/lyrics.md): where lyrics come from, how a song is matched and what the Lyrics sheet does.
-  - [mcp.md](agents/plan/mcp.md): the `get_now_playing` tool, the `spot:read` scope and the consent text.
+  - [mcp.md](agents/plan/mcp.md): the playback tools, the `spot:read` and `spot:control` scopes and the consent text.
   - [ci-cd.md](agents/plan/ci-cd.md): this app's CI/CD details; the shared contract is the root [agents/plan/ci-cd.md](../../agents/plan/ci-cd.md).
 
 ## Working with the plans
