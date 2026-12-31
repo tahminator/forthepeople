@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httputil"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/update"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/secret"
 )
@@ -29,11 +31,18 @@ type Auth interface {
 	Forget(used secret.String)
 }
 
+type Updates interface {
+	State() update.State
+	Check() (update.State, error)
+	Install()
+}
+
 type Options struct {
 	Auth      Auth
+	Updates   Updates
 	ServerURL *url.URL
 	OpenURL   func(string) error
-	WebDir    string
+	Web       fs.FS
 	Version   string
 }
 
@@ -50,6 +59,11 @@ type signInResponse struct {
 	Error  signin.Error  `json:"error,omitempty"`
 }
 
+type updateResponse struct {
+	Status  update.Status `json:"status"`
+	Version string        `json:"version,omitempty"`
+}
+
 type problem struct {
 	Status int    `json:"status"`
 	Detail string `json:"detail"`
@@ -64,9 +78,12 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("POST /api/desktop/sign-in", s.signIn)
 	mux.HandleFunc("DELETE /api/desktop/sign-in", s.cancelSignIn)
 	mux.HandleFunc("POST /api/desktop/connect-spotify", s.connectSpotify)
+	mux.HandleFunc("GET /api/desktop/update", s.updateStatus)
+	mux.HandleFunc("POST /api/desktop/update/check", s.checkForUpdate)
+	mux.HandleFunc("POST /api/desktop/update/install", s.installUpdate)
 	mux.HandleFunc("/api/desktop/", http.NotFound)
 	mux.HandleFunc("/api/", s.forward)
-	mux.Handle("/", httpkit.NewSPA(options.WebDir, httpkit.SPAOptions{}))
+	mux.Handle("/", httpkit.NewSPAFromFS(options.Web, httpkit.SPAOptions{}))
 
 	return mux
 }
@@ -106,6 +123,27 @@ func (s server) connectSpotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s server) updateStatus(w http.ResponseWriter, _ *http.Request) {
+	writeUpdate(w, s.Updates.State())
+}
+
+func (s server) checkForUpdate(w http.ResponseWriter, r *http.Request) {
+	state, err := s.Updates.Check()
+	if err != nil {
+		slog.WarnContext(r.Context(), "check for an update", "err", err)
+		writeProblem(w, http.StatusBadGateway, "spot couldn’t reach GitHub")
+
+		return
+	}
+
+	writeUpdate(w, state)
+}
+
+func (s server) installUpdate(w http.ResponseWriter, _ *http.Request) {
+	s.Updates.Install()
+	writeUpdate(w, s.Updates.State())
 }
 
 func (s server) forward(w http.ResponseWriter, r *http.Request) {
@@ -151,6 +189,10 @@ func dropBrowserHeaders(header http.Header) {
 			header.Del(name)
 		}
 	}
+}
+
+func writeUpdate(w http.ResponseWriter, state update.State) {
+	writeJSON(w, http.StatusOK, updateResponse{Status: state.Status, Version: state.Version})
 }
 
 func writeProblem(w http.ResponseWriter, status int, detail string) {

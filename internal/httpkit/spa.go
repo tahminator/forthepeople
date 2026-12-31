@@ -36,7 +36,11 @@ type spa struct {
 }
 
 func NewSPA(dir string, options SPAOptions) http.Handler {
-	return spa{files: os.DirFS(dir), options: options}
+	return NewSPAFromFS(os.DirFS(dir), options)
+}
+
+func NewSPAFromFS(files fs.FS, options SPAOptions) http.Handler {
+	return spa{files: files, options: options}
 }
 
 func (s spa) ServeHTTP(w http.ResponseWriter, r *http.Request) {

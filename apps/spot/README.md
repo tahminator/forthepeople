@@ -120,7 +120,7 @@ To build the Mac app yourself, you need a Mac with Xcode's command line tools, a
 2. Click **Sign in with Google** and finish in your browser. Only people allowed in **Settings → Admin** get in, and removing someone there signs their app out within about a minute.
 3. Connect Spotify if you haven't on the web app.
 
-`just spot desktop-install` builds it and copies it to `/Applications`. `just spot desktop-build-windows` builds the Windows app into `apps/spot/bin/windows` from any computer. A build without a version calls itself 0.0.0.
+`just spot desktop-install` builds it and copies it to `/Applications`. `just spot desktop-build-windows` builds the Windows app into `apps/spot/bin/windows` from any computer. A build without a version calls itself 0.0.0, and only released builds can update themselves.
 
 ### Commands
 
