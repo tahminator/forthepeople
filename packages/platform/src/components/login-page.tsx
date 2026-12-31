@@ -22,7 +22,7 @@ export function LoginPage() {
   const { error } = loginSearchSchema.parse({ error: searchParams.get("error") ?? undefined });
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-10 px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-10 px-6 pt-(--safe-area-top) pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
       <div className="flex flex-col items-center gap-4 text-center">
         <h1>
           <img

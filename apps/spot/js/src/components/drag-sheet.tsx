@@ -44,8 +44,8 @@ export function DragSheet({
         className,
       )}
     >
-      <header className="sticky top-0 z-10 shrink-0 pt-[env(safe-area-inset-top)]">
-        <SheetGrabber className="top-[calc(env(safe-area-inset-top)+0.375rem)]" />
+      <header className="sticky top-0 z-10 shrink-0 pt-(--safe-area-top)">
+        <SheetGrabber className="top-[calc(var(--safe-area-top)+0.375rem)]" />
         <div className="mx-auto flex h-16 max-w-2xl items-end justify-between gap-3 px-4 pb-1">
           <Button
             variant="ghost"

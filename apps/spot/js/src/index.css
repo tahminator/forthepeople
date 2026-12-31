@@ -1,3 +1,7 @@
 @import "@forthepeople/ui/theme.css";
 
 @source "../../../../packages/platform/src";
+
+:root[data-mac-window] {
+  --safe-area-top: 32px;
+}

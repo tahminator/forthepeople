@@ -72,7 +72,7 @@ export function ShellToolbar({ title = "", actions }: ShellToolbarProps) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-20 border-b border-transparent pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-250",
+        "sticky top-0 z-20 border-b border-transparent pt-(--safe-area-top) transition-[background-color,border-color] duration-250",
         scrolled && !wide && "toolbar-uniform",
         wide && "bg-background",
       )}

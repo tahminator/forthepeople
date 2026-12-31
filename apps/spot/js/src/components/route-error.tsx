@@ -12,7 +12,7 @@ export function RouteError() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col justify-center px-4 pt-[env(safe-area-inset-top)]">
+    <div className="flex min-h-dvh flex-col justify-center px-4 pt-(--safe-area-top)">
       <ErrorState
         title="Something went wrong"
         error={error}

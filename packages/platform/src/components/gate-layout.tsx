@@ -13,7 +13,7 @@ interface GateLayoutProps {
 export function GateLayout({ title, intro, children }: GateLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="pt-[env(safe-area-inset-top)]">
+      <header className="pt-(--safe-area-top)">
         <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-end px-4">
           <div className="flex items-center rounded-full glass-sm">
             <ThemeToggle />

@@ -36,6 +36,8 @@ Updating: **Check for updates** in Settings asks for `spot-update.json`, which e
 
 Both apps check `/api/me` every minute. Removing someone in Admin deletes their sessions, so the next check signs them out and stops the player.
 
+On a Mac the window has no title bar of its own. The app's background runs to the top and `--safe-area-top` keeps the first 32px free, the same way it keeps clear of the notch on a phone. The window buttons sit there and the strip drags the window, so nothing clickable may go in it. On Windows the title bar takes the app's background color.
+
 ## 4. Spotify's five people
 
 Spotify allows five people per Client ID while an app is in development mode. `spotify_people` has one row per Spotify account, so someone on both apps counts once.
