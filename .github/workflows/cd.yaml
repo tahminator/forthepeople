@@ -112,20 +112,37 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Pipeline
-        uses: tahminator/pipeline/actions/setup@f2a98b06de1facbf5cb31e0d6588d683cdfb53fa # 1.1.0
+      # the pipeline's setup action only runs on Ubuntu; these are the actions and commits it uses
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          SECRETS: ${{ toJSON(secrets) }}
-          LINT_CI: true
-          INSTALL_GO: true
-          GO_VERSION_FILE: go.mod
-          INSTALL_JUST: true
-          INSTALL_NPM: true
-          NODE_VERSION: "26.13.1"
-          INSTALL_PNPM: true
-          PNPM_VERSION: "12.21.0"
+          node-version: "26.13.1"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
+        with:
+          version: "12.21.0"
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Setup Just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3
+
+      - name: Install CI script dependencies
+        run: bun install --cwd .github/scripts --frozen-lockfile
 
       - name: Release Mac app
         uses: ./.github/composite/release-mac
+        env:
+          _GITHUB_APP_APP_ID: ${{ secrets._GITHUB_APP_APP_ID }}
+          _GITHUB_APP_INSTALLATION_ID: ${{ secrets._GITHUB_APP_INSTALLATION_ID }}
+          _GITHUB_APP_PEM_CONTENT: ${{ secrets._GITHUB_APP_PEM_CONTENT }}
         with:
           RELEASE_TAG: ${{ github.ref_name }}
