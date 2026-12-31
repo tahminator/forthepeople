@@ -30,6 +30,8 @@ const (
 	maxTaskNotes        = 8192
 )
 
+var errTimeNeedsDate = fmt.Errorf("%w: a task needs a date to have a time", errs.ErrInvalid)
+
 type AccountTasks struct {
 	AccountID uuid.UUID
 	Access    domain.TasksAccess
@@ -40,6 +42,7 @@ type AccountTasks struct {
 type TaskService struct {
 	access   CalendarOpener
 	accounts repository.AccountRepository
+	times    repository.TaskTimeRepository
 	provider calendar.TaskProvider
 	limiter  *ratelimit.Limiter
 	recorder metrics.Recorder
@@ -49,12 +52,13 @@ type TaskService struct {
 func NewTaskService(
 	access CalendarOpener,
 	accounts repository.AccountRepository,
+	times repository.TaskTimeRepository,
 	provider calendar.TaskProvider,
 	limiter *ratelimit.Limiter,
 	recorder metrics.Recorder,
 	now func() time.Time,
 ) *TaskService {
-	return &TaskService{access: access, accounts: accounts, provider: provider, limiter: limiter, recorder: recorder, now: now}
+	return &TaskService{access: access, accounts: accounts, times: times, provider: provider, limiter: limiter, recorder: recorder, now: now}
 }
 
 func (s *TaskService) List(ctx context.Context, user users.User) ([]AccountTasks, error) {
@@ -114,6 +118,19 @@ func (s *TaskService) accountTasks(ctx context.Context, account domain.Account) 
 	case err != nil:
 		slog.WarnContext(ctx, "load tasks", "account", account.ID, "err", err)
 	default:
+		times, err := s.times.List(ctx, account.ID)
+		if err != nil {
+			slog.WarnContext(ctx, "load task times", "account", account.ID, "err", err)
+
+			return result
+		}
+
+		for i := range tasks {
+			if minute, ok := times[tasks[i].ExternalID]; ok && tasks[i].Due != nil {
+				tasks[i].StartMinute = &minute
+			}
+		}
+
 		result.Access = domain.TasksAccessGranted
 		result.Lists = lists
 		result.Tasks = tasks
@@ -161,14 +178,35 @@ func (s *TaskService) Create(ctx context.Context, user users.User, accountID uui
 		return domain.Task{}, err
 	}
 
+	if task.StartMinute != nil && task.Due == nil {
+		return domain.Task{}, errTimeNeedsDate
+	}
+
 	open, err := s.openForWrite(ctx, user, accountID)
 	if err != nil {
 		return domain.Task{}, err
 	}
 
 	created, err := s.provider.CreateTask(ctx, open.Credentials, listID, task)
+	if err := s.finishWrite(ctx, open, err); err != nil {
+		return domain.Task{}, err
+	}
 
-	return created, s.finishWrite(ctx, open, err)
+	if task.StartMinute == nil {
+		return created, nil
+	}
+
+	if err := s.times.Set(ctx, accountID, created.ExternalID, *task.StartMinute); err != nil {
+		if undoErr := s.provider.DeleteTask(context.WithoutCancel(ctx), open.Credentials, listID, created.ExternalID); undoErr != nil {
+			slog.WarnContext(ctx, "undo task without its time", "account", accountID, "err", undoErr)
+		}
+
+		return domain.Task{}, err
+	}
+
+	created.StartMinute = task.StartMinute
+
+	return created, nil
 }
 
 func (s *TaskService) Update(ctx context.Context, user users.User, accountID uuid.UUID, listID, taskID string, update domain.TaskUpdate) (domain.Task, error) {
@@ -186,8 +224,35 @@ func (s *TaskService) Update(ctx context.Context, user users.User, accountID uui
 	}
 
 	updated, err := s.provider.UpdateTask(ctx, open.Credentials, listID, taskID, update)
+	if err := s.finishWrite(ctx, open, err); err != nil {
+		return domain.Task{}, err
+	}
 
-	return updated, s.finishWrite(ctx, open, err)
+	updated.StartMinute, err = s.saveTime(ctx, accountID, updated, update)
+
+	return updated, err
+}
+
+func (s *TaskService) saveTime(ctx context.Context, accountID uuid.UUID, task domain.Task, update domain.TaskUpdate) (*int, error) {
+	switch {
+	case update.ClearTime || update.ClearDue:
+		return nil, s.times.Delete(ctx, accountID, task.ExternalID)
+	case update.StartMinute != nil && task.Due == nil:
+		return nil, errTimeNeedsDate
+	case update.StartMinute != nil:
+		return update.StartMinute, s.times.Set(ctx, accountID, task.ExternalID, *update.StartMinute)
+	}
+
+	times, err := s.times.List(ctx, accountID)
+	if err != nil {
+		return nil, err
+	}
+
+	if minute, ok := times[task.ExternalID]; ok && task.Due != nil {
+		return &minute, nil
+	}
+
+	return nil, nil
 }
 
 func (s *TaskService) Delete(ctx context.Context, user users.User, accountID uuid.UUID, listID, taskID string) error {
@@ -196,7 +261,11 @@ func (s *TaskService) Delete(ctx context.Context, user users.User, accountID uui
 		return err
 	}
 
-	return s.finishWrite(ctx, open, s.provider.DeleteTask(ctx, open.Credentials, listID, taskID))
+	if err := s.finishWrite(ctx, open, s.provider.DeleteTask(ctx, open.Credentials, listID, taskID)); err != nil {
+		return err
+	}
+
+	return s.times.Delete(ctx, accountID, taskID)
 }
 
 func (s *TaskService) openForWrite(ctx context.Context, user users.User, accountID uuid.UUID) (OpenAccount, error) {

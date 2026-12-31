@@ -4,7 +4,7 @@ import { useId } from "react";
 import { SelectItem } from "@forthepeople/ui/components/ui/select";
 
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { TaskDateRow } from "@/app/_components/event-form/task-date-row";
+import { TaskWhenRows } from "@/app/_components/event-form/task-when-rows";
 import { InlineSelect } from "@/components/inline-select";
 import { useAccounts } from "@/lib/queries/accounts";
 import type { QuickTask } from "@/lib/quick-draft";
@@ -31,10 +31,11 @@ export function QuickCreateTaskFields({ task, lists, onChange }: QuickCreateTask
 
   return (
     <ul>
-      <TaskDateRow
+      <TaskWhenRows
         due={task.due}
-        onChange={(due) => {
-          onChange({ ...task, due });
+        time={task.time}
+        onChange={(when) => {
+          onChange({ ...task, ...when });
         }}
       />
       <FormRow icon={<ListIcon />} label="List" htmlFor={id}>

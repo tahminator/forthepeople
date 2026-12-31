@@ -4,6 +4,7 @@ import { NotesSection, TitleSection } from "@/app/_components/event-form/compose
 import { ComposeTimingFields } from "@/app/_components/event-form/compose-timing-fields";
 import { OutOfOfficeSection } from "@/app/_components/event-form/out-of-office-section";
 import { ComposeFooter } from "@/app/compose/_components/compose-footer";
+import { EventAsTask } from "@/app/compose/_components/event-as-task";
 import { commonTimeZones, outOfOfficeTitle } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
@@ -35,6 +36,7 @@ export function ComposeForm({
 
   return (
     <div className="flex flex-col gap-5 pb-8">
+      <EventAsTask draft={draft} form={form} />
       <TitleSection
         form={form}
         withLocation={!outOfOffice}

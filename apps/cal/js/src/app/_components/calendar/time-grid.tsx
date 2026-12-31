@@ -7,17 +7,14 @@ import { DayColumn, busyForDay } from "@/app/_components/calendar/time-grid-day"
 import type { DraftMinutes, MoveEventHandler } from "@/app/_components/calendar/time-grid-day";
 import { AllDayStrip, DayHeaders, columnsStyle } from "@/app/_components/calendar/time-grid-header";
 import { ZoomableHours } from "@/app/_components/calendar/time-grid-zoom";
-import { hourHeightValue, layoutTimed } from "@/lib/calendar-layout";
-import type { TimedPlacement } from "@/lib/calendar-layout";
+import { hourHeightValue } from "@/lib/calendar-layout";
 import {
   dayRange,
-  eventRange,
   formatDateParam,
   hourMarks,
   isSameDay,
   minutesIntoDay,
   overlaps,
-  rangeMinutes,
 } from "@/lib/calendar-time";
 import type { DateRange } from "@/lib/calendar-time";
 import { useDraftDrag } from "@/lib/hooks/use-draft-drag";
@@ -38,23 +35,6 @@ interface TimeGridProps {
   onSelectSlot?: ((start: Date, end?: Date) => void) | undefined;
   onDraftChange?: ((start: Date, end: Date) => void) | undefined;
   onMoveEvent?: ((event: Event) => MoveEventHandler | undefined) | undefined;
-}
-
-function timedForDay(events: readonly Event[], day: Date): TimedPlacement<Event>[] {
-  const bounds = dayRange(day);
-  const total = rangeMinutes(bounds);
-  const items = events
-    .filter((event) => !event.allDay && overlaps(eventRange(event), bounds))
-    .map((event) => {
-      const range = eventRange(event);
-      const start = minutesIntoDay(range.start, day);
-      const end =
-        range.end.getTime() >= bounds.end.getTime() ? total : minutesIntoDay(range.end, day);
-
-      return { item: event, start, end };
-    });
-
-  return layoutTimed(items);
 }
 
 function draftForDay(draft: DateRange | null | undefined, day: Date): DraftMinutes | null {
@@ -124,7 +104,8 @@ export function TimeGrid({
                 day={day}
                 hours={hourMarks(day)}
                 wide={days.length <= 3}
-                placements={timedForDay(events, day)}
+                events={events}
+                tasks={tasks}
                 nowMinutes={isSameDay(day, now) ? minutesIntoDay(now, day) : null}
                 draft={draftForDay(draft, day)}
                 busy={busyForDay(busy, day)}

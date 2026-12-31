@@ -6,7 +6,7 @@ import { eventColorStyle } from "@/lib/calendar-colors";
 import { formatDateParam } from "@/lib/calendar-time";
 import { useTaskActions } from "@/lib/hooks/use-task-actions";
 import { useTaskLabels } from "@/lib/hooks/use-task-labels";
-import { taskDueLabel } from "@/lib/tasks";
+import { taskDueLabel, taskTimeLabel } from "@/lib/tasks";
 import type { Task } from "@/lib/types/api";
 
 interface TaskRowProps {
@@ -20,7 +20,9 @@ export function TaskRow({ task, today, aligned = false, showDue = false }: TaskR
   const labels = useTaskLabels();
   const actions = useTaskActions();
   const color = labels.colorOf(task);
-  const due = showDue ? taskDueLabel(task.due, today) : "";
+  const due = [showDue ? taskDueLabel(task.due, today) : "", taskTimeLabel(task)]
+    .filter((part) => part !== "")
+    .join(", ");
   const overdue = !task.completed && task.due < formatDateParam(today);
   const place = [labels.listOf(task), labels.parentOf(task)]
     .filter((part) => part !== "")
