@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
-const apps = ["cal", "eml", "fin", "sklcreds"];
+const apps = ["cal", "eml", "fin", "sklcreds", "spot"];
 const missing = apps.filter((app) => !existsSync(`../../apps/${app}/js/src/lib/api/schema.gen.ts`));
 
 if (missing.length > 0) {

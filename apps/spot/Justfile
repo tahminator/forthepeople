@@ -1,0 +1,117 @@
+set dotenv-load
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+root := "../.."
+bundle := "bin/spot.app"
+
+[doc("List recipes")]
+default:
+    @just --list
+
+[doc("Start local Postgres")]
+db:
+    docker compose -f infra/compose.yaml up -d postgres
+
+[doc("Stop local Postgres")]
+db-stop:
+    docker compose -f infra/compose.yaml down
+
+[doc("Apply all migrations with the golang-migrate CLI")]
+migrate:
+    migrate -path db -database "$DATABASE_URL" up
+
+[doc("Roll back N migrations")]
+migrate-down n="1":
+    migrate -path db -database "$DATABASE_URL" down {{n}}
+
+[doc("Show the current migration version")]
+migrate-version:
+    migrate -path db -database "$DATABASE_URL" version
+
+[doc("Create a new sequential migration pair")]
+migration name:
+    migrate create -ext sql -dir db -seq -digits 6 {{name}}
+
+[doc("Allow a Google account email to sign in (DATABASE_URL from .env)")]
+seed email:
+    @go run {{root}}/cmd/seed -email {{quote(email)}}
+
+[doc("Allow an email and grant it admin access (DATABASE_URL from .env)")]
+seed-admin email:
+    @go run {{root}}/cmd/seed -email {{quote(email)}} -admin
+
+[doc("Add a local user with a display name to the local database")]
+seed-dev email:
+    psql "$DATABASE_URL" -v email={{quote(email)}} -f db/seed/local.sql
+
+[doc("Generate Web Push keys for VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY")]
+vapid-keys:
+    pnpm dlx web-push generate-vapid-keys
+
+[doc("Generate openapi.json and TypeScript API types")]
+gen:
+    go run . openapi > openapi.json
+    pnpm --dir js gen
+
+[doc("Run the Go API")]
+dev-api:
+    go run . serve
+
+[doc("Run the Vite dev server")]
+dev-web:
+    pnpm --dir js dev
+
+[doc("Run DB (skip with --no-db), migrations, codegen, API and web together")]
+dev *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    skip_db=false
+    for f in {{flags}}; do
+        case "$f" in
+            --no-db) skip_db=true ;;
+            *) echo "dev: unknown flag '$f' (expected --no-db)" >&2; exit 1 ;;
+        esac
+    done
+    if [ "$skip_db" = false ]; then just db; fi
+    just migrate
+    just gen
+    trap 'kill 0' EXIT; npx mprocs "just dev-api" "just dev-web"
+
+[doc("Build frontend and backend binary")]
+build: gen
+    pnpm --dir js build
+    go build -o bin/spot .
+
+[doc("Build the production image from the repository root")]
+docker-build:
+    docker build -f infra/Dockerfile \
+        --build-arg GO_VERSION="$(go mod edit -json {{root}}/go.mod | jq -r .Go)" \
+        --build-arg NODE_VERSION="$(jq -r .devEngines.runtime.version {{root}}/package.json)" \
+        --build-arg PNPM_VERSION="$(jq -r .packageManager {{root}}/package.json | cut -d@ -f2 | cut -d+ -f1)" \
+        -t spot {{root}}
+
+[doc("Build spot.app into apps/spot/bin (macOS only)")]
+[macos]
+desktop-build: gen
+    VITE_DESKTOP=true VITE_SKIP_INSTALL_GATE=true pnpm --dir js build
+    rm -rf {{bundle}}
+    mkdir -p {{bundle}}/Contents/MacOS {{bundle}}/Contents/Resources
+    cp cmd/desktop/build/Info.plist {{bundle}}/Contents/Info.plist
+    cp cmd/desktop/build/spot.icns {{bundle}}/Contents/Resources/spot.icns
+    cp -R js/dist {{bundle}}/Contents/Resources/web
+    go build -tags production -o {{bundle}}/Contents/MacOS/spot ./cmd/desktop
+    codesign --force --sign - {{bundle}}
+
+[doc("Build spot.app and open it (macOS only)")]
+[macos]
+desktop: desktop-build
+    open {{bundle}}
+
+[doc("Build spot.app and copy it to /Applications (macOS only)")]
+[macos]
+desktop-install: desktop-build
+    ditto {{bundle}} /Applications/spot.app
+
+[doc("Typecheck the Mac app from any computer, without Xcode")]
+check-mac:
+    GOOS=darwin CGO_ENABLED=0 go vet -tags purego ./cmd/desktop

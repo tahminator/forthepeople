@@ -1,0 +1,16 @@
+name: spot
+
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: spot
+      POSTGRES_PASSWORD: spot
+      POSTGRES_DB: spot
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

@@ -335,6 +335,62 @@ linters:
             - pkg: github.com/jackc/pgx
               desc: the MCP server depends on narrow interfaces, not the pgx implementation
 
+        spot-handlers:
+          files:
+            - "**/apps/spot/internal/handler/**"
+            - "**/apps/spot/internal/server/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: handlers never encrypt or decrypt; the refresh token is sealed and opened in the service layer
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: handlers depend on the service, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: handlers depend on the service, not the pgx implementation
+            - pkg: github.com/tahminator/forthepeople/apps/spot/internal/repository/postgres
+              desc: handlers depend on the service, not the pgx implementation
+        spot-repositories:
+          files:
+            - "**/apps/spot/internal/repository/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: repositories store opaque ciphertext; encryption belongs to the service layer
+        spot-domain:
+          files:
+            - "**/apps/spot/internal/domain/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: domain types carry ciphertext and secret.String, never a cipher
+        spot-mcpserver:
+          files:
+            - "**/apps/spot/internal/mcpserver/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/apps/spot/internal/service
+              desc: depend on the narrow PlaybackReader declared in mcpserver, not on the service that can connect or disconnect Spotify
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the MCP server must never see ciphertext or decrypt anything
+            - pkg: github.com/tahminator/forthepeople/internal/session
+              desc: session services mint sessions; the MCP server only gets narrow interfaces
+            - pkg: github.com/tahminator/forthepeople/internal/oauthserver
+              desc: the OAuth server mints and revokes tokens; the MCP server only gets a narrow verifier through mcpkit
+            - pkg: github.com/tahminator/forthepeople/internal/pushsub
+              desc: the MCP server never manages push subscriptions
+            - pkg: github.com/tahminator/forthepeople/internal/httpkit
+              desc: the MCP server never reaches HTTP handlers
+            - pkg: github.com/tahminator/forthepeople/internal/pgkit
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+            - pkg: github.com/jackc/pgx
+              desc: the MCP server depends on narrow interfaces, not the pgx implementation
+        spot-spotify:
+          files:
+            - "**/apps/spot/internal/spotify/**"
+          deny:
+            - pkg: github.com/tahminator/forthepeople/internal/encryption
+              desc: the Spotify client takes tokens as secret.String and never seals or opens them
+            - pkg: github.com/tahminator/forthepeople/apps/spot/internal/repository
+              desc: the Spotify client is stateless; the service loads and saves the connection
+            - pkg: github.com/tahminator/forthepeople/apps/spot/internal/service
+              desc: the Spotify client sits below the service layer
     forbidigo:
       forbid:
         - pattern: ^users\.(New\w+|Check\w+|Service|AllowList|Store|\w+Repository|\w+Handler)$
@@ -358,7 +414,7 @@ linters:
         linters: [gosec]
         text: (G401|G505)
 
-      - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go)
+      - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go|apps/spot/internal/handler/spotify\.go)
         linters: [gosec]
         text: G124
 

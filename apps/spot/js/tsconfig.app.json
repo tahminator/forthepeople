@@ -1,0 +1,7 @@
+{
+  "extends": "@forthepeople/config/tsconfig.app.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "vite-plugin-pwa/react", "spotify-web-playback-sdk"]
+  }
+}

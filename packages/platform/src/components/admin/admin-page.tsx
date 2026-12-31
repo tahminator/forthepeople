@@ -13,7 +13,7 @@ import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { PanelPage } from "@forthepeople/ui/components/page";
 
 function AdminPanel({ currentUserId }: { currentUserId: string }) {
-  const { name } = useAppConfig();
+  const { name, admin } = useAppConfig();
   const users = useAllowedUsers();
 
   return (
@@ -36,13 +36,16 @@ function AdminPanel({ currentUserId }: { currentUserId: string }) {
       }
     >
       {(items) => (
-        <AllowedUserList
-          users={items}
-          currentUserId={currentUserId}
-          hasMore={users.hasNextPage}
-          loadingMore={users.isFetchingNextPage}
-          onLoadMore={users.fetchNextPage}
-        />
+        <>
+          {admin.section}
+          <AllowedUserList
+            users={items}
+            currentUserId={currentUserId}
+            hasMore={users.hasNextPage}
+            loadingMore={users.isFetchingNextPage}
+            onLoadMore={users.fetchNextPage}
+          />
+        </>
       )}
     </PanelPage>
   );
