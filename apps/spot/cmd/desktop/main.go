@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"golang.org/x/oauth2"
 
@@ -70,6 +71,9 @@ func findWebDir() (string, error) {
 	}
 
 	dir := filepath.Join(filepath.Dir(executable), "..", "Resources", "web")
+	if runtime.GOOS == "windows" {
+		dir = filepath.Join(filepath.Dir(executable), "web")
+	}
 
 	if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
 		return "", errNoWebFiles

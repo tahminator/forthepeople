@@ -1,3 +1,5 @@
+//go:build darwin || windows
+
 package main
 
 import (
@@ -24,6 +26,9 @@ func (d *desktop) Run(handler http.Handler) error {
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
+		},
+		Windows: application.WindowsOptions{
+			AdditionalBrowserArgs: []string{"--autoplay-policy=no-user-gesture-required"},
 		},
 	})
 

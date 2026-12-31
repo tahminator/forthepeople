@@ -8,7 +8,7 @@ Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared
 - Encrypt the refresh token with additional data tied to its user. Replace or delete a stored token only when it still equals the one that was read, so two requests refreshing at once can't undo each other.
 - `tools/secretguard` allows `Reveal()` in spot only in `internal/service`, `internal/spotify`, `internal/handler`, and `cmd/desktop/internal/{keychain,server}`.
 - `cmd/desktop` answers the same `/api/me` and `/api/spotify*` routes as the server, with the same shapes. Change both together.
-- In the Mac app the refresh token lives only in the Keychain. The Client ID and account name live in the settings file.
+- In the desktop app the refresh token lives only in the macOS Keychain or Windows Credential Manager. The Client ID and account name live in the settings file.
 
 ## Frontend
 

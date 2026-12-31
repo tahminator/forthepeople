@@ -26,7 +26,7 @@ spot lives in the [forthepeople](../../README.md) monorepo with [cal](../cal), [
 - Playback with seek, volume, shuffle, repeat, the queue, and a device picker that moves the music between devices
 - Like songs, albums, playlists and artists, and add songs to a playlist or the queue
 - Keyboard shortcuts: Space plays and pauses, Shift with the arrow keys skips, and / opens search
-- A Mac app that talks to Spotify directly, with the sign-in kept in the Keychain and no server needed
+- A Mac and Windows app that talks to Spotify directly, with the sign-in kept in the Keychain or Credential Manager and no server needed
 - An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) with one tool, `get_now_playing`
 
 Playing music needs Spotify Premium. A Spotify app in development mode allows five users, and each one has to be added in the developer dashboard.
@@ -41,9 +41,9 @@ Playing music needs Spotify Premium. A Spotify app in development mode allows fi
   - [Goto `js/`](./js/)
 - The container image is a multi-stage [Docker](https://www.docker.com/) build that serves the API and the built frontend from one binary.
   - [Goto `infra/`](./infra/)
-- The Mac app is a [Wails](https://v3.wails.io/) window around the same frontend, with a small Go backend of its own.
+- The Mac and Windows app is a [Wails](https://v3.wails.io/) window around the same frontend, with a small Go backend of its own.
   - [Goto `cmd/desktop/`](./cmd/desktop/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect spot build a staging image, `main` tags a `spot/<version>` release, and tags deploy to Kubernetes through a GitOps PR. Each release also gets the Mac app, built next to the deployment. Commenting `/try app=spot` on a PR deploys its image.
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect spot build a staging image, `main` tags a `spot/<version>` release, and tags deploy to Kubernetes through a GitOps PR. Each release also gets the Mac and Windows apps, built next to the deployment. Commenting `/try app=spot` on a PR deploys its image.
   - [Goto `.github/`](../../.github/)
 - Design docs live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 
@@ -60,7 +60,7 @@ apps/spot
 │   ├── domain                      # core types, scope, terms date
 │   ├── mcpserver                   # the get_now_playing MCP tool
 │   └── config, server, metrics     # env config, routes and OAuth resources, Prometheus metrics
-├── cmd/desktop                     # the Mac app: window, sign-in, Keychain, local API
+├── cmd/desktop                     # the Mac and Windows app: window, sign-in, Keychain, local API
 ├── db                              # numbered up/down migrations
 │   └── seed                        # optional local sample data
 ├── js                              # React PWA
@@ -110,17 +110,17 @@ Run every command from the repository root.
 > [!TIP]
 > Mobile browsers must install the PWA before signing in. To use a desktop tab during development, set `VITE_SKIP_INSTALL_GATE=true` in `apps/spot/js/.env.local`.
 
-### The Mac app
+### The Mac and Windows apps
 
-Every [`spot/<version>` release](https://github.com/tahminator/forthepeople/releases) has the app attached for Macs with Apple silicon. Unzip it and move spot to Applications. It isn't signed with an Apple Developer ID, so macOS blocks it the first time: try to open it once, then choose **Open Anyway** in System Settings > Privacy & Security.
+Every [`spot/<version>` release](https://github.com/tahminator/forthepeople/releases) has both attached, for Macs with Apple silicon and for 64-bit Windows. They aren't signed by Apple or Microsoft, so both systems warn you the first time. The release says how to open them.
 
-To build it yourself, you need a Mac with Xcode's command line tools, and no database or server.
+To build the Mac app yourself, you need a Mac with Xcode's command line tools, and no database or server.
 
 1. Add the redirect URI `http://127.0.0.1:43117/callback` to your Spotify app.
 2. Run `just install`, then `just spot desktop`.
 3. Click **Sign in with Spotify** and finish in your browser. If you run your own copy, choose **Use your own Client ID** instead and paste yours. spot remembers it after that.
 
-`just spot desktop-install` builds it and copies it to `/Applications`. A build without a version calls itself 0.0.0.
+`just spot desktop-install` builds it and copies it to `/Applications`. `just spot desktop-build-windows` builds the Windows app into `apps/spot/bin/windows` from any computer. A build without a version calls itself 0.0.0.
 
 ### Commands
 

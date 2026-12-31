@@ -35,7 +35,7 @@ flowchart LR
   subgraph CD[cd.yaml]
     RT[release] --> PI[promoteImage]
     PI --> DP[deployProduction: migrate, then GitOps PR]
-    RT -->|spot only| RM[releaseMac: GitHub release with the Mac app]
+    RT -->|spot only| RM[releaseDesktop: GitHub release with the Mac and Windows apps]
   end
 ```
 
@@ -66,7 +66,7 @@ flowchart LR
 │   ├── create-tag/action.yaml
 │   ├── promote-image/action.yaml
 │   ├── migrate/action.yaml
-│   ├── release-mac/action.yaml
+│   ├── release-desktop/action.yaml
 │   └── deploy/action.yaml
 └── scripts/
     ├── .gitignore
@@ -99,7 +99,7 @@ flowchart LR
         ├── promote-image/index.ts
         ├── migrate/index.ts
         ├── deploy/index.ts
-        ├── release-mac/index.ts
+        ├── release-desktop/index.ts
         ├── load-slash-commands/
         ├── try/index.ts
         └── revert/index.ts
@@ -132,7 +132,7 @@ Copied from the references:
   ```
 - `main` reads every environment variable it needs with `Utils.requiredEnv([...])` (a typed record; throws listing all missing names). Every `GitHubClient` is the GitHub App's, from `GitHubClient.createWithGithubAppTokenFromEnv()`, including in scripts that only write job outputs; nothing uses the default CI token, so every job that runs a script with a `GitHubClient` passes `SECRETS`.
 - `src/lib/consts.ts`: `GITHUB_OWNER = "tahminator"`, `GITHUB_REPOSITORY = "forthepeople"`, `K8S_MANIFESTS_REPOSITORY = "k8s-personal"`, `DOCKER_HUB_USERNAME = "tahminator"`, `APPS = ["cal", "eml", "fin", "sklcreds", "spot"]`, and `appConfig(app)`, which derives everything per app: `dir` (`apps/<app>`), `migrationsDir` (`apps/<app>/db`), `dockerfile` (`apps/<app>/infra/Dockerfile`), `dockerRepository` (`<app>`), `dockerImage` (`tahminator/<app>`), `kustomizationFilePath` (`base/production/<app>/kustomization.yaml`). `FIRST_VERSION = "2.0.0"` is every app's first monorepo release. Also `releaseTag(app, version)`, `parseReleaseTag(tag)`, `shortSha(sha)` (throws unless 40 lowercase hex characters; returns the first 7) and `stagingTag(sha)`. Per-app values live nowhere else.
-- `package.json`: scripts `typecheck`, `test`, `fix`, `lint`, `lint:fix`, `fmt`, `fmt:fix` as in the references. Dependencies are `@tahminator/pipeline`, `@octokit/auth-app` for the token the `gh` CLI needs in `release-mac`, `yargs`, and `zod` for the `/try` state schema. Dev dependencies are `@types/bun`, `@types/yargs`, `oxfmt`, `oxlint` and `typescript`. Keep the existing `tsconfig.json`, `oxlint.config.ts` and `oxfmt.config.ts`, rather than the Patina-only `@Patina-Network/cicd-config`.
+- `package.json`: scripts `typecheck`, `test`, `fix`, `lint`, `lint:fix`, `fmt`, `fmt:fix` as in the references. Dependencies are `@tahminator/pipeline`, `@octokit/auth-app` for the token the `gh` CLI needs in `release-desktop`, `yargs`, and `zod` for the `/try` state schema. Dev dependencies are `@types/bun`, `@types/yargs`, `oxfmt`, `oxlint` and `typescript`. Keep the existing `tsconfig.json`, `oxlint.config.ts` and `oxfmt.config.ts`, rather than the Patina-only `@Patina-Network/cicd-config`.
 - Repository style applies: natural blank lines between logical blocks and no extra validation beyond what the references do. Comments are limited to the version next to a pinned action SHA and the reason behind a setting or step that is not obvious. Composites pass inputs to scripts through `env`, never by interpolating `${{ inputs.X }}` into the shell command, so a user-supplied `app=` cannot inject shell.
 
 ### 12.4 Scripts
@@ -152,7 +152,7 @@ Copied from the references:
 | `promote-image`    | `--releaseTag`, `--sha` (both required)                                             | `DOCKER_HUB_PAT`                                                                                 | Waits up to 30 minutes (`IMAGE_WAIT_ATTEMPTS` × `IMAGE_WAIT_INTERVAL_MS`) for `tahminator/<app>:<short>` to exist, then `promoteDockerImage({ originalTag: shortSha(sha), newGithubTags: [version, "latest"], repository: <app> })`.                                                                                                                                                                                            |
 | `migrate`          | `--app`                                                                             | `PRODUCTION_MIGRATION_DATABASE_{HOST,PORT,USERNAME,PASSWORD}`                                    | `just <app> migrate` with `DATABASE_URL` built by `productionDatabaseUrl(app)` in `src/lib/env.ts`: `postgres://<USERNAME>:<PASSWORD>@<HOST>:<PORT>/<app>`.                                                                                                                                                                                                                                                                                                                                                                          |
 | `deploy`           | `--releaseTag` (required)                                                           | GitHub App vars                                                                                  | `updateK8sTagWithPR` in `k8s-personal` for the app's `kustomizationFilePath` and `tahminator/<app>`, with `newTag` the version, `environment: "production"`.                                                                                                                                                                                                                                                                     |
-| `release-mac`      | `--releaseTag` (required) | GitHub App vars | On macOS: installs the app's JS packages, runs `just <app> desktop-build <version>`, zips the bundle and publishes it with `gh release create` on the tag. |
+| `release-desktop`      | `--releaseTag` (required) | GitHub App vars | On macOS: installs the app's JS packages, runs `just <app> desktop-build <version>` and `just <app> desktop-build-windows <version>`, zips both and publishes them with `gh release create` on the tag. |
 | `try`, `revert`    | `--app`, `--prId`, `--sha`, `--author`, `--runUrl`                                  | GitHub App vars, `PRODUCTION_MIGRATION_DATABASE_*`                                               | §12.11.                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### 12.5 Composite actions
@@ -169,7 +169,7 @@ Same shape as members-admin-dashboard: `name`, `description`, UPPER_SNAKE `input
 | `promote-image`    | `RELEASE_TAG`, `SHA`                                | `src/promote-image`   |
 | `migrate`          | `APP`                                               | `src/migrate`         |
 | `deploy`           | `RELEASE_TAG`                                       | `src/deploy`          |
-| `release-mac`      | `RELEASE_TAG`                                       | `src/release-mac`     |
+| `release-desktop`      | `RELEASE_TAG`                                       | `src/release-desktop`     |
 
 The workflow steps run `check/migrations`, `test/migrations`, `changes`, `release-tag` and `resolve-app` directly; they have no composite.
 
@@ -204,7 +204,7 @@ Every job: camelCase id with a `name`, `runs-on: ubuntu-26.04`, step `Checkout R
 | `release` "Read release tag"                              | Setup with `SECRETS`; `bun run .github/scripts/src/release-tag --releaseTag "$RELEASE_TAG"`; output `app`.                                                                                                                                                                                                                     |
 | `promoteImage` "Promote `<app>` image to `<tag>`"         | `needs: release`; `timeout-minutes: 40`; concurrency `cd-<app>`, not cancelled; `promote-image` composite with `RELEASE_TAG: ${{ github.ref_name }}` and `SHA: ${{ github.sha }}`, the tagged commit itself.                                                                                               |
 | `deployProduction` "Deploy `<app>` to production"         | `needs: [release, promoteImage]`; `timeout-minutes: 20`; concurrency `deploy-production-<app>`, not cancelled, shared with `/try` and `/revert`; setup adds `TAILSCALE_AUTHKEY`, `INSTALL_JUST: true`, `INSTALL_MIGRATE: "true"`; step `Migrate production database` uses the `migrate` composite with `APP`; step `Deploy` uses the `deploy` composite with `RELEASE_TAG: ${{ github.ref_name }}`. |
-| `releaseMac` "Release `<app>` for Mac" | `needs: release`; only for spot; `macos-26`; `timeout-minutes: 30`; sets up its tools with the individual actions, because the pipeline's setup action only runs on Ubuntu; `release-mac` composite with `RELEASE_TAG: ${{ github.ref_name }}`. No job needs it, so a slow or failed Mac build never holds up a deployment. The app has an ad hoc signature, not a Developer ID. |
+| `releaseDesktop` "Release `<app>` for desktop" | `needs: release`; only for spot; `macos-26`; `timeout-minutes: 30`; sets up its tools with the individual actions, because the pipeline's setup action only runs on Ubuntu; `release-desktop` composite with `RELEASE_TAG: ${{ github.ref_name }}`. No job needs it, so a slow or failed desktop build never holds up a deployment. The Windows app is cross-compiled in the same job. The Mac app has an ad hoc signature and the Windows app has none, so the release notes say how to open them. |
 
 The tag sits on the exact commit CI built, so CD promotes that commit's image and migrates with that commit's migrations. Docker image tags stay plain semver in each `tahminator/<app>` repository, so they keep counting up from the app's standalone releases. The first deploy of an app replaces the `newTag: changeme` placeholder in `k8s-personal`.
 

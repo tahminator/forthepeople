@@ -1,4 +1,4 @@
-//go:build !darwin
+//go:build !darwin && !windows
 
 package main
 
@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-var errMacOnly = errors.New("the spot desktop app only runs on macOS")
+var errUnsupported = errors.New("the spot desktop app only runs on macOS and Windows")
 
 type desktop struct{}
 
@@ -16,9 +16,9 @@ func newDesktop() *desktop {
 }
 
 func (*desktop) Run(http.Handler) error {
-	return errMacOnly
+	return errUnsupported
 }
 
 func (*desktop) OpenURL(string) error {
-	return errMacOnly
+	return errUnsupported
 }

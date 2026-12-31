@@ -8,7 +8,7 @@ Self-hosted, installable, mobile-first PWAs for a small allow-list of people. Fi
 | [eml](apps/eml/README.md) | Email for the people: Gmail, Google Workspace and custom-domain mailboxes in one inbox                    | [eml.tahmid.io](https://eml.tahmid.io)     |
 | [fin](apps/fin/README.md) | A personal finance tracker over Plaid and Alpaca                                                           | [fin.tahmid.io](https://fin.tahmid.io)     |
 | [sklcreds](apps/sklcreds/README.md) | School logins for your AI assistant: a school email, password and authenticator codes over MCP | [sklcreds.tahmid.io](https://sklcreds.tahmid.io) |
-| [spot](apps/spot/README.md) | Spotify client: library, search, playback and queue, also as a Mac app | [spot.tahmid.io](https://spot.tahmid.io) |
+| [spot](apps/spot/README.md) | Spotify client: library, search, playback and queue, also as a Mac and Windows app | [spot.tahmid.io](https://spot.tahmid.io) |
 
 They share their sign-in, admin allow-list, operator terms, account deletion, push notifications, MCP OAuth server, settings pages and design language. Each app keeps its own database, migrations, image and release.
 

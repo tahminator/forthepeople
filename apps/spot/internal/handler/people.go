@@ -20,9 +20,9 @@ type PeopleHandler struct {
 type SpotifyPerson struct {
 	ID          string     `json:"id" doc:"Spotify user ID"`
 	DisplayName string     `json:"displayName"`
-	Email       *string    `json:"email,omitempty" doc:"Their spot account, missing when they only use the Mac app"`
+	Email       *string    `json:"email,omitempty" doc:"Their spot account, missing when they only use the desktop app"`
 	WebSeenAt   *time.Time `json:"webSeenAt,omitempty" doc:"Last Spotify sign-in on the web app"`
-	MacSeenAt   *time.Time `json:"macSeenAt,omitempty" doc:"Last time the Mac app opened"`
+	MacSeenAt   *time.Time `json:"macSeenAt,omitempty" doc:"Last time the desktop app opened"`
 }
 
 type SpotifyPeople struct {
@@ -53,7 +53,7 @@ func (h *PeopleHandler) RegisterPublic(api huma.API) {
 		OperationID:   "report-mac-sign-in",
 		Method:        http.MethodPost,
 		Path:          "/api/spotify/mac-sign-ins",
-		Summary:       "Count a person who uses the Mac app",
+		Summary:       "Count a person who uses the desktop app",
 		Tags:          []string{"spotify"},
 		DefaultStatus: http.StatusNoContent,
 	}, h.macSignIn)
