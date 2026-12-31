@@ -8,7 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-const macTitleBarHeight = 28
+const macTitleBarHeight = 32
 
 var (
 	lightTitleBar = &application.WindowTheme{
