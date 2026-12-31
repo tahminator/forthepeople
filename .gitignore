@@ -10,4 +10,6 @@ coverage.out
 apps/*/openapi.json
 apps/*/js/.env.local
 apps/spot/cmd/desktop/*.syso
+apps/spot/cmd/desktop/web/*
+!apps/spot/cmd/desktop/web/.gitkeep
 apps/*/js/src/lib/api/schema.gen.ts

@@ -6,10 +6,16 @@ import {
   SpotifySettingsRow,
   spotifySettingsTerms,
 } from "@/app/settings/_components/spotify-settings-row";
+import {
+  UpdateSettingsRow,
+  updateSettingsTerms,
+} from "@/app/settings/_components/update-settings-row";
 import { isDesktopApp } from "@/lib/desktop";
+import { useDesktopUpdate } from "@/lib/queries/desktop-update";
 
 export function SettingsPage() {
   const me = useMe();
+  const update = useDesktopUpdate().data;
   const settings = useSettingsItems();
   const preferences = settings.preferences([
     { key: "spotify", terms: spotifySettingsTerms, row: <SpotifySettingsRow /> },
@@ -21,12 +27,26 @@ export function SettingsPage() {
     <SettingsLayout
       homeLabel="Home"
       suggestion={
-        isDesktopApp ? "Try Spotify, theme, or account." : "Try Spotify, theme, apps, or account."
+        isDesktopApp
+          ? "Try Spotify, theme, updates, or account."
+          : "Try Spotify, theme, apps, or account."
       }
       groups={[
         preferences,
         settings.workspace(isDesktopApp ? [settings.admin] : [settings.mcp, settings.admin]),
         settings.account,
+        {
+          key: "desktop",
+          header: "Desktop app",
+          items: [
+            {
+              key: "update",
+              terms: updateSettingsTerms,
+              available: update !== undefined && update.status !== "unsupported",
+              row: <UpdateSettingsRow />,
+            },
+          ],
+        },
       ]}
     />
   );

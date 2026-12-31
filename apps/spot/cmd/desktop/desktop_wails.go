@@ -3,12 +3,21 @@
 package main
 
 import (
+	"context"
+	"encoding/base64"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/updater"
+	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
 )
 
-const macTitleBarHeight = 32
+const (
+	downloadTimeout   = 15 * time.Minute
+	macTitleBarHeight = 32
+)
 
 var (
 	lightTitleBar = &application.WindowTheme{
@@ -22,11 +31,12 @@ var (
 )
 
 type desktop struct {
-	app *application.App
+	app     *application.App
+	updates updateConfig
 }
 
-func newDesktop() *desktop {
-	return &desktop{}
+func newDesktop(updates updateConfig) *desktop {
+	return &desktop{updates: updates}
 }
 
 func (d *desktop) Run(handler http.Handler) error {
@@ -44,6 +54,12 @@ func (d *desktop) Run(handler http.Handler) error {
 			AdditionalBrowserArgs: []string{"--autoplay-policy=no-user-gesture-required"},
 		},
 	})
+
+	if d.updates.key != "" {
+		if err := d.setUpUpdater(); err != nil {
+			return err
+		}
+	}
 
 	d.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "spot",
@@ -75,4 +91,39 @@ func (d *desktop) Run(handler http.Handler) error {
 
 func (d *desktop) OpenURL(url string) error {
 	return d.app.Browser.OpenURL(url)
+}
+
+func (d *desktop) setUpUpdater() error {
+	key, err := base64.RawURLEncoding.DecodeString(d.updates.key)
+	if err != nil {
+		return fmt.Errorf("read the update key: %w", err)
+	}
+
+	source, err := endpoint.New(endpoint.Config{URL: d.updates.url, HTTPClient: &http.Client{Timeout: downloadTimeout}})
+	if err != nil {
+		return err
+	}
+
+	return d.app.Updater.Init(updater.Config{
+		CurrentVersion: d.updates.version,
+		Providers:      []updater.Provider{source},
+		PublicKey:      key,
+	})
+}
+
+func (d *desktop) Check(ctx context.Context) (string, error) {
+	release, err := d.app.Updater.Check(ctx)
+	if err != nil || release == nil {
+		return "", err
+	}
+
+	return release.Version, nil
+}
+
+func (d *desktop) Install(ctx context.Context) error {
+	if err := d.app.Updater.DownloadAndInstall(ctx); err != nil {
+		return err
+	}
+
+	return d.app.Updater.Restart(ctx)
 }

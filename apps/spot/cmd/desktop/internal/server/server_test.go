@@ -8,8 +8,10 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/update"
 	"github.com/tahminator/forthepeople/internal/secret"
 )
 
@@ -38,8 +40,28 @@ func (f *fakeAuth) Forget(used secret.String) {
 	}
 }
 
+type fakeUpdates struct {
+	state update.State
+	err   error
+}
+
+func (f *fakeUpdates) State() update.State {
+	return f.state
+}
+
+func (f *fakeUpdates) Check() (update.State, error) {
+	f.state = update.State{Status: update.StatusAvailable, Version: "2.0.0"}
+
+	return f.state, f.err
+}
+
+func (f *fakeUpdates) Install() {
+	f.state.Status = update.StatusInstalling
+}
+
 type fixture struct {
 	auth     *fakeAuth
+	updates  *fakeUpdates
 	handler  http.Handler
 	upstream *httptest.Server
 	received *http.Request
@@ -50,7 +72,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 
-	f := &fixture{auth: &fakeAuth{session: secret.New("session")}, status: http.StatusOK}
+	f := &fixture{auth: &fakeAuth{session: secret.New("session")}, updates: &fakeUpdates{state: update.State{Status: update.StatusIdle}}, status: http.StatusOK}
 	f.upstream = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		f.received = r
@@ -69,7 +91,8 @@ func newFixture(t *testing.T) *fixture {
 	f.handler = New(Options{
 		Auth:      f.auth,
 		ServerURL: target,
-		WebDir:    t.TempDir(),
+		Updates:   f.updates,
+		Web:       fstest.MapFS{},
 		Version:   "1.2.3",
 		OpenURL: func(target string) error {
 			f.opened = target
@@ -108,6 +131,10 @@ func TestLocalRoutes(t *testing.T) {
 		"sign in":            {method: "POST", path: "/api/desktop/sign-in", wantStatus: 204},
 		"browser won't open": {method: "POST", path: "/api/desktop/sign-in", err: errors.New("no browser"), wantStatus: 502, wantBody: "browser"},
 		"cancel":             {method: "DELETE", path: "/api/desktop/sign-in", wantStatus: 204},
+		"update status":      {method: "GET", path: "/api/desktop/update", wantStatus: 200, wantBody: `{"status":"idle"}`},
+		"update found":       {method: "POST", path: "/api/desktop/update/check", wantStatus: 200, wantBody: `{"status":"available","version":"2.0.0"}`},
+		"GitHub unreachable": {method: "POST", path: "/api/desktop/update/check", err: errors.New("offline"), wantStatus: 502, wantBody: "GitHub"},
+		"install":            {method: "POST", path: "/api/desktop/update/install", wantStatus: 200, wantBody: `"status":"installing"`},
 		"unknown":            {method: "GET", path: "/api/desktop/nothing", wantStatus: 404},
 	}
 
@@ -115,6 +142,7 @@ func TestLocalRoutes(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture(t)
 			f.auth.err = test.err
+			f.updates.err = test.err
 
 			response := f.send(t, test.method, test.path, "")
 
