@@ -78,7 +78,7 @@ func (h *SpotifyHandler) RegisterPublic(api huma.API) {
 		OperationID: "get-spotify-client",
 		Method:      http.MethodGet,
 		Path:        "/api/spotify/client",
-		Summary:     "The Spotify app that the Mac app signs in with",
+		Summary:     "The Spotify app that the desktop app signs in with",
 		Tags:        []string{"spotify"},
 	}, h.client)
 }

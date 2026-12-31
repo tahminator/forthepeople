@@ -100,9 +100,9 @@ jobs:
         with:
           RELEASE_TAG: ${{ github.ref_name }}
 
-  # nothing waits for this job, so the Mac build never holds up a deployment
-  releaseMac:
-    name: Release ${{ needs.release.outputs.app }} for Mac
+  # nothing waits for this job, so the desktop builds never hold up a deployment
+  releaseDesktop:
+    name: Release ${{ needs.release.outputs.app }} for desktop
     runs-on: macos-26
     needs: [release]
     if: needs.release.outputs.app == 'spot'
@@ -138,8 +138,8 @@ jobs:
       - name: Install CI script dependencies
         run: bun install --cwd .github/scripts --frozen-lockfile
 
-      - name: Release Mac app
-        uses: ./.github/composite/release-mac
+      - name: Release desktop apps
+        uses: ./.github/composite/release-desktop
         env:
           _GITHUB_APP_APP_ID: ${{ secrets._GITHUB_APP_APP_ID }}
           _GITHUB_APP_INSTALLATION_ID: ${{ secrets._GITHUB_APP_INSTALLATION_ID }}

@@ -1,5 +1,5 @@
-name: Release Mac app
-description: Builds the app's Mac app and publishes a GitHub release with it attached
+name: Release desktop apps
+description: Builds the app for Mac and Windows and publishes a GitHub release with both attached
 
 inputs:
   RELEASE_TAG:
@@ -9,8 +9,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Release Mac app
+    - name: Release desktop apps
       shell: bash
       env:
         RELEASE_TAG: ${{ inputs.RELEASE_TAG }}
-      run: bun run .github/scripts/src/release-mac --releaseTag "$RELEASE_TAG"
+      run: bun run .github/scripts/src/release-desktop --releaseTag "$RELEASE_TAG"

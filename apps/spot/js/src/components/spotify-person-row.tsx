@@ -47,7 +47,7 @@ export function SpotifyPersonRow({ person }: { person: Person }) {
         <ListRowLabel title={person.displayName} subtitle={person.email ?? "No spot account"} />
         <div className="flex flex-wrap gap-1 pt-1">
           {person.webSeenAt === undefined ? null : <Badge variant="secondary">Phone and web</Badge>}
-          {person.macSeenAt === undefined ? null : <Badge variant="secondary">Mac app</Badge>}
+          {person.macSeenAt === undefined ? null : <Badge variant="secondary">Desktop app</Badge>}
         </div>
       </div>
       <RemovePerson person={person} />

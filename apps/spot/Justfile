@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 root := "../.."
 bundle := "bin/spot.app"
+windows_bundle := "bin/windows/spot"
 
 [doc("List recipes")]
 default:
@@ -90,10 +91,13 @@ docker-build:
         --build-arg PNPM_VERSION="$(jq -r .packageManager {{root}}/package.json | cut -d@ -f2 | cut -d+ -f1)" \
         -t spot {{root}}
 
+[doc("Build the web files the desktop apps open")]
+desktop-web: gen
+    VITE_DESKTOP=true VITE_SKIP_INSTALL_GATE=true pnpm --dir js build
+
 [doc("Build spot.app into apps/spot/bin (macOS only)")]
 [macos]
-desktop-build version="0.0.0": gen
-    VITE_DESKTOP=true VITE_SKIP_INSTALL_GATE=true pnpm --dir js build
+desktop-build version="0.0.0": desktop-web
     rm -rf {{bundle}}
     mkdir -p {{bundle}}/Contents/MacOS {{bundle}}/Contents/Resources
     cp cmd/desktop/build/Info.plist {{bundle}}/Contents/Info.plist
@@ -114,6 +118,15 @@ desktop: desktop-build
 desktop-install: desktop-build
     ditto {{bundle}} /Applications/spot.app
 
-[doc("Typecheck the Mac app from any computer, without Xcode")]
-check-mac:
+[doc("Build the Windows app into apps/spot/bin/windows, from any computer")]
+desktop-build-windows version="0.0.0": desktop-web
+    rm -rf {{windows_bundle}}
+    mkdir -p {{windows_bundle}}
+    cp -R js/dist {{windows_bundle}}/web
+    go run github.com/tc-hib/go-winres@v0.3.3 make --in cmd/desktop/build/winres.json --out cmd/desktop/rsrc --arch amd64 --product-version {{quote(version)}} --file-version {{quote(version)}}
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -ldflags {{quote("-H windowsgui -X main.version=" + version)}} -o {{windows_bundle}}/spot.exe ./cmd/desktop
+
+[doc("Typecheck the Mac and Windows apps from any computer, without Xcode")]
+check-desktop:
     GOOS=darwin CGO_ENABLED=0 go vet -tags purego ./cmd/desktop
+    GOOS=windows go vet ./cmd/desktop

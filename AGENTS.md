@@ -2,7 +2,7 @@
 
 forthepeople is one repository for five self-hosted PWAs: [cal](apps/cal) (calendar), [eml](apps/eml) (email), [fin](apps/fin) (personal finance), [sklcreds](apps/sklcreds) (school logins for AI assistants) and [spot](apps/spot) (Spotify client). They share one Go module (`github.com/tahminator/forthepeople`), one pnpm workspace, one design language and one CI/CD, but each app has its own database, migrations, Docker image, release tags and production deployment.
 
-spot also ships as a Mac app: the same frontend in a [Wails](https://v3.wails.io/) window, built from `apps/spot/cmd/desktop`.
+spot also ships as a Mac and Windows app: the same frontend in a [Wails](https://v3.wails.io/) window, built from `apps/spot/cmd/desktop`.
 
 ## Read first
 

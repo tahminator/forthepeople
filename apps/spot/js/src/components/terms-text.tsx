@@ -4,17 +4,17 @@ function DesktopTerms() {
   return (
     <div className="flex flex-col gap-4 type-body">
       <p>
-        spot runs on this Mac and talks to Spotify directly. Your Spotify sign-in is kept in the
-        macOS Keychain.
+        spot runs on this computer and talks to Spotify directly. Your Spotify sign-in is kept in
+        the macOS Keychain or Windows Credential Manager.
       </p>
       <p>
-        Spotify limits how many people can use spot, so the Mac app tells the operator’s server who
+        Spotify limits how many people can use spot, so this app tells the operator’s server who
         you are when you sign in and when it opens. It sends a Spotify pass that expires within an
         hour. The server uses it once to read your Spotify name and ID, keeps those, and throws the
         pass away. This doesn’t happen if you use your own Client ID.
       </p>
       <p>
-        Disconnecting Spotify in Settings removes the sign-in from this Mac. Playing music needs
+        Disconnecting Spotify in Settings removes the sign-in from this computer. Playing music needs
         Spotify Premium.
       </p>
     </div>
