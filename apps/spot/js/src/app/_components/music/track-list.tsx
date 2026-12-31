@@ -6,10 +6,9 @@ import { PagedListSection } from "@forthepeople/ui/components/paged-list-section
 import { TrackRow } from "@/app/_components/music/track-row";
 import { useVisibleRows } from "@/lib/hooks/use-visible-rows";
 import type { PlayRequest } from "@/lib/player/api";
+import { longestQueue } from "@/lib/player/play-tracks";
 import { player } from "@/lib/player/player";
 import type { TrackEntry } from "@/lib/spotify/models";
-
-const longestQueue = 200;
 
 interface TrackListProps {
   entries: TrackEntry[];
