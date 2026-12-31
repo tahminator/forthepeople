@@ -29,11 +29,17 @@ function useCloseOnNavigation(sheets: DragSheet[]): void {
   }, [key]);
 }
 
-export function useQueueSheet(player: DragSheet): DragSheet {
+interface PlayerSheets {
+  queue: DragSheet;
+  lyrics: DragSheet;
+}
+
+export function usePlayerSheets(player: DragSheet): PlayerSheets {
   const queue = useDragSheet();
+  const lyrics = useDragSheet();
   const { sheetRef, mounted } = player;
 
-  useCloseOnNavigation([queue, player]);
+  useCloseOnNavigation([lyrics, queue, player]);
   usePan(
     sheetRef,
     {
@@ -48,5 +54,5 @@ export function useQueueSheet(player: DragSheet): DragSheet {
     mounted,
   );
 
-  return queue;
+  return { queue, lyrics };
 }
