@@ -49,6 +49,7 @@ type ExternalURLs struct {
 
 type Track struct {
 	Name         string       `json:"name"`
+	URI          string       `json:"uri"`
 	DurationMs   int64        `json:"duration_ms"`
 	Artists      []Artist     `json:"artists"`
 	Album        Album        `json:"album"`
@@ -56,7 +57,13 @@ type Track struct {
 }
 
 type Device struct {
-	Name string `json:"name"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Type           string `json:"type"`
+	Active         bool   `json:"is_active"`
+	Restricted     bool   `json:"is_restricted"`
+	SupportsVolume bool   `json:"supports_volume"`
+	VolumePercent  *int   `json:"volume_percent"`
 }
 
 type PlayerState struct {
@@ -64,6 +71,8 @@ type PlayerState struct {
 	ProgressMs int64  `json:"progress_ms"`
 	Item       *Track `json:"item"`
 	Device     Device `json:"device"`
+	Shuffle    bool   `json:"shuffle_state"`
+	Repeat     string `json:"repeat_state"`
 }
 
 type API struct {
