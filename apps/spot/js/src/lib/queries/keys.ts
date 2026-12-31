@@ -20,4 +20,5 @@ export const spotifyKeys = {
   saved: (uri: string) => [root, "/spotify/saved", { uri }],
   devices: [root, "/spotify/devices", {}],
   queue: [root, "/spotify/queue", {}],
+  lyrics: (uri: string) => [root, "/spotify/lyrics", { uri }],
 } as const;

@@ -14,6 +14,10 @@ export function TermsText() {
         shared.
       </p>
       <p>
+        When you open a song’s lyrics, your device asks LRCLIB, a free lyrics database, for them. It
+        gets the song’s title, artist and length, and nothing about your account.
+      </p>
+      <p>
         AI assistants you connect can see the song you’re playing and the device it’s on. Connect
         only assistants you trust, and cut one off at any time from Settings → MCP.
       </p>

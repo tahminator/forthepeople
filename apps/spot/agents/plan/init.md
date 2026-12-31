@@ -69,6 +69,7 @@ Spotify allows five people per Client ID while an app is in development mode. `s
 
 - The player and Up next are sheets over the current page, not routes. They follow the finger (`src/lib/gestures`), and opening a page from them closes them.
 - Swiping the mini player or the artwork skips. Swiping a song right adds it to the queue. Add to playlist drags away on phones.
+- Lyrics is a third sheet, described in [lyrics.md](lyrics.md).
 - Spotify has no API to reorder the queue, so its rows don't drag.
 
 ## 6. Configuration
@@ -81,7 +82,7 @@ Since February 2026 a new Spotify app needs a Premium owner, allows five users a
 
 ## 8. Left out
 
-Lyrics, podcasts and audiobooks, downloads, creating or reordering playlists, removing songs from a playlist, song notifications, menu bar controls, and looking for desktop updates without being asked.
+Podcasts and audiobooks, downloads, creating or reordering playlists, removing songs from a playlist, song notifications, menu bar controls, and looking for desktop updates without being asked.
 
 ## 9. Checking it by hand
 
