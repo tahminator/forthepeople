@@ -2,35 +2,14 @@ import { ErrorState } from "@forthepeople/ui/components/error-state";
 import { QueryContent } from "@forthepeople/ui/components/query-content";
 
 import { Shelf, ShelfItem, ShelfSkeleton } from "@/app/_components/music/shelf";
-import { useRecentTracks, useTopArtists } from "@/lib/queries/catalog";
+import { useRecentlyPlayed } from "@/lib/hooks/use-recently-played";
+import { useTopArtists } from "@/lib/queries/catalog";
 import { usePlaylists } from "@/lib/queries/library";
-import { artistNames } from "@/lib/spotify/models";
-import type { Track } from "@/lib/spotify/models";
 
 const shelfLimit = 12;
 
-function recentAlbums(tracks: Track[]) {
-  const albums = new Map<
-    string,
-    { id: string; name: string; artist: string; art: string | null }
-  >();
-
-  for (const { album, artists } of tracks) {
-    if (album !== null && album.id !== null && !albums.has(album.id)) {
-      albums.set(album.id, {
-        id: album.id,
-        name: album.name,
-        artist: artistNames(artists),
-        art: album.artwork.small,
-      });
-    }
-  }
-
-  return [...albums.values()].slice(0, shelfLimit);
-}
-
 export function RecentShelf() {
-  const recent = useRecentTracks();
+  const recent = useRecentlyPlayed();
 
   if (recent.isError && recent.data === undefined) {
     return (
@@ -42,19 +21,19 @@ export function RecentShelf() {
     <QueryContent
       query={{ ...recent, isError: false }}
       skeleton={<ShelfSkeleton header="Recently played" />}
-      isEmpty={(tracks) => tracks.length === 0}
+      isEmpty={(items) => items.length === 0}
       empty={null}
     >
-      {(tracks) => (
+      {(items) => (
         <Shelf header="Recently played">
-          {recentAlbums(tracks).map(({ id, name, artist, art }) => (
+          {items.slice(0, shelfLimit).map(({ path, name, subtitle, artwork, kind }) => (
             <ShelfItem
-              key={id}
-              to={`/albums/${id}`}
+              key={path}
+              to={path}
               title={name}
-              subtitle={artist}
-              artwork={art}
-              kind="album"
+              subtitle={subtitle}
+              artwork={artwork}
+              kind={kind}
             />
           ))}
         </Shelf>

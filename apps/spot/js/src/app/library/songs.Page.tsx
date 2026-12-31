@@ -17,6 +17,7 @@ export function LikedSongsPage() {
       <LikedSongsHeader songs={songs} />
       <PagedTracks
         query={songs}
+        fromLikedSongs
         label="Liked Songs"
         empty={
           <EmptyState
