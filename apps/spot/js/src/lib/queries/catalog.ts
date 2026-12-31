@@ -10,7 +10,7 @@ import {
   getArtistAlbums,
   getPlaylist,
   getPlaylistTracks,
-  getRecentTracks,
+  getRecentPlays,
   getTopArtists,
   getTopTracks,
 } from "@/lib/spotify/catalog";
@@ -91,10 +91,10 @@ export function useArtistAlbums(id: string) {
   });
 }
 
-export function useRecentTracks() {
+export function useRecentPlays() {
   return useQuery({
     queryKey: spotifyKeys.recent,
-    queryFn: ({ signal }) => getRecentTracks(signal),
+    queryFn: ({ signal }) => getRecentPlays(signal),
     staleTime: 60_000,
   });
 }

@@ -13,9 +13,17 @@ interface PagedTracksProps {
   empty: ReactNode;
   contextUri?: string;
   numbered?: boolean;
+  fromLikedSongs?: boolean;
 }
 
-export function PagedTracks({ query, label, empty, contextUri, numbered }: PagedTracksProps) {
+export function PagedTracks({
+  query,
+  label,
+  empty,
+  contextUri,
+  numbered,
+  fromLikedSongs = false,
+}: PagedTracksProps) {
   return (
     <QueryContent
       query={query}
@@ -28,6 +36,7 @@ export function PagedTracks({ query, label, empty, contextUri, numbered }: Paged
         <TrackList
           entries={items}
           label={label}
+          fromLikedSongs={fromLikedSongs}
           {...(contextUri === undefined ? {} : { contextUri })}
           {...(numbered === undefined ? {} : { numbered })}
           hasMore={query.hasNextPage}

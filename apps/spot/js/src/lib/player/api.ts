@@ -10,6 +10,7 @@ export interface PlayRequest {
   contextUri?: string;
   uris?: string[];
   position?: number;
+  fromLikedSongs?: boolean;
 }
 
 const deviceSchema = z
