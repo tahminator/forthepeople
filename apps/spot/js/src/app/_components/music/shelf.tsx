@@ -9,10 +9,19 @@ import { Artwork } from "@/app/_components/music/artwork";
 
 const placeholders = ["one", "two", "three", "four", "five"];
 
-export function Shelf({ header, children }: { header: string; children: ReactNode }) {
+interface ShelfProps {
+  header: string;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+export function Shelf({ header, action, children }: ShelfProps) {
   return (
     <section className="flex flex-col gap-2.5">
-      <h2 className="px-1 type-title3 font-semibold">{header}</h2>
+      <div className="flex items-baseline justify-between gap-3 px-1">
+        <h2 className="type-title3 font-semibold">{header}</h2>
+        {action}
+      </div>
       <ul className="-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-3.5 overflow-x-auto overscroll-x-contain px-4 pb-1">
         {children}
       </ul>

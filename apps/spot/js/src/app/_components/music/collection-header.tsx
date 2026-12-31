@@ -53,22 +53,28 @@ export function CollectionHeader({
   );
 }
 
-export function PlayButtons({ onPlay, contextUri }: { onPlay: () => void; contextUri?: string }) {
+interface PlayButtonsProps {
+  onPlay: () => void;
+  onShuffle?: () => void;
+  contextUri?: string;
+}
+
+export function PlayButtons({ onPlay, onShuffle, contextUri }: PlayButtonsProps) {
+  const shuffle =
+    contextUri === undefined
+      ? onShuffle
+      : () => {
+          void player.shuffleContext(contextUri);
+        };
+
   return (
     <div className="flex w-full max-w-sm gap-3">
       <Button size="lg" className="flex-1" onClick={onPlay}>
         <PlayIcon className="fill-current" />
         Play
       </Button>
-      {contextUri === undefined ? null : (
-        <Button
-          size="lg"
-          variant="secondary"
-          className="flex-1"
-          onClick={() => {
-            void player.shuffleContext(contextUri);
-          }}
-        >
+      {shuffle === undefined ? null : (
+        <Button size="lg" variant="secondary" className="flex-1" onClick={shuffle}>
           <ShuffleIcon />
           Shuffle
         </Button>

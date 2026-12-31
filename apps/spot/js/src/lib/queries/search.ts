@@ -1,8 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { spotifyKeys } from "@/lib/queries/keys";
 import { usePaged } from "@/lib/queries/paged";
-import { searchAlbums, searchArtists, searchPlaylists, searchTracks } from "@/lib/spotify/catalog";
+import {
+  searchAlbums,
+  searchAll,
+  searchArtists,
+  searchPlaylists,
+  searchTracks,
+} from "@/lib/spotify/catalog";
 
 const staleTime = 5 * 60_000;
+
+export function useSearchAll(text: string) {
+  return useQuery({
+    queryKey: spotifyKeys.searchAll(text),
+    queryFn: ({ signal }) => searchAll(text, signal),
+    staleTime,
+    refetchOnWindowFocus: false,
+  });
+}
 
 export function useSearchTracks(text: string) {
   return usePaged({
