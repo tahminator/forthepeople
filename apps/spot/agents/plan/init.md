@@ -74,6 +74,9 @@ Spotify allows five people per Client ID while an app is in development mode. `s
 - spot starts Liked Songs as a list of songs, which Spotify's history doesn't trace back, so each device remembers the last 20 things started in spot and which songs came from Liked Songs (`play-log.ts`). Disconnecting or signing out forgets them.
 - Search shows one page: a top result, songs, your own liked songs, artists, albums and playlists, with yours first. One request fetches them all, and See all opens the full list of one kind.
 - Library searches your playlists by name and owner and filters them by you, by others or collaborative. Spotify has no request for either, so spot filters what it has and keeps loading pages while there is room to show more. Opening a playlist and going back keeps the search and filter.
+- Playlists, albums, Liked Songs and an artist's liked songs have a search field and a sort button (`ListSearch`). Spotify can't search or sort inside a list, so the first use loads the whole list, four pages at a time. A search only finds a song: playing it carries on through the whole list. A sort is also the order Play and the songs after a tapped one follow, sent as up to 200 songs. Shuffle ignores both.
+- Searching on an artist page asks Spotify for songs with the `artist:` filter, puts the liked ones first, and filters all of the artist's albums by name.
+- The search and sort belong to one visit of a page (`use-list-filter.ts`), so going back keeps them and opening the page again starts clean. Tapping the field scrolls it to the top, clear of the keyboard.
 - Home, playlists, Liked Songs, saved albums and followed artists are kept in IndexedDB and shown before Spotify answers.
 
 - The player and Up next are sheets over the current page, not routes. They follow the finger (`src/lib/gestures`), and opening a page from them closes them.

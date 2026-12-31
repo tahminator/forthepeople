@@ -4,9 +4,10 @@ import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { problemStatus } from "@forthepeople/ui/lib/errors";
 
-import type { PagedQuery } from "@/app/_components/music/paged-content";
-import { PagedTracks } from "@/app/_components/music/paged-tracks";
-import type { Playlist, TrackEntry } from "@/lib/spotify/models";
+import { SearchableSongs } from "@/app/_components/music/searchable-songs";
+import type { SongList } from "@/lib/queries/song-lists";
+import { songOrders } from "@/lib/song-list";
+import type { Playlist } from "@/lib/spotify/models";
 
 function HiddenSongs({ playlist }: { playlist: Playlist }) {
   return (
@@ -32,20 +33,22 @@ function HiddenSongs({ playlist }: { playlist: Playlist }) {
 
 interface PlaylistSongsProps {
   playlist: Playlist;
-  songs: PagedQuery<TrackEntry>;
+  list: SongList;
 }
 
-export function PlaylistSongs({ playlist, songs }: PlaylistSongsProps) {
-  const status = problemStatus(songs.error);
+export function PlaylistSongs({ playlist, list }: PlaylistSongsProps) {
+  const status = problemStatus(list.query.error);
 
   if (status === 403 || status === 404) {
     return <HiddenSongs playlist={playlist} />;
   }
 
   return (
-    <PagedTracks
-      query={songs}
-      label="Songs"
+    <SearchableSongs
+      list={list}
+      orders={songOrders.playlist}
+      searchLabel="Search this playlist"
+      canSearch={playlist.totalTracks !== 0}
       contextUri={playlist.uri}
       empty={
         <EmptyState

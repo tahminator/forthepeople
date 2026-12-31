@@ -15,22 +15,24 @@ interface TrackListProps {
   label: string;
   header?: ReactNode;
   contextUri?: string;
+  queue?: TrackEntry[];
   numbered?: boolean;
   fromLikedSongs?: boolean;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => Promise<unknown>;
+  autoLoad?: boolean;
 }
 
 const noMore = () => Promise.resolve();
 
-function playRequest(entries: TrackEntry[], index: number, contextUri?: string): PlayRequest {
+function playRequest(queue: TrackEntry[], entry: TrackEntry, contextUri?: string): PlayRequest {
   if (contextUri !== undefined) {
-    return { contextUri, position: entries[index]?.position ?? 0 };
+    return { contextUri, position: entry.position };
   }
 
-  const uris = entries
-    .slice(index)
+  const uris = queue
+    .slice(queue.indexOf(entry))
     .filter(({ track }) => track.playable)
     .map(({ track }) => track.uri);
 
@@ -42,11 +44,13 @@ export function TrackList({
   label,
   header,
   contextUri,
+  queue = entries,
   numbered = false,
   fromLikedSongs = false,
   hasMore = false,
   loadingMore = false,
   onLoadMore = noMore,
+  autoLoad = true,
 }: TrackListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const { first, last, before, after } = useVisibleRows(listRef, entries.length);
@@ -58,19 +62,19 @@ export function TrackList({
         hasMore={hasMore}
         loadingMore={loadingMore}
         onLoadMore={onLoadMore}
-        autoLoad
+        autoLoad={autoLoad}
         loadedCount={entries.length}
       >
         {before === 0 ? null : <li aria-hidden="true" style={{ height: before }} />}
-        {entries.slice(first, last).map(({ position, track }, offset) => (
+        {entries.slice(first, last).map((entry) => (
           <TrackRow
-            key={`${String(position)}-${track.uri}`}
-            track={track}
-            leading={numbered ? position + 1 : undefined}
+            key={`${String(entry.position)}-${entry.track.uri}`}
+            track={entry.track}
+            leading={numbered ? entry.position + 1 : undefined}
             onPlay={() => {
               void player.play(
-                { ...playRequest(entries, first + offset, contextUri), fromLikedSongs },
-                track,
+                { ...playRequest(queue, entry, contextUri), fromLikedSongs },
+                entry.track,
               );
             }}
           />

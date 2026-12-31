@@ -28,7 +28,11 @@ const trackPage = pageSchema(trackSchema);
 const savedTrackPage = pageSchema(z.object({ track: trackSchema }));
 const savedAlbumPage = pageSchema(z.object({ album: albumSchema }));
 const playlistItemPage = pageSchema(
-  z.object({ item: trackSchema.nullish(), track: trackSchema.nullish() }),
+  z.object({
+    added_at: z.string().nullish(),
+    item: trackSchema.nullish(),
+    track: trackSchema.nullish(),
+  }),
 );
 const cursorSchema = z.object({ after: z.string().nullish() }).nullish();
 const followedPage = z.object({ items: z.array(artistSchema), cursors: cursorSchema });
@@ -65,7 +69,7 @@ export async function getPlaylistTracks(
     items: items.flatMap(({ position, value }) => {
       const track = value.item ?? value.track ?? null;
 
-      return track === null ? [] : [{ position, track }];
+      return track === null ? [] : [{ position, track, addedAt: value.added_at ?? null }];
     }),
   };
 }
