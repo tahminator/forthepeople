@@ -29,12 +29,36 @@ export function Shelf({ header, action, children }: ShelfProps) {
   );
 }
 
-interface ShelfItemProps {
-  to: string;
+export const shelfItemClass =
+  "flex w-full flex-col gap-2 rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:opacity-70";
+
+interface ShelfItemContentProps {
   title: string;
-  subtitle?: string;
+  subtitle?: string | undefined;
   artwork: string | null;
-  kind: "album" | "artist" | "liked" | "playlist";
+  kind: "album" | "artist" | "liked" | "playlist" | "track";
+}
+
+export function ShelfItemContent({ title, subtitle, artwork, kind }: ShelfItemContentProps) {
+  return (
+    <>
+      <Artwork
+        src={artwork}
+        kind={kind}
+        className={cn("size-34", kind !== "artist" && "rounded-2xl")}
+      />
+      <span className="min-w-0 px-0.5">
+        <span className="block truncate type-subheadline font-medium">{title}</span>
+        {subtitle === undefined ? null : (
+          <span className="block truncate type-footnote text-muted-foreground">{subtitle}</span>
+        )}
+      </span>
+    </>
+  );
+}
+
+interface ShelfItemProps extends ShelfItemContentProps {
+  to: string;
 }
 
 export function ShelfItem({ to, title, subtitle, artwork, kind }: ShelfItemProps) {
@@ -47,22 +71,9 @@ export function ShelfItem({ to, title, subtitle, artwork, kind }: ShelfItemProps
         to={to}
         state={{ backLabel: titleFor(location.pathname), title }}
         preventScrollReset
-        className={cn(
-          "flex flex-col gap-2 rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/35 active:opacity-70",
-          kind === "artist" && "text-center",
-        )}
+        className={cn(shelfItemClass, kind === "artist" && "text-center")}
       >
-        <Artwork
-          src={artwork}
-          kind={kind}
-          className={cn("size-34", kind !== "artist" && "rounded-2xl")}
-        />
-        <span className="min-w-0 px-0.5">
-          <span className="block truncate type-subheadline font-medium">{title}</span>
-          {subtitle === undefined ? null : (
-            <span className="block truncate type-footnote text-muted-foreground">{subtitle}</span>
-          )}
-        </span>
+        <ShelfItemContent title={title} subtitle={subtitle} artwork={artwork} kind={kind} />
       </Link>
     </li>
   );
