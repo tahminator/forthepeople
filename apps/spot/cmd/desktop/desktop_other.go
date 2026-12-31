@@ -28,6 +28,14 @@ func (*desktop) OpenURL(string) error {
 
 func (*desktop) ShowPlayback(taskbar.Playback) {}
 
+func (*desktop) LaunchesAtStartup() (bool, error) {
+	return false, errUnsupported
+}
+
+func (*desktop) SetLaunchAtStartup(bool) error {
+	return errUnsupported
+}
+
 func (*desktop) Check(context.Context) (string, error) {
 	return "", errUnsupported
 }

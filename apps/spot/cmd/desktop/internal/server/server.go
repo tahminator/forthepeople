@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -42,9 +43,15 @@ type Player interface {
 	ShowPlayback(playback taskbar.Playback)
 }
 
+type Startup interface {
+	LaunchesAtStartup() (bool, error)
+	SetLaunchAtStartup(enabled bool) error
+}
+
 type Options struct {
 	Auth      Auth
 	Player    Player
+	Startup   Startup
 	Updates   Updates
 	ServerURL *url.URL
 	OpenURL   func(string) error
@@ -75,6 +82,10 @@ type updateResponse struct {
 	Version string        `json:"version,omitempty"`
 }
 
+type startupResponse struct {
+	Enabled bool `json:"enabled"`
+}
+
 type playbackRequest struct {
 	Playing   bool `json:"playing"`
 	CanToggle bool `json:"canToggle"`
@@ -99,6 +110,9 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("GET /api/desktop/update", s.updateStatus)
 	mux.HandleFunc("POST /api/desktop/update/check", s.checkForUpdate)
 	mux.HandleFunc("POST /api/desktop/update/install", s.installUpdate)
+	mux.HandleFunc("GET /api/desktop/startup", s.startupStatus)
+	mux.HandleFunc("POST /api/desktop/startup", s.setStartup(true))
+	mux.HandleFunc("DELETE /api/desktop/startup", s.setStartup(false))
 	mux.HandleFunc("PUT /api/desktop/playback", s.showPlayback)
 	mux.HandleFunc("/api/desktop/", http.NotFound)
 	mux.HandleFunc("/api/", s.forward)
@@ -169,6 +183,34 @@ func (s server) checkForUpdate(w http.ResponseWriter, r *http.Request) {
 func (s server) installUpdate(w http.ResponseWriter, _ *http.Request) {
 	s.Updates.Install()
 	writeUpdate(w, s.Updates.State())
+}
+
+func (s server) startupStatus(w http.ResponseWriter, r *http.Request) {
+	enabled, err := s.Startup.LaunchesAtStartup()
+	if err != nil {
+		slog.WarnContext(r.Context(), "read launch at startup", "err", err)
+		writeProblem(w, http.StatusInternalServerError, "spot couldn’t read your computer’s startup settings")
+
+		return
+	}
+
+	writeJSON(w, http.StatusOK, startupResponse{Enabled: enabled})
+}
+
+func (s server) setStartup(want bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		err := s.Startup.SetLaunchAtStartup(want)
+
+		enabled, statusErr := s.Startup.LaunchesAtStartup()
+		if enabled != want || statusErr != nil {
+			slog.WarnContext(r.Context(), "change launch at startup", "want", want, "err", errors.Join(err, statusErr))
+			writeProblem(w, http.StatusConflict, "Your computer didn’t allow it. On a Mac, check Login Items in System Settings.")
+
+			return
+		}
+
+		writeJSON(w, http.StatusOK, startupResponse{Enabled: enabled})
+	}
 }
 
 func (s server) showPlayback(w http.ResponseWriter, r *http.Request) {
