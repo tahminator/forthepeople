@@ -18,6 +18,7 @@ interface PagedContentProps<Item> {
   header?: string;
   query: PagedQuery<Item>;
   first?: ReactNode;
+  loadedCount?: number;
   icon: ReactNode;
   emptyTitle: string;
   emptyDescription: string;
@@ -29,6 +30,7 @@ export function PagedContent<Item>({
   header,
   query,
   first,
+  loadedCount,
   icon,
   emptyTitle,
   emptyDescription,
@@ -50,7 +52,7 @@ export function PagedContent<Item>({
           loadingMore={query.isFetchingNextPage}
           onLoadMore={query.fetchNextPage}
           autoLoad
-          loadedCount={items.length}
+          loadedCount={loadedCount ?? items.length}
         >
           {first}
           {items.map((item) => children(item))}

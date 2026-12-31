@@ -38,14 +38,18 @@ export function topResult({ artists, albums, tracks }: SearchResults, text: stri
   return candidates.find((candidate) => candidate !== null) ?? null;
 }
 
-export function ownMatches({ liked, playlists }: OwnMusic, text: string): OwnMatches {
-  const words = searchable(text).split(" ");
+export function textMatches(value: string, text: string): boolean {
+  const found = searchable(value);
 
+  return searchable(text)
+    .split(" ")
+    .every((word) => found.includes(word));
+}
+
+export function ownMatches({ liked, playlists }: OwnMusic, text: string): OwnMatches {
   return {
     liked: liked === undefined ? [] : likedSongsMatching(liked, text, likedLimit),
-    playlists: (playlists ?? []).filter(({ name }) =>
-      words.every((word) => searchable(name).includes(word)),
-    ),
+    playlists: (playlists ?? []).filter(({ name }) => textMatches(name, text)),
   };
 }
 
