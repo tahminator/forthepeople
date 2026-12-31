@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { InfiniteData } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+
+import { problemStatus } from "@forthepeople/ui/lib/errors";
 
 import { spotifyKeys } from "@/lib/queries/keys";
 import { usePaged } from "@/lib/queries/paged";
+import type { RecentPlay } from "@/lib/recently-played";
 import {
   getAlbum,
   getAlbumTracks,
@@ -10,10 +13,11 @@ import {
   getArtistAlbums,
   getPlaylist,
   getPlaylistTracks,
-  getRecentPlays,
+  getHistory,
   getTopArtists,
   getTopTracks,
 } from "@/lib/spotify/catalog";
+import { playlistIdFromUri } from "@/lib/spotify/models";
 import type { Album, Artist, Playlist } from "@/lib/spotify/models";
 
 const catalogStaleMs = 60 * 60_000;
@@ -91,10 +95,67 @@ export function useArtistAlbums(id: string) {
   });
 }
 
+async function findPlaylist(id: string): Promise<Playlist | null> {
+  try {
+    return await getPlaylist(id);
+  } catch (error) {
+    if (problemStatus(error) === 403 || problemStatus(error) === 404) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+function recentPlaylist(queryClient: QueryClient, id: string): Promise<Playlist | null> {
+  const listed = findListed(
+    queryClient.getQueryData<ListedPages<Playlist>>(spotifyKeys.playlists),
+    id,
+  );
+
+  if (listed !== undefined) {
+    return Promise.resolve(listed);
+  }
+
+  return queryClient
+    .query({
+      queryKey: spotifyKeys.recentPlaylist(id),
+      queryFn: () => findPlaylist(id),
+      staleTime: catalogStaleMs,
+      gcTime: catalogStaleMs,
+    })
+    .catch(() => null);
+}
+
+async function loadRecentPlays(
+  queryClient: QueryClient,
+  signal: AbortSignal,
+): Promise<RecentPlay[]> {
+  const history = await getHistory(signal);
+  const ids = history.map(({ contextUri }) =>
+    contextUri === null ? null : playlistIdFromUri(contextUri),
+  );
+  const known = await Promise.all(
+    [...new Set(ids)].flatMap((id) =>
+      id === null ? [] : [recentPlaylist(queryClient, id).then((found) => [id, found] as const)],
+    ),
+  );
+  const playlists = new Map(known);
+
+  return history.map(({ track, playedAt, contextUri }, index) => ({
+    track,
+    playedAt,
+    contextUri,
+    playlist: playlists.get(ids[index] ?? "") ?? null,
+  }));
+}
+
 export function useRecentPlays() {
+  const queryClient = useQueryClient();
+
   return useQuery({
     queryKey: spotifyKeys.recent,
-    queryFn: ({ signal }) => getRecentPlays(signal),
+    queryFn: ({ signal }) => loadRecentPlays(queryClient, signal),
     staleTime: 60_000,
   });
 }

@@ -147,6 +147,12 @@ export function artistNames(artists: ArtistRef[]): string {
   return artists.map(({ name }) => name).join(", ");
 }
 
+const playlistUri = /^spotify:(?:user:[^:]+:)?playlist:(?<id>[^:]+)$/u;
+
+export function playlistIdFromUri(uri: string): string | null {
+  return playlistUri.exec(uri)?.groups?.["id"] ?? null;
+}
+
 export function idFromUri(uri: string): string | null {
   return uri.split(":").at(2) ?? null;
 }
