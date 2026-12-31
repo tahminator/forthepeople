@@ -3,12 +3,13 @@ import type { BusyMinutes } from "@/app/_components/calendar/busy-blocks";
 import { DraftBlock } from "@/app/_components/calendar/time-grid-draft";
 import { PlacedEvent } from "@/app/_components/calendar/time-grid-event";
 import type { MoveEventHandler } from "@/app/_components/calendar/time-grid-event";
+import { PlacedTask } from "@/app/_components/calendar/time-grid-task";
+import { gridItemKey, timedForDay } from "@/app/_components/calendar/timed-items";
 import { formatTime } from "@/lib/calendar-format";
 import { minutesToOffset } from "@/lib/calendar-layout";
-import type { TimedPlacement } from "@/lib/calendar-layout";
 import { MINUTE_MS, formatDateParam } from "@/lib/calendar-time";
 import type { DraftDragBegin } from "@/lib/hooks/use-draft-drag";
-import type { Event } from "@/lib/types/calendar";
+import type { Event, Task } from "@/lib/types/calendar";
 
 const slotStepMinutes = 30;
 const slotsPerHour = 60 / slotStepMinutes;
@@ -19,10 +20,6 @@ export type { MoveEventHandler } from "@/app/_components/calendar/time-grid-even
 export interface DraftMinutes {
   start: number;
   end: number;
-}
-
-export function eventKey(event: Event): string {
-  return event.id === "" ? event.externalId : event.id;
 }
 
 function NowIndicator({ minutes }: { minutes: number }) {
@@ -78,7 +75,8 @@ export function DayColumn({
   day,
   hours,
   wide,
-  placements,
+  events,
+  tasks,
   nowMinutes,
   draft,
   busy,
@@ -91,7 +89,8 @@ export function DayColumn({
   day: Date;
   hours: readonly Date[];
   wide: boolean;
-  placements: readonly TimedPlacement<Event>[];
+  events: readonly Event[];
+  tasks: readonly Task[];
   nowMinutes: number | null;
   draft: DraftMinutes | null;
   busy: readonly BusyMinutes[];
@@ -122,17 +121,24 @@ export function DayColumn({
 
       <BusyBlocks busy={busy} />
 
-      {placements.map((placement) => (
-        <PlacedEvent
-          key={`${eventKey(placement.item)}-${formatDateParam(day)}`}
-          placement={placement}
-          calendarColors={calendarColors}
-          showTime={wide && placement.columns === 1}
-          narrow={!wide || placement.columns > 2}
-          onSelectEvent={onSelectEvent}
-          onMoveEvent={onMoveEvent?.(placement.item)}
-        />
-      ))}
+      {timedForDay(events, tasks, day).map((placement) => {
+        const { item } = placement;
+        const key = `${gridItemKey(item)}-${formatDateParam(day)}`;
+
+        return item.kind === "task" ? (
+          <PlacedTask key={key} placement={placement} task={item.task} />
+        ) : (
+          <PlacedEvent
+            key={key}
+            placement={{ ...placement, item: item.event }}
+            calendarColors={calendarColors}
+            showTime={wide && placement.columns === 1}
+            narrow={!wide || placement.columns > 2}
+            onSelectEvent={onSelectEvent}
+            onMoveEvent={onMoveEvent?.(item.event)}
+          />
+        );
+      })}
 
       {draft === null || onDraftDragStart === undefined ? null : (
         <DraftBlock start={draft.start} end={draft.end} onDragStart={onDraftDragStart} />

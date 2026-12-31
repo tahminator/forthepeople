@@ -73,6 +73,7 @@ func serve() error {
 	eventDrafts := postgres.NewEventDraftRepository(pool)
 	notifications := postgres.NewEventNotificationRepository(pool)
 	trips := postgres.NewTripRepository(pool)
+	taskTimes := postgres.NewTaskTimeRepository(pool)
 	pinger := pgkit.NewPinger(pool)
 	oauthRepos := oauthserver.Repositories{
 		Clients:        oauthserver.NewOAuthClientRepository(pool),
@@ -156,7 +157,7 @@ func serve() error {
 	})
 	contactService := service.NewContactService(calendarAccess, accounts, events, googleProvider)
 	freeBusyService := service.NewFreeBusyService(calendarAccess, accounts, googleProvider)
-	taskService := service.NewTaskService(calendarAccess, accounts, googleProvider, rateLimiter, recorder, time.Now)
+	taskService := service.NewTaskService(calendarAccess, accounts, taskTimes, googleProvider, rateLimiter, recorder, time.Now)
 	embedService := service.NewEmbedService(service.EmbedDependencies{
 		SecretKey:      cfg.SecretKey,
 		PublicURL:      cfg.PublicURL,

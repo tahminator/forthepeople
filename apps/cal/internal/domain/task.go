@@ -31,21 +31,25 @@ type Task struct {
 	Title            string
 	Notes            string
 	Due              *time.Time
+	StartMinute      *int
 	CompletedAt      *time.Time
 	Position         string
 	WebViewLink      string
 }
 
 type NewTask struct {
-	Title string
-	Notes string
-	Due   *time.Time
+	Title       string
+	Notes       string
+	Due         *time.Time
+	StartMinute *int
 }
 
 type TaskUpdate struct {
-	Title     *string
-	Notes     *string
-	Due       *time.Time
-	ClearDue  bool
-	Completed *bool
+	Title       *string
+	Notes       *string
+	Due         *time.Time
+	ClearDue    bool
+	StartMinute *int
+	ClearTime   bool
+	Completed   *bool
 }

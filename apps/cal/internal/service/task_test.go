@@ -20,6 +20,8 @@ type fakeTaskProvider struct {
 	lists  func(email string) ([]domain.TaskList, error)
 	tasks  func(listID string, since time.Time) ([]domain.Task, error)
 	update func(listID, taskID string, update domain.TaskUpdate) (domain.Task, error)
+	create func(task domain.NewTask) (domain.Task, error)
+	remove func(taskID string) error
 }
 
 func (f fakeTaskProvider) TaskLists(_ context.Context, credentials calendar.Credentials) ([]domain.TaskList, error) {
@@ -30,8 +32,41 @@ func (f fakeTaskProvider) Tasks(_ context.Context, _ calendar.Credentials, listI
 	return f.tasks(listID, since)
 }
 
+func (f fakeTaskProvider) CreateTask(_ context.Context, _ calendar.Credentials, _ string, task domain.NewTask) (domain.Task, error) {
+	return f.create(task)
+}
+
+func (f fakeTaskProvider) DeleteTask(_ context.Context, _ calendar.Credentials, _, taskID string) error {
+	return f.remove(taskID)
+}
+
 func (f fakeTaskProvider) UpdateTask(_ context.Context, _ calendar.Credentials, listID, taskID string, update domain.TaskUpdate) (domain.Task, error) {
 	return f.update(listID, taskID, update)
+}
+
+type fakeTaskTimes struct {
+	times   map[string]int
+	failSet error
+}
+
+func (f *fakeTaskTimes) List(context.Context, uuid.UUID) (map[string]int, error) {
+	return f.times, nil
+}
+
+func (f *fakeTaskTimes) Set(_ context.Context, _ uuid.UUID, taskID string, startMinute int) error {
+	if f.failSet != nil {
+		return f.failSet
+	}
+
+	f.times[taskID] = startMinute
+
+	return nil
+}
+
+func (f *fakeTaskTimes) Delete(_ context.Context, _ uuid.UUID, taskID string) error {
+	delete(f.times, taskID)
+
+	return nil
 }
 
 func taskFixture(user users.User, provider calendar.TaskProvider, statuses *[]domain.AccountStatus, emails ...string) (*TaskService, []domain.Account) {
@@ -63,7 +98,7 @@ func taskFixture(user users.User, provider calendar.TaskProvider, statuses *[]do
 
 	now := func() time.Time { return time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC) }
 
-	return NewTaskService(NewCalendarAccess(accounts, fakeSealer{}, nil), accounts, provider, nil, metrics.Noop{}, now), items
+	return NewTaskService(NewCalendarAccess(accounts, fakeSealer{}, nil), accounts, &fakeTaskTimes{times: map[string]int{}}, provider, nil, metrics.Noop{}, now), items
 }
 
 func TestTaskListReportsAccessPerAccount(t *testing.T) {
@@ -177,5 +212,76 @@ func TestTaskUpdateValidatesAndChecksTenancy(t *testing.T) {
 	stranger := users.User{ID: uuid.New()}
 	if err := svc.Delete(context.Background(), stranger, accounts[0].ID, "list", "task"); !errors.Is(err, errs.ErrNotFound) {
 		t.Errorf("another user's account: error = %v", err)
+	}
+}
+
+func TestTaskTimesStayInCal(t *testing.T) {
+	user := users.User{ID: uuid.New()}
+	due := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+	stored := domain.Task{ExternalID: "task", ListID: "list", Due: &due}
+
+	var removed []string
+
+	provider := fakeTaskProvider{
+		lists:  func(string) ([]domain.TaskList, error) { return []domain.TaskList{{ExternalID: "list"}}, nil },
+		tasks:  func(string, time.Time) ([]domain.Task, error) { return []domain.Task{stored}, nil },
+		create: func(domain.NewTask) (domain.Task, error) { return stored, nil },
+		remove: func(taskID string) error {
+			removed = append(removed, taskID)
+
+			return nil
+		},
+		update: func(_, _ string, update domain.TaskUpdate) (domain.Task, error) {
+			task := stored
+			if update.ClearDue {
+				task.Due = nil
+			}
+
+			return task, nil
+		},
+	}
+
+	var statuses []domain.AccountStatus
+
+	svc, accounts := taskFixture(user, provider, &statuses, "ada@example.com")
+	times := &fakeTaskTimes{times: map[string]int{}}
+	svc.times = times
+	ctx := context.Background()
+	id := accounts[0].ID
+
+	if _, err := svc.Create(ctx, user, id, "list", domain.NewTask{Title: "a", StartMinute: new(60)}); !errors.Is(err, errs.ErrInvalid) {
+		t.Errorf("time without a date: error = %v", err)
+	}
+
+	created, err := svc.Create(ctx, user, id, "list", domain.NewTask{Title: "a", Due: &due, StartMinute: new(870)})
+	if err != nil || created.StartMinute == nil || *created.StartMinute != 870 {
+		t.Fatalf("Create = %+v, %v", created, err)
+	}
+
+	listed, err := svc.List(ctx, user)
+	if err != nil || listed[0].Tasks[0].StartMinute == nil || *listed[0].Tasks[0].StartMinute != 870 {
+		t.Fatalf("List = %+v, %v", listed, err)
+	}
+
+	renamed, err := svc.Update(ctx, user, id, "list", "task", domain.TaskUpdate{Title: new("b")})
+	if err != nil || renamed.StartMinute == nil || *renamed.StartMinute != 870 {
+		t.Fatalf("rename lost the time: %+v, %v", renamed, err)
+	}
+
+	cleared, err := svc.Update(ctx, user, id, "list", "task", domain.TaskUpdate{ClearDue: true})
+	if err != nil || cleared.StartMinute != nil || len(times.times) != 0 {
+		t.Fatalf("clearing the date kept the time: %+v, %v, %v", cleared, times.times, err)
+	}
+
+	times.times["task"] = 5
+	if err := svc.Delete(ctx, user, id, "list", "task"); err != nil || len(times.times) != 0 {
+		t.Fatalf("Delete left %v, %v", times.times, err)
+	}
+
+	removed = nil
+	times.failSet = errors.New("database down")
+
+	if _, err := svc.Create(ctx, user, id, "list", domain.NewTask{Title: "a", Due: &due, StartMinute: new(1)}); err == nil || len(removed) != 1 {
+		t.Errorf("failed time save: error = %v, removed = %v", err, removed)
 	}
 }

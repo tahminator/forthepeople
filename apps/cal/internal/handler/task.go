@@ -83,6 +83,19 @@ func parseDue(raw string) (*time.Time, error) {
 	return &due, nil
 }
 
+func parseTaskTime(raw string) (*int, error) {
+	if raw == "" {
+		return nil, nil
+	}
+
+	parsed, err := time.Parse("15:04", raw)
+	if err != nil {
+		return nil, fmt.Errorf("%w: time must be HH:MM", errs.ErrInvalid)
+	}
+
+	return new(parsed.Hour()*60 + parsed.Minute()), nil
+}
+
 func (h *TaskHandler) list(ctx context.Context, _ *struct{}) (*TaskBoardOutput, error) {
 	accounts, err := h.tasks.List(ctx, users.Current(ctx))
 	if err != nil {
@@ -103,10 +116,16 @@ func (h *TaskHandler) create(ctx context.Context, input *CreateTaskInput) (*Task
 		return nil, problem(ctx, err)
 	}
 
+	startMinute, err := parseTaskTime(input.Body.Time)
+	if err != nil {
+		return nil, problem(ctx, err)
+	}
+
 	task, err := h.tasks.Create(ctx, users.Current(ctx), accountID, input.ListID, domain.NewTask{
-		Title: input.Body.Title,
-		Notes: input.Body.Notes,
-		Due:   due,
+		Title:       input.Body.Title,
+		Notes:       input.Body.Notes,
+		Due:         due,
+		StartMinute: startMinute,
 	})
 	if err != nil {
 		return nil, problem(ctx, err)
@@ -130,6 +149,15 @@ func (h *TaskHandler) update(ctx context.Context, input *UpdateTaskInput) (*Task
 		}
 
 		update.ClearDue = update.Due == nil
+	}
+
+	if input.Body.Time != nil {
+		update.StartMinute, err = parseTaskTime(*input.Body.Time)
+		if err != nil {
+			return nil, problem(ctx, err)
+		}
+
+		update.ClearTime = update.StartMinute == nil
 	}
 
 	task, err := h.tasks.Update(ctx, users.Current(ctx), accountID, input.ListID, input.TaskID, update)

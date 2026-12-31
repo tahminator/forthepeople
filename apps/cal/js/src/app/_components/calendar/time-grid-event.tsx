@@ -1,8 +1,8 @@
 import { cn } from "@forthepeople/ui/lib/utils";
 
+import { placementStyle } from "@/app/_components/calendar/placement-style";
 import { EventChip } from "@/components/event-chip";
 import { formatTimeRange } from "@/lib/calendar-format";
-import { minutesToOffset } from "@/lib/calendar-layout";
 import type { TimedPlacement } from "@/lib/calendar-layout";
 import { useEventDrag } from "@/lib/hooks/use-event-drag";
 import type { DragTarget } from "@/lib/hooks/use-event-drag";
@@ -35,8 +35,6 @@ export function PlacedEvent({
           onMoveEvent(placement.item, target);
         },
   );
-  const width = 100 / placement.columns;
-  const left = width * placement.column;
   const duration = Math.max(placement.end - placement.start, 20);
   const roomy = duration * zoom >= 45;
 
@@ -47,12 +45,7 @@ export function PlacedEvent({
         "absolute z-1 min-h-[calc(15*var(--type-unit))] px-px pb-0.5",
         onMoveEvent !== undefined && "touch-manipulation select-none [-webkit-touch-callout:none]",
       )}
-      style={{
-        top: minutesToOffset(placement.start),
-        height: minutesToOffset(duration),
-        left: `${left}%`,
-        width: `${width}%`,
-      }}
+      style={placementStyle(placement)}
     >
       <EventChip
         event={placement.item}

@@ -18,7 +18,7 @@ export function EventTypeSwitch({
   onChange: (value: QuickCreateType) => void;
 }) {
   return (
-    <fieldset className="mx-4 mt-3 grid auto-cols-fr grid-flow-col gap-1 rounded-full border-0 bg-fill p-1">
+    <fieldset className="grid auto-cols-fr grid-flow-col gap-1 rounded-full border-0 bg-fill p-1">
       <legend className="sr-only">Event type</legend>
       {types.map((type) => {
         const selected = type === value;
