@@ -49,6 +49,7 @@ type Options struct {
 	ServerURL *url.URL
 	OpenURL   func(string) error
 	Web       fs.FS
+	Hostname  string
 	Version   string
 }
 
@@ -58,6 +59,10 @@ type server struct {
 
 type versionResponse struct {
 	Version string `json:"version"`
+}
+
+type deviceResponse struct {
+	Hostname string `json:"hostname"`
 }
 
 type signInResponse struct {
@@ -86,6 +91,7 @@ func New(options Options) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /version", s.version)
+	mux.HandleFunc("GET /api/desktop/device", s.device)
 	mux.HandleFunc("GET /api/desktop/sign-in", s.signInStatus)
 	mux.HandleFunc("POST /api/desktop/sign-in", s.signIn)
 	mux.HandleFunc("DELETE /api/desktop/sign-in", s.cancelSignIn)
@@ -103,6 +109,12 @@ func New(options Options) http.Handler {
 
 func (s server) version(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, versionResponse{Version: s.Version})
+}
+
+func (s server) device(w http.ResponseWriter, _ *http.Request) {
+	name, _, _ := strings.Cut(s.Hostname, ".")
+
+	writeJSON(w, http.StatusOK, deviceResponse{Hostname: name})
 }
 
 func (s server) signInStatus(w http.ResponseWriter, _ *http.Request) {
