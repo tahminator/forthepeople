@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"time"
 	"uuid"
 
@@ -27,6 +28,7 @@ type Task struct {
 	Title       string    `json:"title"`
 	Notes       string    `json:"notes"`
 	Due         string    `json:"due" doc:"YYYY-MM-DD, empty when the task has no date"`
+	Time        string    `json:"time" doc:"HH:MM on the due date, empty when the task has no time. Stored in cal, not in Google Tasks"`
 	Completed   bool      `json:"completed"`
 	CompletedAt string    `json:"completedAt" doc:"RFC 3339, empty while the task is open"`
 	Position    string    `json:"position"`
@@ -48,6 +50,10 @@ func newTask(accountID uuid.UUID, task domain.Task) Task {
 
 	if task.Due != nil {
 		result.Due = task.Due.Format(time.DateOnly)
+	}
+
+	if task.StartMinute != nil {
+		result.Time = fmt.Sprintf("%02d:%02d", *task.StartMinute/60, *task.StartMinute%60)
 	}
 
 	if task.CompletedAt != nil && !task.CompletedAt.IsZero() {
@@ -103,6 +109,7 @@ type CreateTaskBody struct {
 	Title string `json:"title" minLength:"1" maxLength:"1024"`
 	Notes string `json:"notes,omitempty" maxLength:"8192" required:"false"`
 	Due   string `json:"due,omitempty" required:"false" doc:"YYYY-MM-DD, or empty for no date"`
+	Time  string `json:"time,omitempty" required:"false" doc:"HH:MM on the due date, or empty for no time"`
 }
 
 type CreateTaskInput struct {
@@ -113,7 +120,8 @@ type CreateTaskInput struct {
 type UpdateTaskBody struct {
 	Title     *string `json:"title,omitempty" minLength:"1" maxLength:"1024" required:"false"`
 	Notes     *string `json:"notes,omitempty" maxLength:"8192" required:"false"`
-	Due       *string `json:"due,omitempty" required:"false" doc:"YYYY-MM-DD, or empty to clear the date"`
+	Due       *string `json:"due,omitempty" required:"false" doc:"YYYY-MM-DD, or empty to clear the date and time"`
+	Time      *string `json:"time,omitempty" required:"false" doc:"HH:MM on the due date, or empty to clear the time"`
 	Completed *bool   `json:"completed,omitempty" required:"false"`
 }
 

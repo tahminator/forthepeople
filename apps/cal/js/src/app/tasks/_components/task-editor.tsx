@@ -4,7 +4,7 @@ import { ConfirmActionButton } from "@forthepeople/ui/components/confirm-action-
 import { ListRow, ListSection } from "@forthepeople/ui/components/list-section";
 
 import { FormRow } from "@/app/_components/event-form/form-row";
-import { TaskDateRow } from "@/app/_components/event-form/task-date-row";
+import { TaskWhenRows } from "@/app/_components/event-form/task-when-rows";
 import { TaskLink } from "@/app/tasks/_components/task-link";
 import { TaskTitle } from "@/app/tasks/_components/task-title";
 import type { useTaskEditor } from "@/app/tasks/_hooks/use-task-editor";
@@ -24,12 +24,7 @@ export function TaskEditor({ task, editor }: TaskEditorProps) {
       <TaskTitle task={task} editor={editor} />
 
       <ListSection>
-        <TaskDateRow
-          due={editor.fields.due}
-          onChange={(due) => {
-            editor.edit({ due });
-          }}
-        />
+        <TaskWhenRows due={editor.fields.due} time={editor.fields.time} onChange={editor.edit} />
         <FormRow icon={<ListIcon />} label="List">
           <span className="min-w-0 truncate type-body text-muted-foreground">
             {labels.listOf(task)}

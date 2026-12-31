@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { useDeleteTask, useUpdateTask } from "@/lib/queries/tasks";
 import type { Task } from "@/lib/types/api";
 
-type TaskFields = Pick<Task, "title" | "notes" | "due">;
+type TaskFields = Pick<Task, "title" | "notes" | "due" | "time">;
 
 export function useTaskEditor(task: Task) {
   const navigate = useNavigate();
@@ -16,11 +16,13 @@ export function useTaskEditor(task: Task) {
     title: edits.title ?? task.title,
     notes: edits.notes ?? task.notes,
     due: edits.due ?? task.due,
+    time: edits.time ?? task.time,
   };
   const changes = {
     ...(fields.title.trim() === task.title ? {} : { title: fields.title.trim() }),
     ...(fields.notes === task.notes ? {} : { notes: fields.notes }),
     ...(fields.due === task.due ? {} : { due: fields.due }),
+    ...(fields.time === task.time ? {} : { time: fields.time }),
   };
 
   return {

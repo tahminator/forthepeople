@@ -68,9 +68,18 @@ export function QuickCreateSheet({
         className="shrink-0 touch-none pb-[calc(env(safe-area-inset-bottom)+1rem)] select-none"
       >
         <QuickCreateHeader snap={snap} busy={busy} onCancel={onCancel} onSave={onSave} />
-        {types.length > 1 ? (
-          <EventTypeSwitch value={quickCreateType(draft)} types={types} onChange={onTypeChange} />
+        {types.length > 1 && draft.source === null ? (
+          <div className="mx-4 mt-3">
+            <EventTypeSwitch value={quickCreateType(draft)} types={types} onChange={onTypeChange} />
+          </div>
         ) : null}
+        {draft.source === null ? null : (
+          <p className="px-5 pt-3 type-footnote text-muted-foreground">
+            {draft.source.kind === "event"
+              ? "Saving turns the event into this task."
+              : "Saving turns the task into this event."}
+          </p>
+        )}
         <QuickCreatePeekFields
           draft={draft}
           expanded={snap === "full"}

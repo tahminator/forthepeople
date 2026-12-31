@@ -1,8 +1,8 @@
-import { eventKey } from "@/app/_components/calendar/time-grid-day";
 import { layoutSpans } from "@/lib/calendar-layout";
 import type { SpanPlacement } from "@/lib/calendar-layout";
 import { dayRange, eventRange, formatDateParam, overlaps } from "@/lib/calendar-time";
-import { taskKey, tasksForDay } from "@/lib/tasks";
+import { eventKey } from "@/lib/event-key";
+import { taskKey, taskStart, tasksForDay } from "@/lib/tasks";
 import type { Task } from "@/lib/types/api";
 import type { Event } from "@/lib/types/calendar";
 
@@ -42,7 +42,7 @@ function spanRange(event: Event, days: readonly Date[]): { first: number; last: 
 }
 
 function dayTaskItems(tasks: readonly Task[], day: Date): AllDayItem[] {
-  const due = tasksForDay(tasks, day);
+  const due = tasksForDay(tasks, day).filter((task) => taskStart(task) === null);
   const shown = due.length > maxDayTasks ? due.slice(0, maxDayTasks - 1) : due;
   const items: AllDayItem[] = shown.map((task) => ({ kind: "task", task }));
 
