@@ -47,7 +47,7 @@ export async function getPlaylists({ offset, signal }: PageRequest): Promise<Pag
   );
 }
 
-export function getPlaylist(id: string, signal: AbortSignal): Promise<Playlist> {
+export function getPlaylist(id: string, signal?: AbortSignal): Promise<Playlist> {
   return spotifyGet(playlistSchema, `/playlists/${id}`, { signal });
 }
 
@@ -129,13 +129,13 @@ export async function getArtistAlbums(
   );
 }
 
-export interface RecentPlay {
+export interface HistoryEntry {
   track: Track;
   playedAt: number;
   contextUri: string | null;
 }
 
-export async function getRecentPlays(signal: AbortSignal): Promise<RecentPlay[]> {
+export async function getHistory(signal: AbortSignal): Promise<HistoryEntry[]> {
   const { items } = await spotifyGet(recentPage, "/me/player/recently-played", {
     query: { limit: pageSize },
     signal,
