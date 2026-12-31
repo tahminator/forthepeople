@@ -17,5 +17,5 @@ Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared
 - Position is derived from the last known position and the clock. Never store a ticking position in the player.
 - When the music plays here the SDK reports every change, so nothing polls. When it plays elsewhere spot asks Spotify every 5 seconds, and only while it is visible.
 - Query keys come from `src/lib/queries/keys.ts` and start with `["get", "/spotify/…"]`, which is what refresh, disconnect and the offline cache match on.
-- `isDesktopApp` (`VITE_DESKTOP`) is only for sign-in, settings and terms. Everything else is the same in both.
+- `isDesktopApp` (`VITE_DESKTOP`) is only for sign-in, settings, terms and the desktop download link. Everything else is the same in both.
 - Skeletons match the size of the rows they stand in for (`RowsSkeleton`, `ShelfSkeleton`, `CollectionHeaderSkeleton`), so nothing moves when music loads.

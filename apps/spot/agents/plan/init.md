@@ -27,9 +27,11 @@ One connection per user, in `spotify_connections`. When Spotify says the refresh
 
 Signing in: `POST /api/desktop/sign-in` listens on a free `127.0.0.1` port and opens `/auth/google/login?desktop_port=&desktop_challenge=&desktop_state=` in the browser. After Google, the server checks the allow-list and redirects to that port with a sealed code that lasts two minutes. The app swaps the code and its PKCE verifier for a session at `POST /api/auth/desktop-session`. `POST /api/desktop/connect-spotify` opens `/spotify/start` in the same browser, which is signed in by then.
 
+Installing: on a Mac or 64-bit Windows, the web app's sign-in page and Settings link to `releases/latest`, which has both downloads and the steps for opening them the first time. Phones, tablets, Linux and the desktop app itself don't show the link. The Mac app needs Apple silicon. Chromium browsers say when a Mac has an Intel processor and the link hides, but Safari and Firefox can't tell, so Settings names Apple silicon next to it.
+
 Updating: **Check for updates** in Settings asks for `spot-update.json`, which every release carries, and offers the version it names if that is newer. [Wails' updater](https://v3.wails.io/guides/updater) downloads the zip, checks its signature against the public key built into the app, swaps the app and restarts it. The routes are `GET /api/desktop/update` and `POST /api/desktop/update/check` and `/install`.
 
-- spot reads `releases/latest`, which covers the whole repository. If another app ever gets GitHub releases, create them with `--latest=false`.
+- The updater and that link read `releases/latest`, which covers the whole repository. If another app ever gets GitHub releases, create them with `--latest=false`.
 - The updater replaces one file on Windows, so the web files are inside `spot.exe` (and inside the Mac binary, to keep one way).
 - An app can only trust one key. After changing `SPOT_UPDATE_KEY`, everyone has to download the next version by hand.
 - A build without a public key, like the ones from `just spot desktop`, hides the button.
