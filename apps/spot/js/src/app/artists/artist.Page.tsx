@@ -3,9 +3,8 @@ import { useBackLabel } from "@forthepeople/ui/lib/hooks/use-back-label";
 
 import { CollectionHeaderSkeleton } from "@/app/_components/music/collection-header";
 import { MiniPlayerSpace } from "@/app/_components/player/mini-player";
-import { ArtistAlbums } from "@/app/artists/_components/artist-albums";
 import { ArtistHeader } from "@/app/artists/_components/artist-header";
-import { LikedSongsRow } from "@/app/artists/_components/liked-songs-row";
+import { ArtistMusic } from "@/app/artists/_components/artist-music";
 import { useRouteId } from "@/lib/hooks/use-route-id";
 import { useArtist } from "@/lib/queries/catalog";
 
@@ -24,8 +23,7 @@ export function ArtistPage() {
       {(artist) => (
         <>
           <ArtistHeader artist={artist} />
-          <LikedSongsRow artist={artist} />
-          <ArtistAlbums id={id} />
+          <ArtistMusic artist={artist} />
           <MiniPlayerSpace />
         </>
       )}

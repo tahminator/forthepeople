@@ -114,6 +114,7 @@ export type Playlist = z.output<typeof playlistSchema>;
 export interface TrackEntry {
   position: number;
   track: Track;
+  addedAt?: string | null;
 }
 
 export interface Page<Item> {

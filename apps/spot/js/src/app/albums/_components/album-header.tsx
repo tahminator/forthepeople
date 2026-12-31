@@ -1,10 +1,11 @@
 import { Fragment } from "react";
 import { Link } from "react-router";
 
-import { CollectionHeader, PlayButtons } from "@/app/_components/music/collection-header";
+import { CollectionHeader } from "@/app/_components/music/collection-header";
+import { ContextPlayButtons } from "@/app/_components/music/context-play-buttons";
 import { LikeButton } from "@/app/_components/music/like-button";
 import { countLabel } from "@/lib/format";
-import { player } from "@/lib/player/player";
+import type { SongList } from "@/lib/queries/song-lists";
 import type { Album } from "@/lib/spotify/models";
 
 const typeLabels: Partial<Record<string, string>> = {
@@ -32,7 +33,12 @@ function AlbumArtists({ album }: { album: Album }) {
   ));
 }
 
-export function AlbumHeader({ album }: { album: Album }) {
+interface AlbumHeaderProps {
+  album: Album;
+  list: SongList;
+}
+
+export function AlbumHeader({ album, list }: AlbumHeaderProps) {
   return (
     <CollectionHeader
       title={album.name}
@@ -48,12 +54,7 @@ export function AlbumHeader({ album }: { album: Album }) {
       kind="album"
       action={<LikeButton uri={album.uri} noun="album" />}
     >
-      <PlayButtons
-        contextUri={album.uri}
-        onPlay={() => {
-          void player.play({ contextUri: album.uri });
-        }}
-      />
+      <ContextPlayButtons contextUri={album.uri} list={list} />
     </CollectionHeader>
   );
 }

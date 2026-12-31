@@ -17,6 +17,7 @@ import {
   getTopArtists,
   getTopTracks,
 } from "@/lib/spotify/catalog";
+import { loadEveryPage } from "@/lib/spotify/every-page";
 import { playlistIdFromUri } from "@/lib/spotify/models";
 import type { Album, Artist, Playlist } from "@/lib/spotify/models";
 
@@ -51,6 +52,17 @@ export function usePlaylistTracks(id: string) {
   });
 }
 
+export function useEveryPlaylistTrack(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: spotifyKeys.everyPlaylistTrack(id),
+    queryFn: ({ signal }) =>
+      loadEveryPage({ load: (request) => getPlaylistTracks(id, request), signal }),
+    enabled,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useAlbum(id: string) {
   const queryClient = useQueryClient();
 
@@ -73,6 +85,17 @@ export function useAlbumTracks(id: string) {
   });
 }
 
+export function useEveryAlbumTrack(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: spotifyKeys.everyAlbumTrack(id),
+    queryFn: ({ signal }) =>
+      loadEveryPage({ load: (request) => getAlbumTracks(id, request), signal }),
+    enabled,
+    staleTime: catalogStaleMs,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useArtist(id: string) {
   const queryClient = useQueryClient();
 
@@ -92,6 +115,16 @@ export function useArtistAlbums(id: string) {
     load: (request) => getArtistAlbums(id, request),
     staleTime: catalogStaleMs,
     gcTime: catalogStaleMs,
+  });
+}
+
+export function useEveryArtistAlbum(id: string) {
+  return useQuery({
+    queryKey: spotifyKeys.everyArtistAlbum(id),
+    queryFn: ({ signal }) =>
+      loadEveryPage({ load: (request) => getArtistAlbums(id, request), signal }),
+    staleTime: catalogStaleMs,
+    refetchOnWindowFocus: false,
   });
 }
 

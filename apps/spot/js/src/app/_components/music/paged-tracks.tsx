@@ -12,6 +12,7 @@ interface PagedTracksProps {
   label: string;
   empty: ReactNode;
   contextUri?: string;
+  queue?: TrackEntry[];
   numbered?: boolean;
   fromLikedSongs?: boolean;
 }
@@ -21,6 +22,7 @@ export function PagedTracks({
   label,
   empty,
   contextUri,
+  queue,
   numbered,
   fromLikedSongs = false,
 }: PagedTracksProps) {
@@ -38,6 +40,7 @@ export function PagedTracks({
           label={label}
           fromLikedSongs={fromLikedSongs}
           {...(contextUri === undefined ? {} : { contextUri })}
+          {...(queue === undefined ? {} : { queue })}
           {...(numbered === undefined ? {} : { numbered })}
           hasMore={query.hasNextPage}
           loadingMore={query.isFetchingNextPage}

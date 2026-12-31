@@ -1,23 +1,18 @@
 import { PanelPage } from "@forthepeople/ui/components/page";
 import { useBackLabel } from "@forthepeople/ui/lib/hooks/use-back-label";
 
-import {
-  CollectionHeader,
-  CollectionHeaderSkeleton,
-  PlayButtons,
-} from "@/app/_components/music/collection-header";
-import { LikeButton } from "@/app/_components/music/like-button";
+import { CollectionHeaderSkeleton } from "@/app/_components/music/collection-header";
 import { MiniPlayerSpace } from "@/app/_components/player/mini-player";
+import { PlaylistHeader } from "@/app/playlists/_components/playlist-header";
 import { PlaylistSongs } from "@/app/playlists/_components/playlist-songs";
-import { countLabel } from "@/lib/format";
 import { useRouteId } from "@/lib/hooks/use-route-id";
-import { player } from "@/lib/player/player";
-import { usePlaylist, usePlaylistTracks } from "@/lib/queries/catalog";
+import { usePlaylist } from "@/lib/queries/catalog";
+import { usePlaylistSongs } from "@/lib/queries/song-lists";
 
 export function PlaylistPage() {
   const id = useRouteId();
   const query = usePlaylist(id);
-  const songs = usePlaylistTracks(id);
+  const list = usePlaylistSongs(id);
 
   return (
     <PanelPage
@@ -29,24 +24,8 @@ export function PlaylistPage() {
     >
       {(playlist) => (
         <>
-          <CollectionHeader
-            title={playlist.name}
-            subtitle={playlist.ownerName}
-            {...(playlist.totalTracks === null
-              ? {}
-              : { details: countLabel(playlist.totalTracks, "song") })}
-            artwork={playlist.artwork.large}
-            kind="playlist"
-            action={<LikeButton uri={playlist.uri} noun="playlist" />}
-          >
-            <PlayButtons
-              contextUri={playlist.uri}
-              onPlay={() => {
-                void player.play({ contextUri: playlist.uri });
-              }}
-            />
-          </CollectionHeader>
-          <PlaylistSongs playlist={playlist} songs={songs} />
+          <PlaylistHeader playlist={playlist} list={list} />
+          <PlaylistSongs playlist={playlist} list={list} />
           <MiniPlayerSpace />
         </>
       )}

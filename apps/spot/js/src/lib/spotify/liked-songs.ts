@@ -1,7 +1,6 @@
 import { getSavedTracks } from "@/lib/spotify/catalog";
+import { loadEveryPage } from "@/lib/spotify/every-page";
 import type { Page, Track, TrackEntry } from "@/lib/spotify/models";
-
-const requestsAtOnce = 4;
 
 export interface LikedSongs {
   total: number;
@@ -40,32 +39,13 @@ export async function getLikedSongs(
     return updated;
   }
 
-  const size = first.nextOffset ?? first.total;
-  const offsets =
-    size === 0
-      ? []
-      : Array.from(
-          { length: Math.ceil(first.total / size) - 1 },
-          (_value, index) => (index + 1) * size,
-        );
-  const pages = new Map([[0, first]]);
-  const loadNext = async (): Promise<void> => {
-    const offset = offsets.shift();
+  const songs = await loadEveryPage({ load: getSavedTracks, signal, first });
 
-    if (offset !== undefined) {
-      pages.set(offset, await getSavedTracks({ offset, signal }));
-      await loadNext();
-    }
-  };
+  return { total: first.total, tracks: songs.map(({ track }) => track) };
+}
 
-  await Promise.all(Array.from({ length: requestsAtOnce }, loadNext));
-
-  return {
-    total: first.total,
-    tracks: [...pages]
-      .toSorted(([left], [right]) => left - right)
-      .flatMap(([, page]) => tracksOf(page)),
-  };
+export function songEntries({ tracks }: LikedSongs): TrackEntry[] {
+  return tracks.map((track, position) => ({ position, track }));
 }
 
 export function likedSongsBy({ tracks }: LikedSongs, artistId: string): Track[] {
