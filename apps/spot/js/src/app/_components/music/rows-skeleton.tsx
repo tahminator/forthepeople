@@ -10,6 +10,12 @@ const leadingClasses = {
   media: "size-12 rounded-[10px]",
 };
 
+const dividerClasses = {
+  number: "not-first:before:left-13",
+  track: "not-first:before:left-18",
+  media: "not-first:before:left-19",
+};
+
 interface RowsSkeletonProps {
   rows?: number;
   header?: string | undefined;
@@ -20,7 +26,7 @@ export function RowsSkeleton({ rows = 8, header, leading = "track" }: RowsSkelet
   return (
     <ListSection header={header}>
       {titleWidths.slice(0, rows).map((width) => (
-        <ListRow key={width}>
+        <ListRow key={width} className={dividerClasses[leading]}>
           <Skeleton className={cn("shrink-0", leadingClasses[leading])} />
           <ListRowLabel
             title={<Skeleton className={cn("inline-block h-4 align-middle", width)} />}
