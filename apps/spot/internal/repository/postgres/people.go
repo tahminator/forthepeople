@@ -35,24 +35,41 @@ RETURNING (xmax = 0) AS added;
 `
 
 func (r *PeopleRepository) SeenOnWeb(ctx context.Context, seen domain.PersonSeen) (bool, error) {
-	return r.seen(ctx, seenOnWeb, seen.SpotifyUserID, seen.DisplayName, seen.UserID)
+	var added bool
+
+	if err := r.pool.QueryRow(ctx, seenOnWeb, seen.SpotifyUserID, seen.DisplayName, seen.UserID).Scan(&added); err != nil {
+		return false, fmt.Errorf("save person: %w", err)
+	}
+
+	return added, nil
 }
 
-const seenOnMac = `
+const seenOnDesktop = `
 INSERT INTO spotify_people (
     spotify_user_id,
     display_name,
+    user_id,
     mac_seen_at
 )
-VALUES ($1, $2, now())
+SELECT
+    c.spotify_user_id,
+    c.display_name,
+    c.user_id,
+    now()
+FROM spotify_connections AS c
+WHERE c.user_id = $1
 ON CONFLICT (spotify_user_id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
-    mac_seen_at = EXCLUDED.mac_seen_at
-RETURNING (xmax = 0) AS added;
+    user_id = EXCLUDED.user_id,
+    mac_seen_at = EXCLUDED.mac_seen_at;
 `
 
-func (r *PeopleRepository) SeenOnMac(ctx context.Context, seen domain.PersonSeen) (bool, error) {
-	return r.seen(ctx, seenOnMac, seen.SpotifyUserID, seen.DisplayName)
+func (r *PeopleRepository) SeenOnDesktop(ctx context.Context, userID uuid.UUID) error {
+	if _, err := r.pool.Exec(ctx, seenOnDesktop, userID); err != nil {
+		return fmt.Errorf("save person: %w", err)
+	}
+
+	return nil
 }
 
 const listPeople = `
@@ -113,14 +130,4 @@ func (r *PeopleRepository) AdminIDs(ctx context.Context) ([]uuid.UUID, error) {
 	}
 
 	return ids, nil
-}
-
-func (r *PeopleRepository) seen(ctx context.Context, query string, args ...any) (bool, error) {
-	var added bool
-
-	if err := r.pool.QueryRow(ctx, query, args...).Scan(&added); err != nil {
-		return false, fmt.Errorf("save person: %w", err)
-	}
-
-	return added, nil
 }

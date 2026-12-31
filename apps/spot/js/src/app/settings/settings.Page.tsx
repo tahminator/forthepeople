@@ -20,12 +20,14 @@ export function SettingsPage() {
   return (
     <SettingsLayout
       homeLabel="Home"
-      suggestion={isDesktopApp ? "Try Spotify or theme." : "Try Spotify, theme, apps, or account."}
-      groups={
-        isDesktopApp
-          ? [preferences]
-          : [preferences, settings.workspace([settings.mcp, settings.admin]), settings.account]
+      suggestion={
+        isDesktopApp ? "Try Spotify, theme, or account." : "Try Spotify, theme, apps, or account."
       }
+      groups={[
+        preferences,
+        settings.workspace(isDesktopApp ? [settings.admin] : [settings.mcp, settings.admin]),
+        settings.account,
+      ]}
     />
   );
 }

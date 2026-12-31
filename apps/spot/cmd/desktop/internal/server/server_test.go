@@ -1,82 +1,186 @@
 package server
 
 import (
-	"context"
+	"errors"
+	"io"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/settings"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
-	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
-	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 type fakeAuth struct {
-	signInErr error
-	tokenErr  error
+	session secret.String
+	err     error
 }
 
-func (fakeAuth) Session() signin.Session {
-	return signin.Session{Status: signin.StatusSignedIn, Account: &settings.Account{ID: "ada", DisplayName: "Ada"}}
+func (f *fakeAuth) State() signin.State {
+	return signin.State{Status: signin.StatusSignedOut, Error: signin.ErrorNotAllowed}
 }
 
-func (f fakeAuth) SignIn(clientID string) error {
-	if clientID == "" {
-		return signin.ErrNoClientID
+func (f *fakeAuth) Session() secret.String {
+	return f.session
+}
+
+func (f *fakeAuth) SignIn() error {
+	return f.err
+}
+
+func (*fakeAuth) Cancel() {}
+
+func (f *fakeAuth) Forget(used secret.String) {
+	if f.session == used {
+		f.session = secret.String{}
+	}
+}
+
+type fixture struct {
+	auth     *fakeAuth
+	handler  http.Handler
+	upstream *httptest.Server
+	received *http.Request
+	status   int
+	opened   string
+}
+
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+
+	f := &fixture{auth: &fakeAuth{session: secret.New("session")}, status: http.StatusOK}
+	f.upstream = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		f.received = r
+
+		http.SetCookie(w, &http.Cookie{Name: "spot_session", Value: "other", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		w.WriteHeader(f.status)
+		_, _ = w.Write(append([]byte("upstream "), body...))
+	}))
+	t.Cleanup(f.upstream.Close)
+
+	target, err := url.Parse(f.upstream.URL)
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if clientID != "abc" {
-		return signin.ErrInvalidClientID
-	}
+	f.handler = New(Options{
+		Auth:      f.auth,
+		ServerURL: target,
+		WebDir:    t.TempDir(),
+		Version:   "1.2.3",
+		OpenURL: func(target string) error {
+			f.opened = target
 
-	return f.signInErr
+			return nil
+		},
+	})
+
+	return f
 }
 
-func (fakeAuth) SignOut() error {
-	return nil
+func (f *fixture) send(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	request := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
+	request.Header.Set("Origin", "wails://wails")
+	request.Header.Set("Sec-Fetch-Site", "cross-site")
+	request.Header.Set("Cookie", "spot_session=forged")
+
+	response := httptest.NewRecorder()
+	f.handler.ServeHTTP(response, request)
+
+	return response
 }
 
-func (f fakeAuth) AccessToken(context.Context) (spotify.Tokens, error) {
-	return spotify.Tokens{Access: secret.New("token")}, f.tokenErr
-}
-
-func TestServer(t *testing.T) {
+func TestLocalRoutes(t *testing.T) {
 	tests := map[string]struct {
-		auth       fakeAuth
 		method     string
 		path       string
-		body       string
+		err        error
 		wantStatus int
 		wantBody   string
 	}{
-		"me":                {method: "GET", path: "/api/me", wantStatus: 200, wantBody: `"termsAccepted":true`},
-		"version":           {method: "GET", path: "/version", wantStatus: 200, wantBody: "Mac app"},
-		"spotify":           {method: "GET", path: "/api/spotify", wantStatus: 200, wantBody: `"displayName":"Ada"`},
-		"sign-in status":    {method: "GET", path: "/api/desktop/sign-in", wantStatus: 200, wantBody: signin.RedirectURI},
-		"sign in":           {method: "POST", path: "/api/desktop/sign-in", body: `{"clientId":" abc "}`, wantStatus: 204},
-		"bad client ID":     {method: "POST", path: "/api/desktop/sign-in", body: `{"clientId":"x"}`, wantStatus: 422, wantBody: "Client ID"},
-		"no client ID":      {method: "POST", path: "/api/desktop/sign-in", body: `{}`, wantStatus: 503, wantBody: "own Client ID"},
-		"broken body":       {method: "POST", path: "/api/desktop/sign-in", body: `{`, wantStatus: 400, wantBody: "request"},
-		"disconnect":        {method: "DELETE", path: "/api/spotify", wantStatus: 204},
-		"token":             {method: "POST", path: "/api/spotify/token", wantStatus: 200, wantBody: `"accessToken":"token"`},
-		"signed out":        {auth: fakeAuth{tokenErr: signin.ErrSignedOut}, method: "POST", path: "/api/spotify/token", wantStatus: 404, wantBody: "connect Spotify"},
-		"Spotify is down":   {auth: fakeAuth{tokenErr: errs.ErrUnavailable}, method: "POST", path: "/api/spotify/token", wantStatus: 502, wantBody: "unavailable"},
-		"unknown API route": {method: "GET", path: "/api/nothing", wantStatus: 404},
+		"version":            {method: "GET", path: "/version", wantStatus: 200, wantBody: "1.2.3"},
+		"sign-in status":     {method: "GET", path: "/api/desktop/sign-in", wantStatus: 200, wantBody: `"error":"not_allowed"`},
+		"sign in":            {method: "POST", path: "/api/desktop/sign-in", wantStatus: 204},
+		"browser won't open": {method: "POST", path: "/api/desktop/sign-in", err: errors.New("no browser"), wantStatus: 502, wantBody: "browser"},
+		"cancel":             {method: "DELETE", path: "/api/desktop/sign-in", wantStatus: 204},
+		"unknown":            {method: "GET", path: "/api/desktop/nothing", wantStatus: 404},
 	}
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			handler := New(Options{Auth: test.auth, WebDir: t.TempDir(), Version: "Mac app"})
-			request := httptest.NewRequestWithContext(t.Context(), test.method, test.path, strings.NewReader(test.body))
-			response := httptest.NewRecorder()
+			f := newFixture(t)
+			f.auth.err = test.err
 
-			handler.ServeHTTP(response, request)
+			response := f.send(t, test.method, test.path, "")
 
-			if response.Code != test.wantStatus || !strings.Contains(response.Body.String(), test.wantBody) {
-				t.Fatalf("answered %d %s, want %d with %q", response.Code, response.Body, test.wantStatus, test.wantBody)
+			if response.Code != test.wantStatus || !strings.Contains(response.Body.String(), test.wantBody) || f.received != nil {
+				t.Fatalf("answered %d %s, want %d with %q from the app itself", response.Code, response.Body, test.wantStatus, test.wantBody)
 			}
 		})
+	}
+}
+
+func TestForwardUsesOnlyTheSavedSession(t *testing.T) {
+	f := newFixture(t)
+
+	response := f.send(t, http.MethodPost, "/api/spotify/token?a=b", "body")
+
+	if response.Code != http.StatusOK || response.Body.String() != "upstream body" || response.Header().Get("Set-Cookie") != "" {
+		t.Fatalf("answered %d %s %v", response.Code, response.Body, response.Header())
+	}
+
+	header := f.received.Header
+	if f.received.URL.String() != "/api/spotify/token?a=b" || header.Get("Cookie") != "spot_session=session" || header.Get(appHeader) != appName {
+		t.Fatalf("server got %s %v", f.received.URL, header)
+	}
+
+	if header.Get("Origin") != "" || header.Get("Sec-Fetch-Site") != "" {
+		t.Fatalf("server got the page's headers: %v", header)
+	}
+}
+
+func TestSignedOut(t *testing.T) {
+	f := newFixture(t)
+	f.auth.session = secret.String{}
+
+	if response := f.send(t, http.MethodGet, "/api/me", ""); response.Code != http.StatusUnauthorized || f.received != nil {
+		t.Fatalf("answered %d, want 401 without asking the server", response.Code)
+	}
+}
+
+func TestRemovedPersonIsSignedOut(t *testing.T) {
+	f := newFixture(t)
+	f.status = http.StatusUnauthorized
+
+	if response := f.send(t, http.MethodGet, "/api/me", ""); response.Code != http.StatusUnauthorized || !f.auth.session.IsEmpty() {
+		t.Fatalf("answered %d and kept the session", response.Code)
+	}
+}
+
+func TestLogoutWorksWithoutTheServer(t *testing.T) {
+	f := newFixture(t)
+	f.upstream.Close()
+
+	if response := f.send(t, http.MethodGet, "/api/me", ""); response.Code != http.StatusBadGateway || f.auth.session.IsEmpty() {
+		t.Fatalf("answered %d, want 502 and still signed in", response.Code)
+	}
+
+	f.send(t, http.MethodPost, "/api/auth/logout", "")
+
+	if !f.auth.session.IsEmpty() {
+		t.Fatal("still signed in after signing out")
+	}
+}
+
+func TestConnectSpotifyOpensTheServer(t *testing.T) {
+	f := newFixture(t)
+
+	if response := f.send(t, http.MethodPost, "/api/desktop/connect-spotify", ""); response.Code != http.StatusNoContent || f.opened != f.upstream.URL+"/spotify/start" {
+		t.Fatalf("answered %d and opened %q", response.Code, f.opened)
 	}
 }

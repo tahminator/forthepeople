@@ -44,7 +44,10 @@ export function SpotifyPersonRow({ person }: { person: Person }) {
         <MusicIcon className="size-4" aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <ListRowLabel title={person.displayName} subtitle={person.email ?? "No spot account"} />
+        <ListRowLabel
+          title={person.displayName}
+          subtitle={person.email ?? "No longer allowed in spot"}
+        />
         <div className="flex flex-wrap gap-1 pt-1">
           {person.webSeenAt === undefined ? null : <Badge variant="secondary">Phone and web</Badge>}
           {person.macSeenAt === undefined ? null : <Badge variant="secondary">Desktop app</Badge>}

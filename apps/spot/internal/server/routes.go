@@ -18,6 +18,7 @@ import (
 
 type Handlers struct {
 	Auth           *session.AuthHandler
+	Desktop        *handler.DesktopHandler
 	Push           *pushsub.Handler
 	Version        *httpkit.VersionHandler
 	Terms          *users.MeHandler
@@ -33,15 +34,14 @@ type Handlers struct {
 }
 
 func RegisterRoutes(mux *http.ServeMux, api huma.API, h Handlers) {
-	mux.HandleFunc("GET /auth/google/login", h.Auth.Login)
-	mux.HandleFunc("GET /auth/google/callback", h.Auth.Callback)
+	mux.HandleFunc("GET /auth/google/login", h.Desktop.Login)
+	mux.HandleFunc("GET /auth/google/callback", h.Desktop.Callback)
 	mux.HandleFunc("GET /spotify/start", h.Spotify.ConnectStart)
 	mux.HandleFunc("GET "+config.SpotifyCallbackPath, h.Spotify.ConnectCallback)
 	mux.HandleFunc("GET /spotify/finish", h.Spotify.ConnectFinish)
 
 	h.Version.Register(api)
-	h.Spotify.RegisterPublic(api)
-	h.People.RegisterPublic(api)
+	h.Desktop.RegisterPublic(api)
 
 	signedIn := huma.NewGroup(api, "/api")
 	signedIn.UseMiddleware(h.RequireSession)

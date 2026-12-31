@@ -414,7 +414,7 @@ linters:
         linters: [gosec]
         text: (G401|G505)
 
-      - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go|apps/spot/internal/handler/spotify\.go)
+      - path: (internal/session/handler\.go|apps/cal/internal/handler/account\.go|apps/eml/internal/handler/(mailbox|cal)\.go|apps/spot/internal/handler/(desktop|spotify)\.go)
         linters: [gosec]
         text: G124
 

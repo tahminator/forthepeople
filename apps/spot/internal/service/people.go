@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -11,40 +10,22 @@ import (
 	"github.com/tahminator/forthepeople/apps/spot/internal/domain"
 	"github.com/tahminator/forthepeople/apps/spot/internal/repository"
 	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
-	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/pushsub"
-	"github.com/tahminator/forthepeople/internal/ratelimit"
-	"github.com/tahminator/forthepeople/internal/secret"
 )
 
-const (
-	announceTimeout = 30 * time.Second
-	macSignInKey    = "all"
-)
-
-const scopeMacSignIn ratelimit.Scope = "mac_sign_in"
-
-var errRefusedToken = fmt.Errorf("%w: Spotify didn't accept this access token", errs.ErrInvalid)
-
-var macSignInLimit = ratelimit.Limit{Scope: scopeMacSignIn, Max: 60, Window: time.Hour}
+const announceTimeout = 30 * time.Second
 
 type Notifier interface {
 	SendToUser(ctx context.Context, userID uuid.UUID, message pushsub.Message) error
 }
 
-type ProfileReader interface {
-	Profile(ctx context.Context, token secret.String) (spotify.Profile, error)
-}
-
 type PeopleService struct {
 	people   repository.PeopleRepository
-	api      ProfileReader
 	notifier Notifier
-	limiter  *ratelimit.Limiter
 }
 
-func NewPeopleService(people repository.PeopleRepository, api ProfileReader, notifier Notifier, limiter *ratelimit.Limiter) *PeopleService {
-	return &PeopleService{people: people, api: api, notifier: notifier, limiter: limiter}
+func NewPeopleService(people repository.PeopleRepository, notifier Notifier) *PeopleService {
+	return &PeopleService{people: people, notifier: notifier}
 }
 
 func (s *PeopleService) List(ctx context.Context) ([]domain.Person, error) {
@@ -70,33 +51,8 @@ func (s *PeopleService) SignedInOnWeb(ctx context.Context, userID uuid.UUID, pro
 	return nil
 }
 
-func (s *PeopleService) SignedInOnMac(ctx context.Context, token secret.String) error {
-	decision, err := s.limiter.Allow(ctx, macSignInLimit, macSignInKey)
-	if err != nil {
-		return fmt.Errorf("check sign-in limit: %w", err)
-	}
-
-	if !decision.Allowed {
-		return &errs.ThrottledError{RetryAfter: decision.RetryAfter}
-	}
-
-	profile, err := s.api.Profile(ctx, token)
-	if errors.Is(err, spotify.ErrRevoked) {
-		return errRefusedToken
-	}
-
-	if err != nil {
-		return err
-	}
-
-	added, err := s.people.SeenOnMac(ctx, domain.PersonSeen{SpotifyUserID: profile.ID, DisplayName: profile.Name()})
-	if err != nil {
-		return err
-	}
-
-	s.announce(ctx, profile, added)
-
-	return nil
+func (s *PeopleService) SeenOnDesktop(ctx context.Context, userID uuid.UUID) error {
+	return s.people.SeenOnDesktop(ctx, userID)
 }
 
 func (s *PeopleService) announce(ctx context.Context, profile spotify.Profile, added bool) {

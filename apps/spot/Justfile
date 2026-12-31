@@ -4,6 +4,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 root := "../.."
 bundle := "bin/spot.app"
 windows_bundle := "bin/windows/spot"
+server_url := env("SPOT_SERVER_URL", "https://spot.tahmid.io")
 
 [doc("List recipes")]
 default:
@@ -105,7 +106,7 @@ desktop-build version="0.0.0": desktop-web
     plutil -replace CFBundleVersion -string {{quote(version)}} {{bundle}}/Contents/Info.plist
     cp cmd/desktop/build/spot.icns {{bundle}}/Contents/Resources/spot.icns
     cp -R js/dist {{bundle}}/Contents/Resources/web
-    go build -tags production -ldflags {{quote("-X main.version=" + version)}} -o {{bundle}}/Contents/MacOS/spot ./cmd/desktop
+    go build -tags production -ldflags {{quote("-X main.serverURL=" + server_url + " -X main.version=" + version)}} -o {{bundle}}/Contents/MacOS/spot ./cmd/desktop
     codesign --force --sign - {{bundle}}
 
 [doc("Build spot.app and open it (macOS only)")]
@@ -124,7 +125,7 @@ desktop-build-windows version="0.0.0": desktop-web
     mkdir -p {{windows_bundle}}
     cp -R js/dist {{windows_bundle}}/web
     go run github.com/tc-hib/go-winres@v0.3.3 make --in cmd/desktop/build/winres.json --out cmd/desktop/rsrc --arch amd64 --product-version {{quote(version)}} --file-version {{quote(version)}}
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -ldflags {{quote("-H windowsgui -X main.version=" + version)}} -o {{windows_bundle}}/spot.exe ./cmd/desktop
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production -ldflags {{quote("-H windowsgui -X main.serverURL=" + server_url + " -X main.version=" + version)}} -o {{windows_bundle}}/spot.exe ./cmd/desktop
 
 [doc("Typecheck the Mac and Windows apps from any computer, without Xcode")]
 check-desktop:

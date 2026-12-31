@@ -4,23 +4,20 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 
-	"golang.org/x/oauth2"
-
-	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/hosted"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/keychain"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/server"
-	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/settings"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
-	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 )
 
-const serverURL = "https://spot.tahmid.io"
-
-var version = "0.0.0"
+var (
+	version   = "0.0.0"
+	serverURL = "https://spot.tahmid.io"
+)
 
 var errNoWebFiles = errors.New("the web files are missing: open spot with `just spot desktop`")
 
@@ -37,31 +34,42 @@ func run() error {
 		return err
 	}
 
-	configDir, err := os.UserConfigDir()
+	target, err := url.Parse(serverURL)
 	if err != nil {
 		return err
 	}
+
+	removeDirectSpotifyLogin()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	desktop := newDesktop()
 
-	auth, err := signin.New(ctx, signin.Options{
-		Endpoint: spotify.Endpoint(oauth2.AuthStyleInParams),
-		APIURL:   spotify.APIURL,
-		OpenURL:  desktop.OpenURL,
-		Hosted:   hosted.NewClient(serverURL),
-		Settings: settings.NewStore(filepath.Join(configDir, "spot", "settings.json")),
-		Tokens:   keychain.Store{},
-	})
-	if err != nil {
-		return err
+	auth := signin.New(ctx, signin.Options{ServerURL: serverURL, OpenURL: desktop.OpenURL, Sessions: keychain.Store{}})
+
+	return desktop.Run(server.New(server.Options{
+		Auth:      auth,
+		ServerURL: target,
+		OpenURL:   desktop.OpenURL,
+		WebDir:    webDir,
+		Version:   version,
+	}))
+}
+
+func removeDirectSpotifyLogin() {
+	if err := (keychain.Store{}).DeleteDirectSpotifyLogin(); err != nil {
+		slog.Warn("old Spotify login not removed", "err", err)
 	}
 
-	go auth.Report()
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return
+	}
 
-	return desktop.Run(server.New(server.Options{Auth: auth, WebDir: webDir, Version: version}))
+	if err := os.Remove(filepath.Join(configDir, "spot", "settings.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		slog.Warn("old settings not removed", "err", err)
+	}
 }
 
 func findWebDir() (string, error) {

@@ -64,6 +64,7 @@ export interface AppConfig {
   tagline: string;
   serverPaths: RegExp[];
   terms: ReactNode;
+  signIn?: ReactNode;
   account: AccountConfig;
   apps: AppsConfig;
   consent: ConsentConfig;

@@ -7,12 +7,10 @@ import { PanelPage } from "@forthepeople/ui/components/page";
 import { DetailListSkeleton } from "@forthepeople/ui/components/skeletons";
 import { Button } from "@forthepeople/ui/components/ui/button";
 
-import { isDesktopApp } from "@/lib/desktop";
 import { useDisconnectSpotify, useSpotifyStatus } from "@/lib/queries/spotify";
 
-const footer = isDesktopApp
-  ? "Disconnecting signs this computer out of Spotify. Your library stays as it is."
-  : "Disconnecting removes your Spotify sign-in from spot. Your library stays as it is.";
+const footer =
+  "Disconnecting removes your Spotify sign-in from spot on all your devices. Your library stays as it is.";
 
 export function SpotifySettingsPage() {
   const status = useSpotifyStatus();

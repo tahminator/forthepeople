@@ -17,7 +17,7 @@ const loginErrorMessages: Record<LoginError, string> = {
 };
 
 export function LoginPage() {
-  const { name, tagline } = useAppConfig();
+  const { name, tagline, signIn } = useAppConfig();
   const [searchParams] = useSearchParams();
   const { error } = loginSearchSchema.parse({ error: searchParams.get("error") ?? undefined });
 
@@ -44,9 +44,11 @@ export function LoginPage() {
           </Alert>
         )}
 
-        <Button size="lg" asChild>
-          <a href="/auth/google/login">Sign in with Google</a>
-        </Button>
+        {signIn ?? (
+          <Button size="lg" asChild>
+            <a href="/auth/google/login">Sign in with Google</a>
+          </Button>
+        )}
       </div>
     </main>
   );
