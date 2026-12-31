@@ -4,7 +4,7 @@ Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared
 
 ## Go
 
-- The server never proxies Spotify. It keeps the refresh token, hands out access tokens at `POST /api/spotify/token`, and calls Spotify itself only to finish a connection and to answer the MCP tool.
+- The server never proxies Spotify. It keeps the refresh token, hands out access tokens at `POST /api/spotify/token`, and calls Spotify itself only to finish a connection and to answer the MCP tools.
 - Encrypt the refresh token with additional data tied to its user. Replace or delete a stored token only when it still equals the one that was read, so two requests refreshing at once can't undo each other.
 - `tools/secretguard` allows `Reveal()` in spot only in `internal/service`, `internal/spotify`, `internal/handler`, and `cmd/desktop/internal/{keychain,server}`.
 - `cmd/desktop` answers the same `/api/me` and `/api/spotify*` routes as the server, with the same shapes. Change both together.

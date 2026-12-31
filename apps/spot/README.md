@@ -28,7 +28,7 @@ spot lives in the [forthepeople](../../README.md) monorepo with [cal](../cal), [
 - Like songs, albums, playlists and artists, and add songs to a playlist or the queue
 - Keyboard shortcuts: Space plays and pauses, Shift with the arrow keys skips, and / opens search
 - A Mac and Windows app with the same Google sign-in and allow-list as the web app
-- An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) with one tool, `get_now_playing`
+- An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) with tools to see and, when allowed, control what is playing
 
 Playing music needs Spotify Premium. A Spotify app in development mode allows five users, and each one has to be added in the developer dashboard.
 
@@ -59,7 +59,7 @@ apps/spot
 │   ├── spotify                     # Spotify's OAuth and the calls the server makes
 │   ├── repository                  # Postgres queries
 │   ├── domain                      # core types, scope, terms date
-│   ├── mcpserver                   # the get_now_playing MCP tool
+│   ├── mcpserver                   # the MCP tools: what is playing, search, playback control
 │   └── config, server, metrics     # env config, routes and OAuth resources, Prometheus metrics
 ├── cmd/desktop                     # the Mac and Windows app: window, sign-in, Keychain, proxy to the server
 ├── db                              # numbered up/down migrations

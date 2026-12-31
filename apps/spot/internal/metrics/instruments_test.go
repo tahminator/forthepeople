@@ -51,8 +51,8 @@ var expectedSeries = []struct {
 	collector prometheus.Collector
 	count     int
 }{
-	{name: "spot_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 4},
-	{name: "spot_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 1},
+	{name: "spot_mcp_tool_calls_total", collector: mcpToolCallsTotal, count: 48},
+	{name: "spot_mcp_tool_duration_seconds", collector: mcpToolDuration, count: 12},
 }
 
 func TestEveryLabelCombinationIsPreInitializedToZero(t *testing.T) {

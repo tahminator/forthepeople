@@ -157,6 +157,7 @@ func serve() error {
 		handlers.MCP = mcpserver.NewHandler(mcpserver.Deps{
 			Verifier: oauthService,
 			Playback: spotifyService,
+			Player:   service.NewPlayerService(spotifyService, spotifyAPI),
 			Limiter:  rateLimiter,
 			Recorder: recorder,
 			Config: mcpserver.Config{

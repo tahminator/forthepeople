@@ -8,14 +8,24 @@ import (
 
 	"github.com/tahminator/forthepeople/apps/spot/internal/domain"
 	"github.com/tahminator/forthepeople/apps/spot/internal/metrics"
+	"github.com/tahminator/forthepeople/internal/errs"
 	"github.com/tahminator/forthepeople/internal/mcpkit"
 )
 
 const notConnectedMessage = "Spotify is not connected to spot yet; ask the person to connect it in the app first"
 
 func mapError(_ context.Context, _ mcpkit.Failure, err error) error {
-	if errors.Is(err, domain.ErrNotConnected) {
+	switch {
+	case errors.Is(err, domain.ErrNotConnected):
 		return mcpkit.Public(notConnectedMessage)
+	case errors.Is(err, errs.ErrInvalid):
+		return mcpkit.Reject(err, errs.ErrInvalid)
+	case errors.Is(err, errs.ErrReauthRequired):
+		return mcpkit.Public("Spotify no longer accepts this connection; ask the person to reconnect Spotify in spot")
+	case errors.Is(err, context.DeadlineExceeded):
+		return mcpkit.Unavailable("Spotify took too long to answer; check get_now_playing before trying again", err)
+	case errors.Is(err, errs.ErrUnavailable):
+		return mcpkit.Unavailable("Spotify is temporarily unavailable; try again later", err)
 	}
 
 	return err

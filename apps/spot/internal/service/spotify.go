@@ -208,20 +208,19 @@ func (s *SpotifyService) Playback(ctx context.Context, userID uuid.UUID) (*domai
 		return nil, nil
 	}
 
-	artists := make([]string, 0, len(state.Item.Artists))
-	for _, artist := range state.Item.Artists {
-		artists = append(artists, artist.Name)
-	}
-
 	return &domain.Playback{
-		Playing:  state.Playing,
-		Track:    state.Item.Name,
-		Artists:  artists,
-		Album:    state.Item.Album.Name,
-		URL:      state.Item.ExternalURLs.Spotify,
-		Progress: time.Duration(state.ProgressMs) * time.Millisecond,
-		Duration: time.Duration(state.Item.DurationMs) * time.Millisecond,
-		Device:   state.Device.Name,
+		Playing:       state.Playing,
+		Track:         state.Item.Name,
+		Artists:       artistNames(state.Item.Artists),
+		Album:         state.Item.Album.Name,
+		URI:           state.Item.URI,
+		URL:           state.Item.ExternalURLs.Spotify,
+		Progress:      time.Duration(state.ProgressMs) * time.Millisecond,
+		Duration:      time.Duration(state.Item.DurationMs) * time.Millisecond,
+		Device:        state.Device.Name,
+		VolumePercent: state.Device.VolumePercent,
+		Shuffle:       state.Shuffle,
+		Repeat:        domain.RepeatMode(state.Repeat),
 	}, nil
 }
 
