@@ -16,13 +16,17 @@ jobs:
           name: builds
           run-id: "52873658181"
           github-token: ${{ github.token }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: go.mod
+          cache: false
       - name: Open the Windows app
         shell: pwsh
-        env:
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222"
         run: |
           Expand-Archive spot-2.0.2-windows-x64.zip app
           (Get-Item app/spot/spot.exe).VersionInfo | Format-List FileVersion,ProductVersion,ProductName
+          (Get-Content apps/spot/cmd/desktop/desktop_wails.go) -replace 'gesture-required"', 'gesture-required", "--remote-debugging-port=9222"' | Set-Content apps/spot/cmd/desktop/desktop_wails.go
+          go build -tags production -ldflags "-H windowsgui -X main.version=2.0.2" -o app/spot/spot.exe ./apps/spot/cmd/desktop
           Start-Process app/spot/spot.exe
           $t = "$env:RUNNER_TEMP/check"
           mkdir $t/out
