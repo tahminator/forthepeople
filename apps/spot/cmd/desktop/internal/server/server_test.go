@@ -123,6 +123,7 @@ func newFixture(t *testing.T) *fixture {
 		ServerURL: target,
 		Updates:   f.updates,
 		Web:       fstest.MapFS{},
+		Hostname:  "Studio-Mac.local",
 		Version:   "1.2.3",
 		OpenURL: func(target string) error {
 			f.opened = target
@@ -157,6 +158,7 @@ func TestLocalRoutes(t *testing.T) {
 		wantBody   string
 	}{
 		"version":            {method: "GET", path: "/version", wantStatus: 200, wantBody: "1.2.3"},
+		"device":             {method: "GET", path: "/api/desktop/device", wantStatus: 200, wantBody: `{"hostname":"Studio-Mac"}`},
 		"sign-in status":     {method: "GET", path: "/api/desktop/sign-in", wantStatus: 200, wantBody: `"error":"not_allowed"`},
 		"sign in":            {method: "POST", path: "/api/desktop/sign-in", wantStatus: 204},
 		"browser won't open": {method: "POST", path: "/api/desktop/sign-in", err: errors.New("no browser"), wantStatus: 502, wantBody: "browser"},
