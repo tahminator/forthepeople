@@ -8,14 +8,14 @@ function DesktopTerms() {
         the macOS Keychain or Windows Credential Manager.
       </p>
       <p>
-        Spotify limits how many people can use spot, so this app tells the operator’s server who
-        you are when you sign in and when it opens. It sends a Spotify pass that expires within an
-        hour. The server uses it once to read your Spotify name and ID, keeps those, and throws the
-        pass away. This doesn’t happen if you use your own Client ID.
+        Spotify limits how many people can use spot, so this app tells the operator’s server who you
+        are when you sign in and when it opens. It sends a Spotify pass that expires within an hour.
+        The server uses it once to read your Spotify name and ID, keeps those, and throws the pass
+        away. This doesn’t happen if you use your own Client ID.
       </p>
       <p>
-        Disconnecting Spotify in Settings removes the sign-in from this computer. Playing music needs
-        Spotify Premium.
+        Disconnecting Spotify in Settings removes the sign-in from this computer. Playing music
+        needs Spotify Premium.
       </p>
     </div>
   );
