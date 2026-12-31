@@ -48,6 +48,11 @@ func run() error {
 
 	removeDirectSpotifyLogin()
 
+	hostname, err := os.Hostname()
+	if err != nil {
+		slog.Warn("computer name not found", "err", err)
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -62,6 +67,7 @@ func run() error {
 		ServerURL: target,
 		OpenURL:   desktop.OpenURL,
 		Web:       web,
+		Hostname:  hostname,
 		Version:   version,
 	}))
 }
