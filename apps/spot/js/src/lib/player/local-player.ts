@@ -69,9 +69,7 @@ export class LocalPlayer {
   open(): void {
     loadSdk(
       () => {
-        if (!this.closed && this.player === null) {
-          this.connect();
-        }
+        void this.connect();
       },
       () => {
         this.events.onFatal("Couldn’t load Spotify’s player. Check your connection.");
@@ -106,9 +104,15 @@ export class LocalPlayer {
     await this.player?.setVolume(volume);
   }
 
-  private connect(): void {
+  private async connect(): Promise<void> {
+    const deviceName = await thisDeviceName();
+
+    if (this.closed || this.player !== null) {
+      return;
+    }
+
     const player = new Spotify.Player({
-      name: thisDeviceName,
+      name: deviceName,
       volume: savedVolume(),
       enableMediaSession: true,
       getOAuthToken: (reply) => {
