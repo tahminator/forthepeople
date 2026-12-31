@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 
 import "@/index.css";
+import { markMacWindow } from "@/lib/desktop";
 import { queryClient, router } from "@/router";
 
 const container = document.querySelector("#root");
@@ -11,6 +12,8 @@ const container = document.querySelector("#root");
 if (container === null) {
   throw new Error("Missing #root element");
 }
+
+markMacWindow();
 
 createRoot(container).render(
   <StrictMode>

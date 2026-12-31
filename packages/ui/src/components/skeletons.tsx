@@ -197,7 +197,7 @@ export function ComposeSkeleton({
 export function PageSkeleton({ label, body }: { label: string; body: ReactNode }) {
   return (
     <LoadingRegion label={label}>
-      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top)+4rem)]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-6 px-4 pt-[calc(var(--safe-area-top)+4rem)]">
         <Skeleton className="mx-1 h-9 w-32" />
         {body}
       </div>

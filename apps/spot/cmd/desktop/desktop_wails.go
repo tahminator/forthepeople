@@ -8,6 +8,19 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+const macTitleBarHeight = 28
+
+var (
+	lightTitleBar = &application.WindowTheme{
+		TitleBarColour:  application.NewRGBPtr(0xf2, 0xf2, 0xf7),
+		TitleTextColour: application.NewRGBPtr(0x00, 0x00, 0x00),
+	}
+	darkTitleBar = &application.WindowTheme{
+		TitleBarColour:  application.NewRGBPtr(0x00, 0x00, 0x00),
+		TitleTextColour: application.NewRGBPtr(0xff, 0xff, 0xff),
+	}
+)
+
 type desktop struct {
 	app *application.App
 }
@@ -40,8 +53,19 @@ func (d *desktop) Run(handler http.Handler) error {
 		MinHeight: 600,
 		URL:       "/",
 		Mac: application.MacWindow{
+			TitleBar:                application.MacTitleBarHidden,
+			InvisibleTitleBarHeight: macTitleBarHeight,
 			WebviewPreferences: application.MacWebviewPreferences{
 				EnableAutoplayWithoutUserAction: application.Enabled,
+			},
+		},
+		Windows: application.WindowsWindow{
+			DisableIcon: true,
+			CustomTheme: application.ThemeSettings{
+				LightModeActive:   lightTitleBar,
+				LightModeInactive: lightTitleBar,
+				DarkModeActive:    darkTitleBar,
+				DarkModeInactive:  darkTitleBar,
 			},
 		},
 	})

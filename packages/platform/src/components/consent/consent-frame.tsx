@@ -11,7 +11,7 @@ interface ConsentFrameProps {
 
 export function ConsentFrame({ title, subtitle, children }: ConsentFrameProps) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-(--safe-area-top) pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
       <div className="flex flex-col items-center gap-4 text-center">
         <img
           src="/logo.svg"
@@ -39,7 +39,7 @@ export function ConsentMessage({ title, description }: { title: string; descript
 export function ConsentSkeleton() {
   return (
     <LoadingRegion label="Loading request">
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-8 px-6 pt-(--safe-area-top) pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         <div className="flex flex-col items-center gap-4">
           <Skeleton className="size-16 rounded-[22%]" />
           <div className="flex w-full flex-col items-center gap-2">

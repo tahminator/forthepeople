@@ -9,7 +9,7 @@ import { Toaster as Sonner } from "sonner";
 import type { ToasterProps } from "sonner";
 
 const belowStatusBar = {
-  top: "max(1rem, env(safe-area-inset-top))",
+  top: "max(1rem, var(--safe-area-top))",
   left: "1rem",
   right: "1rem",
 };

@@ -13,7 +13,7 @@ export function PullIndicator({ distance, progress, refreshing, settling }: Pull
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+3.375rem)] z-2147483647 flex justify-center"
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--safe-area-top)+3.375rem)] z-2147483647 flex justify-center"
       style={{
         transform: `translateY(${distance / 2 - 16}px) scale(${visible})`,
         transition: settling ? "transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1)" : undefined,

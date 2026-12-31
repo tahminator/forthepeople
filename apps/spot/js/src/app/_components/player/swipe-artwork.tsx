@@ -14,7 +14,7 @@ export function SwipeArtwork({ track }: { track: Track }) {
       <Artwork
         src={track.album?.artwork.large ?? null}
         kind="track"
-        className="mx-auto aspect-square w-full max-w-[max(12rem,min(100%,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-25rem)))] rounded-[26px] shadow-[0_16px_48px_rgba(0,0,0,0.22)]"
+        className="mx-auto aspect-square w-full max-w-[max(12rem,min(100%,calc(100dvh-var(--safe-area-top)-env(safe-area-inset-bottom)-25rem)))] rounded-[26px] shadow-[0_16px_48px_rgba(0,0,0,0.22)]"
       />
     </div>
   );

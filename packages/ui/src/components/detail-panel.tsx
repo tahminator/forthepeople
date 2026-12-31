@@ -65,7 +65,7 @@ export function DetailPanel({
         motion === "zoom" && "animate-zoom-in shadow-[0_12px_48px_rgba(0,0,0,0.22)]",
       )}
     >
-      <header className="sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-10 pt-(--safe-area-top)">
         <div className="mx-auto flex h-13.5 max-w-2xl items-center justify-between gap-3 px-4">
           {dismiss === "close" ? (
             <Button
