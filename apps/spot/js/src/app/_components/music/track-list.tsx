@@ -16,6 +16,7 @@ interface TrackListProps {
   header?: ReactNode;
   contextUri?: string;
   numbered?: boolean;
+  fromLikedSongs?: boolean;
   hasMore?: boolean;
   loadingMore?: boolean;
   onLoadMore?: () => Promise<unknown>;
@@ -42,6 +43,7 @@ export function TrackList({
   header,
   contextUri,
   numbered = false,
+  fromLikedSongs = false,
   hasMore = false,
   loadingMore = false,
   onLoadMore = noMore,
@@ -66,7 +68,10 @@ export function TrackList({
             track={track}
             leading={numbered ? position + 1 : undefined}
             onPlay={() => {
-              void player.play(playRequest(entries, first + offset, contextUri), track);
+              void player.play(
+                { ...playRequest(entries, first + offset, contextUri), fromLikedSongs },
+                track,
+              );
             }}
           />
         ))}

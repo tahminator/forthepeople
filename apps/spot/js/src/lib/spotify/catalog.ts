@@ -33,7 +33,9 @@ const playlistItemPage = pageSchema(
 const cursorSchema = z.object({ after: z.string().nullish() }).nullish();
 const followedPage = z.object({ items: z.array(artistSchema), cursors: cursorSchema });
 const followedArtists = z.object({ artists: followedPage });
-const recentPage = z.object({ items: z.array(z.object({ track: trackSchema })) });
+const contextSchema = z.object({ uri: z.string() }).nullish();
+const recentPlay = z.object({ track: trackSchema, played_at: z.string(), context: contextSchema });
+const recentPage = z.object({ items: z.array(recentPlay) });
 
 function plain<Item>({ items, ...page }: ParsedPage<Item>): Page<Item> {
   return { ...page, items: items.map(({ value }) => value) };
@@ -127,13 +129,23 @@ export async function getArtistAlbums(
   );
 }
 
-export async function getRecentTracks(signal: AbortSignal): Promise<Track[]> {
+export interface RecentPlay {
+  track: Track;
+  playedAt: number;
+  contextUri: string | null;
+}
+
+export async function getRecentPlays(signal: AbortSignal): Promise<RecentPlay[]> {
   const { items } = await spotifyGet(recentPage, "/me/player/recently-played", {
     query: { limit: pageSize },
     signal,
   });
 
-  return items.map(({ track }) => track);
+  return items.map(({ track, played_at: playedAt, context }) => ({
+    track,
+    playedAt: Date.parse(playedAt),
+    contextUri: context?.uri ?? null,
+  }));
 }
 
 export async function getTopTracks(signal: AbortSignal): Promise<Track[]> {
