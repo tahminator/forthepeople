@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router";
 import { Page } from "@forthepeople/ui/components/page";
 
 import { Segments } from "@/app/_components/music/segments";
-import { AlbumList, ArtistList, PlaylistList } from "@/app/library/_components/library-lists";
+import { AlbumList, ArtistList } from "@/app/library/_components/library-lists";
+import { PlaylistList } from "@/app/library/_components/playlist-list";
 
 const kinds = [
   { value: "playlists", label: "Playlists" },
