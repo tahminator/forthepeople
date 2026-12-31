@@ -58,6 +58,7 @@ func run() error {
 	return desktop.Run(server.New(server.Options{
 		Auth:      auth,
 		Player:    desktop,
+		Startup:   desktop,
 		Updates:   update.New(ctx, desktop, updateKey != ""),
 		ServerURL: target,
 		OpenURL:   desktop.OpenURL,

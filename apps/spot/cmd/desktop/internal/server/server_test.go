@@ -68,7 +68,25 @@ func (f *fakePlayer) ShowPlayback(playback taskbar.Playback) {
 	f.playback = playback
 }
 
+type fakeStartup struct {
+	enabled bool
+	err     error
+}
+
+func (f *fakeStartup) LaunchesAtStartup() (bool, error) {
+	return f.enabled, f.err
+}
+
+func (f *fakeStartup) SetLaunchAtStartup(enabled bool) error {
+	if f.err == nil {
+		f.enabled = enabled
+	}
+
+	return f.err
+}
+
 type fixture struct {
+	startup  *fakeStartup
 	player   *fakePlayer
 	auth     *fakeAuth
 	updates  *fakeUpdates
@@ -82,7 +100,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 
-	f := &fixture{player: &fakePlayer{}, auth: &fakeAuth{session: secret.New("session")}, updates: &fakeUpdates{state: update.State{Status: update.StatusIdle}}, status: http.StatusOK}
+	f := &fixture{startup: &fakeStartup{}, player: &fakePlayer{}, auth: &fakeAuth{session: secret.New("session")}, updates: &fakeUpdates{state: update.State{Status: update.StatusIdle}}, status: http.StatusOK}
 	f.upstream = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		f.received = r
@@ -101,6 +119,7 @@ func newFixture(t *testing.T) *fixture {
 	f.handler = New(Options{
 		Auth:      f.auth,
 		Player:    f.player,
+		Startup:   f.startup,
 		ServerURL: target,
 		Updates:   f.updates,
 		Web:       fstest.MapFS{},
@@ -146,6 +165,10 @@ func TestLocalRoutes(t *testing.T) {
 		"update found":       {method: "POST", path: "/api/desktop/update/check", wantStatus: 200, wantBody: `{"status":"available","version":"2.0.0"}`},
 		"GitHub unreachable": {method: "POST", path: "/api/desktop/update/check", err: errors.New("offline"), wantStatus: 502, wantBody: "GitHub"},
 		"install":            {method: "POST", path: "/api/desktop/update/install", wantStatus: 200, wantBody: `"status":"installing"`},
+		"startup status":     {method: "GET", path: "/api/desktop/startup", wantStatus: 200, wantBody: `{"enabled":false}`},
+		"startup on":         {method: "POST", path: "/api/desktop/startup", wantStatus: 200, wantBody: `{"enabled":true}`},
+		"startup off":        {method: "DELETE", path: "/api/desktop/startup", wantStatus: 200, wantBody: `{"enabled":false}`},
+		"startup refused":    {method: "POST", path: "/api/desktop/startup", err: errors.New("denied"), wantStatus: 409, wantBody: "Login Items"},
 		"unknown":            {method: "GET", path: "/api/desktop/nothing", wantStatus: 404},
 	}
 
@@ -154,6 +177,7 @@ func TestLocalRoutes(t *testing.T) {
 			f := newFixture(t)
 			f.auth.err = test.err
 			f.updates.err = test.err
+			f.startup.err = test.err
 
 			response := f.send(t, test.method, test.path, "")
 
