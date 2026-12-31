@@ -28,10 +28,10 @@ export function LikedSongsHeader({ songs }: { songs: QueryState<PagedList<TrackE
         canPlay={tracks.length > 0}
         canShuffle={tracks.length > 0 && !everySong.isPending}
         onPlay={() => {
-          playTracks(tracks);
+          playTracks(tracks, { fromLikedSongs: true });
         }}
         onShuffle={() => {
-          shuffleTracks(tracks);
+          shuffleTracks(tracks, { fromLikedSongs: true });
         }}
       />
     </CollectionHeader>

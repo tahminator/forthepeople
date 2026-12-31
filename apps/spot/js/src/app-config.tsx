@@ -6,6 +6,7 @@ import { TermsText } from "@/components/terms-text";
 import { WebSignIn } from "@/components/web-sign-in";
 import { isDesktopApp } from "@/lib/desktop";
 import { musicCache } from "@/lib/music-cache";
+import { forgetPlays } from "@/lib/player/play-log";
 import { forgetAccessToken } from "@/lib/spotify/token";
 import { serverPaths } from "@/server-paths";
 
@@ -22,6 +23,7 @@ export const appConfig: AppConfig = {
     ],
     clearLocalData: () => {
       forgetAccessToken();
+      forgetPlays();
 
       return musicCache.clearAll();
     },
