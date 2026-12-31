@@ -57,9 +57,17 @@ interface PlayButtonsProps {
   onPlay: () => void;
   onShuffle?: () => void;
   contextUri?: string;
+  canPlay?: boolean;
+  canShuffle?: boolean;
 }
 
-export function PlayButtons({ onPlay, onShuffle, contextUri }: PlayButtonsProps) {
+export function PlayButtons({
+  onPlay,
+  onShuffle,
+  contextUri,
+  canPlay = true,
+  canShuffle = true,
+}: PlayButtonsProps) {
   const shuffle =
     contextUri === undefined
       ? onShuffle
@@ -69,12 +77,18 @@ export function PlayButtons({ onPlay, onShuffle, contextUri }: PlayButtonsProps)
 
   return (
     <div className="flex w-full max-w-sm gap-3">
-      <Button size="lg" className="flex-1" onClick={onPlay}>
+      <Button size="lg" className="flex-1" disabled={!canPlay} onClick={onPlay}>
         <PlayIcon className="fill-current" />
         Play
       </Button>
       {shuffle === undefined ? null : (
-        <Button size="lg" variant="secondary" className="flex-1" onClick={shuffle}>
+        <Button
+          size="lg"
+          variant="secondary"
+          className="flex-1"
+          disabled={!canShuffle}
+          onClick={shuffle}
+        >
           <ShuffleIcon />
           Shuffle
         </Button>
