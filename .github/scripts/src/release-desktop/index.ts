@@ -5,6 +5,7 @@ import { $ } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
+import { changelog } from "../lib/changelog";
 import { appConfig, parseReleaseTag } from "../lib/consts";
 import { githubAppToken } from "../lib/env";
 
@@ -70,8 +71,9 @@ async function main() {
     bin,
   );
 
+  const notes = `${NOTES}\n\n### Changelog\n\n${await changelog(releaseTag)}`;
   const token = await githubAppToken();
-  await $`gh release create ${releaseTag} ${mac} ${windows} ${manifest} --verify-tag --title ${`${app} ${version}`} --notes ${NOTES}`
+  await $`gh release create ${releaseTag} ${mac} ${windows} ${manifest} --verify-tag --title ${`${app} ${version}`} --notes ${notes}`
     .cwd(bin)
     .env({ ...process.env, GH_TOKEN: token });
 }
