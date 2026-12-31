@@ -3,6 +3,10 @@ import { SettingsLayout } from "@forthepeople/platform/components/settings/setti
 import { useMe } from "@forthepeople/platform/lib/queries/me";
 
 import {
+  DownloadSettingsRow,
+  downloadSettingsTerms,
+} from "@/app/settings/_components/download-settings-row";
+import {
   SpotifySettingsRow,
   spotifySettingsTerms,
 } from "@/app/settings/_components/spotify-settings-row";
@@ -11,11 +15,13 @@ import {
   updateSettingsTerms,
 } from "@/app/settings/_components/update-settings-row";
 import { isDesktopApp } from "@/lib/desktop";
+import { useDesktopDownload } from "@/lib/queries/desktop-download";
 import { useDesktopUpdate } from "@/lib/queries/desktop-update";
 
 export function SettingsPage() {
   const me = useMe();
   const update = useDesktopUpdate().data;
+  const downloadSystem = useDesktopDownload();
   const settings = useSettingsItems();
   const preferences = settings.preferences([
     { key: "spotify", terms: spotifySettingsTerms, row: <SpotifySettingsRow /> },
@@ -39,6 +45,12 @@ export function SettingsPage() {
           key: "desktop",
           header: "Desktop app",
           items: [
+            {
+              key: "download",
+              terms: downloadSettingsTerms,
+              available: downloadSystem !== null,
+              row: <DownloadSettingsRow system={downloadSystem} />,
+            },
             {
               key: "update",
               terms: updateSettingsTerms,
