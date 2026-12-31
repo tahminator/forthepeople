@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -62,6 +63,10 @@ func (d *desktop) Run(handler http.Handler) error {
 			WndProcInterceptor:    d.taskbar.HandleMessage,
 		},
 	})
+
+	if err := d.followMovedApp(); err != nil {
+		slog.Warn("startup entry not checked", "err", err)
+	}
 
 	if d.updates.key != "" {
 		if err := d.setUpUpdater(); err != nil {

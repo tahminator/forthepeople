@@ -36,6 +36,11 @@ Updating: **Check for updates** in Settings asks for `spot-update.json`, which e
 - An app can only trust one key. After changing `SPOT_UPDATE_KEY`, everyone has to download the next version by hand.
 - A build without a public key, like the ones from `just spot desktop`, hides the button.
 
+**Launch at startup** in Settings is off until someone turns it on (`GET`, `POST` and `DELETE /api/desktop/startup`). The system keeps the choice, not spot, so the switch also follows what people change in Task Manager or System Settings.
+
+- On Windows it is the `spot` value in the user's `Run` registry key, which holds the path of `spot.exe`. Updates keep that path. After someone moves `spot.exe`, opening it once points the value to the new place.
+- On a Mac it is a login item (`SMAppService`).
+
 Both apps check `/api/me` every minute. Removing someone in Admin deletes their sessions, so the next check signs them out and stops the player.
 
 On a Mac the window has no title bar of its own. The app's background runs to the top and `--safe-area-top` keeps the first 32px free, the same way it keeps clear of the notch on a phone. The window buttons sit there and the strip drags the window, so nothing clickable may go in it. On Windows the title bar takes the app's background color and leaves out the icon. The window itself keeps its icon, because Windows shows it in the taskbar preview.
