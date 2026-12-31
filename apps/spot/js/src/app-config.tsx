@@ -32,10 +32,21 @@ export const appConfig: AppConfig = {
   consent: {
     readScope: "spot:read",
     readTitle: "See the song you’re playing and the device it’s on",
-    optionalScopes: [],
-    limits: () => "It can’t play, pause or change anything in your Spotify library.",
+    optionalScopes: [
+      {
+        scope: "spot:control",
+        title: "Control what plays",
+        subtitle: "Search Spotify, see your devices, and change the song, volume, queue and device",
+        short: "control",
+        defaultAllowed: true,
+      },
+    ],
+    limits: (allowed) =>
+      allowed.includes("spot:control")
+        ? "It can’t see or change your Spotify library."
+        : "It can’t change what plays, or see or change your Spotify library.",
     dataNotice:
-      "The song, artist and device you’re playing on will be sent to this app and the AI model it uses.",
+      "What you’re playing and the names of your devices will be sent to this app and the AI model it uses.",
   },
   admin: {
     addUserHint:

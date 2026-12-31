@@ -18,8 +18,9 @@ export function TermsText() {
         gets the song’s title, artist and length, and nothing about your account.
       </p>
       <p>
-        AI assistants you connect can see the song you’re playing and the device it’s on. Connect
-        only assistants you trust, and cut one off at any time from Settings → MCP.
+        AI assistants you connect can see the song you’re playing and the device it’s on. If you
+        allow it, they can also see your devices and change what plays. Connect only assistants you
+        trust, and cut one off at any time from Settings → MCP.
       </p>
       <p>
         Spotify limits how many people can use spot, so the operator can see your Spotify name and

@@ -44,10 +44,16 @@ func (r *outcomeRecorder) MCPToolCalled(_ metrics.MCPTool, outcome telemetry.Too
 func connect(t *testing.T, playback PlaybackReader, recorder metrics.Recorder, user users.User) *mcp.ClientSession {
 	t.Helper()
 
-	server := newServer(Deps{Playback: playback, Recorder: recorder, Now: time.Now}, oauth.AccessGrant{
+	return connectWith(t, Deps{Playback: playback, Recorder: recorder, Now: time.Now}, oauth.AccessGrant{
 		User:   user,
 		Scopes: domain.MCPScopes(),
-	}, nil)
+	})
+}
+
+func connectWith(t *testing.T, deps Deps, grant oauth.AccessGrant) *mcp.ClientSession {
+	t.Helper()
+
+	server := newServer(deps, grant, nil)
 
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 
@@ -71,15 +77,20 @@ func connect(t *testing.T, playback PlaybackReader, recorder metrics.Recorder, u
 }
 
 func TestGetNowPlaying(t *testing.T) {
+	volume := 40
 	song := &domain.Playback{
-		Playing:  true,
-		Track:    "Song",
-		Artists:  []string{"One", "Two"},
-		Album:    "Album",
-		URL:      "https://open.spotify.com/track/1",
-		Progress: 1500 * time.Millisecond,
-		Duration: 3 * time.Second,
-		Device:   "Kitchen",
+		Playing:       true,
+		Track:         "Song",
+		Artists:       []string{"One", "Two"},
+		Album:         "Album",
+		URL:           "https://open.spotify.com/track/1",
+		Progress:      1500 * time.Millisecond,
+		Duration:      3 * time.Second,
+		Device:        "Kitchen",
+		URI:           "spotify:track:1",
+		VolumePercent: &volume,
+		Shuffle:       true,
+		Repeat:        domain.RepeatContext,
 	}
 
 	tests := []struct {
@@ -90,9 +101,9 @@ func TestGetNowPlaying(t *testing.T) {
 		{
 			name:     "a song",
 			playback: song,
-			want:     `{"device":"Kitchen","nothingPlaying":false,"playing":true,"progressMs":1500,"song":{"album":"Album","artists":["One","Two"],"durationMs":3000,"name":"Song","url":"https://open.spotify.com/track/1"}}`,
+			want:     `{"device":"Kitchen","nothingPlaying":false,"playing":true,"progressMs":1500,"repeat":"context","shuffle":true,"song":{"album":"Album","artists":["One","Two"],"durationMs":3000,"name":"Song","uri":"spotify:track:1","url":"https://open.spotify.com/track/1"},"volumePercent":40}`,
 		},
-		{name: "nothing", want: `{"device":"","nothingPlaying":true,"playing":false,"progressMs":0}`},
+		{name: "nothing", want: `{"device":"","nothingPlaying":true,"playing":false,"progressMs":0,"repeat":"off","shuffle":false}`},
 	}
 
 	for _, tt := range tests {
@@ -157,28 +168,45 @@ func TestGetNowPlayingErrors(t *testing.T) {
 	}
 }
 
-func TestToolsListHasOnlyTheReadOnlyTool(t *testing.T) {
-	session := connect(t, &stubPlayback{}, metrics.Noop{}, users.User{ID: uuid.New()})
-
-	tools, err := session.ListTools(t.Context(), nil)
-	if err != nil {
-		t.Fatal(err)
+func TestToolsFollowTheScopes(t *testing.T) {
+	tests := []struct {
+		name   string
+		scopes []oauth.Scope
+		want   int
+	}{
+		{name: "read", scopes: []oauth.Scope{domain.ScopeRead}, want: 1},
+		{name: "control", scopes: domain.MCPScopes(), want: len(metrics.AllMCPTools())},
 	}
 
-	if len(tools.Tools) != 1 || tools.Tools[0].Name != "get_now_playing" {
-		t.Fatalf("tools = %+v, want only get_now_playing", tools.Tools)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			session := connectWith(t, Deps{Recorder: metrics.Noop{}, Now: time.Now}, oauth.AccessGrant{Scopes: tt.scopes})
+
+			listed, err := session.ListTools(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(listed.Tools) != tt.want {
+				t.Fatalf("got %d tools, want %d", len(listed.Tools), tt.want)
+			}
+
+			for _, tool := range listed.Tools {
+				if tool.Name == "get_now_playing" && !tool.Annotations.ReadOnlyHint {
+					t.Error("get_now_playing is not read-only")
+				}
+			}
+		})
 	}
 
-	if annotations := tools.Tools[0].Annotations; !annotations.ReadOnlyHint || *annotations.DestructiveHint {
-		t.Errorf("annotations = %+v, want read-only and not destructive", annotations)
-	}
-
-	if Definitions()[metrics.ToolGetNowPlaying].Scope != domain.ScopeRead {
-		t.Errorf("scope = %s, want %s", Definitions()[metrics.ToolGetNowPlaying].Scope, domain.ScopeRead)
+	for name, definition := range Definitions() {
+		if want := name == metrics.ToolGetNowPlaying; (definition.Scope == domain.ScopeRead) != want {
+			t.Errorf("%s has the scope %s", name, definition.Scope)
+		}
 	}
 }
 
-func TestRequireBearerAdvertisesTheReadScope(t *testing.T) {
+func TestRequireBearerAdvertisesTheScopes(t *testing.T) {
 	handler := NewHandler(Deps{
 		Config: Config{ResourceMetadataURL: "https://spot.example.test/.well-known/oauth-protected-resource/mcp"},
 	})
@@ -191,7 +219,7 @@ func TestRequireBearerAdvertisesTheReadScope(t *testing.T) {
 		t.Fatalf("status = %d, want 401", rec.Code)
 	}
 
-	if header := rec.Header().Get("WWW-Authenticate"); !strings.Contains(header, `scope="spot:read"`) {
-		t.Fatalf("WWW-Authenticate = %q, want the spot:read scope", header)
+	if header := rec.Header().Get("WWW-Authenticate"); !strings.Contains(header, `scope="spot:read spot:control"`) {
+		t.Fatalf("WWW-Authenticate = %q, want both scopes", header)
 	}
 }

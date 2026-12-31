@@ -26,12 +26,16 @@ type AccessToken struct {
 }
 
 type Playback struct {
-	Playing  bool
-	Track    string
-	Artists  []string
-	Album    string
-	URL      string
-	Progress time.Duration
-	Duration time.Duration
-	Device   string
+	Playing       bool
+	Track         string
+	Artists       []string
+	Album         string
+	URI           string
+	URL           string
+	Progress      time.Duration
+	Duration      time.Duration
+	Device        string
+	VolumePercent *int
+	Shuffle       bool
+	Repeat        RepeatMode
 }
