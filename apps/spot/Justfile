@@ -92,14 +92,16 @@ docker-build:
 
 [doc("Build spot.app into apps/spot/bin (macOS only)")]
 [macos]
-desktop-build: gen
+desktop-build version="0.0.0": gen
     VITE_DESKTOP=true VITE_SKIP_INSTALL_GATE=true pnpm --dir js build
     rm -rf {{bundle}}
     mkdir -p {{bundle}}/Contents/MacOS {{bundle}}/Contents/Resources
     cp cmd/desktop/build/Info.plist {{bundle}}/Contents/Info.plist
+    plutil -replace CFBundleShortVersionString -string {{quote(version)}} {{bundle}}/Contents/Info.plist
+    plutil -replace CFBundleVersion -string {{quote(version)}} {{bundle}}/Contents/Info.plist
     cp cmd/desktop/build/spot.icns {{bundle}}/Contents/Resources/spot.icns
     cp -R js/dist {{bundle}}/Contents/Resources/web
-    go build -tags production -o {{bundle}}/Contents/MacOS/spot ./cmd/desktop
+    go build -tags production -ldflags {{quote("-X main.version=" + version)}} -o {{bundle}}/Contents/MacOS/spot ./cmd/desktop
     codesign --force --sign - {{bundle}}
 
 [doc("Build spot.app and open it (macOS only)")]

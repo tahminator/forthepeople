@@ -1,6 +1,26 @@
+import { createAppAuth } from "@octokit/auth-app";
 import { Utils } from "@tahminator/pipeline";
 
 import type { App } from "./consts";
+
+/** For the `gh` CLI, where the pipeline has no API. */
+export async function githubAppToken(): Promise<string> {
+  const {
+    _GITHUB_APP_APP_ID: appId,
+    _GITHUB_APP_INSTALLATION_ID: installationId,
+    _GITHUB_APP_PEM_CONTENT: privateKey,
+  } = Utils.requiredEnv([
+    "_GITHUB_APP_APP_ID",
+    "_GITHUB_APP_INSTALLATION_ID",
+    "_GITHUB_APP_PEM_CONTENT",
+  ]);
+
+  const { token } = await createAppAuth({ appId, privateKey, installationId })({
+    type: "installation",
+  });
+
+  return token;
+}
 
 export function productionDatabaseUrl(app: App): string {
   const {
