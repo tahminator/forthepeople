@@ -6,14 +6,24 @@ import { cn } from "@forthepeople/ui/lib/utils";
 import { eventColorStyle } from "@/lib/calendar-colors";
 import { useTaskActions } from "@/lib/hooks/use-task-actions";
 import { useTaskLabels } from "@/lib/hooks/use-task-labels";
+import { taskTimeLabel } from "@/lib/tasks";
 import type { Task } from "@/lib/types/api";
 
 const chipClass =
   "flex w-full min-w-0 items-center gap-1 overflow-hidden rounded-lg px-1 py-0.5 text-left type-caption2 font-medium text-foreground";
 
-export function TaskChip({ task, interactive = false }: { task: Task; interactive?: boolean }) {
+export function TaskChip({
+  task,
+  interactive = false,
+  className,
+}: {
+  task: Task;
+  interactive?: boolean;
+  className?: string;
+}) {
   const { colorOf } = useTaskLabels();
   const actions = useTaskActions();
+  const time = taskTimeLabel(task);
   const Icon = task.completed ? CircleCheckIcon : CircleIcon;
   const classes = cn(
     chipClass,
@@ -38,9 +48,14 @@ export function TaskChip({ task, interactive = false }: { task: Task; interactiv
   return (
     <button
       type="button"
-      aria-label={`Task: ${task.title}${task.completed ? ", completed" : ""}`}
+      aria-label={[
+        "Task: ",
+        task.title,
+        time === "" ? "" : `, ${time}`,
+        task.completed ? ", completed" : "",
+      ].join("")}
       style={eventColorStyle(colorOf(task))}
-      className={cn(classes, "transition-opacity active:opacity-80")}
+      className={cn(classes, "transition-opacity active:opacity-80", className)}
       onClick={() => {
         actions.open(task);
       }}

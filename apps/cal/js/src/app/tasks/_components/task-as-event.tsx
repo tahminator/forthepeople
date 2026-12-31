@@ -13,7 +13,7 @@ export function TaskAsEvent({
   fields,
 }: {
   task: Task;
-  fields: Pick<Task, "title" | "notes" | "due">;
+  fields: Pick<Task, "title" | "notes" | "due" | "time">;
 }) {
   const navigate = useNavigate();
   const quick = useQuickCreate();

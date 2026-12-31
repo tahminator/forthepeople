@@ -50,7 +50,7 @@ export function useCreateTask() {
 
       const pending = placeholderTask(
         { accountId: params.path.accountId, id: params.path.listId },
-        { title: body.title, notes: body.notes ?? "", due: body.due ?? "" },
+        { title: body.title, notes: body.notes ?? "", due: body.due ?? "", time: body.time ?? "" },
       );
 
       setItems(queryClient, (items) => [...items, pending]);

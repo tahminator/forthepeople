@@ -4,7 +4,7 @@ Follow the repository [STYLEGUIDE.md](../../STYLEGUIDE.md) for everything shared
 
 ## Go backend
 
-- Keep Google Calendar details behind `calendar.Provider` (implemented in `internal/calendar/google/`). Providers accept decrypted refresh tokens as `secret.String` in `calendar.Credentials`. Handlers and the frontend see cal's UUIDs, never Google's calendar or event IDs as addresses for API calls. Google Tasks is the exception: cal stores no tasks, so their routes take the account's UUID with Google's list and task IDs.
+- Keep Google Calendar details behind `calendar.Provider` (implemented in `internal/calendar/google/`). Providers accept decrypted refresh tokens as `secret.String` in `calendar.Credentials`. Handlers and the frontend see cal's UUIDs, never Google's calendar or event IDs as addresses for API calls. Google Tasks is the exception: cal stores only their times, so their routes take the account's UUID with Google's list and task IDs.
 - Store provider identifiers (Google calendar, event, iCal UID, recurring event IDs, sync and page tokens) as opaque `text` and compare them only for equality. Store event times as `timestamptz` in UTC; all-day events are UTC midnights with an exclusive end and are formatted with `timeZone: "UTC"`.
 - Treat everything in an event that someone else may have written (title, description, location, guest names) as untrusted. Render it as text only: descriptions are reduced to text with `DOMParser` and never inserted as HTML; links are shown only when they parse as `http(s)` URLs; conference links are validated on the server.
 - Event ranges are bounded by dates, and search and drafts page by cursor (see [search.md](agents/plan/search.md)), because offsets shift as events change.

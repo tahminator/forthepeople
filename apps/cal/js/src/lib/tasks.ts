@@ -1,4 +1,4 @@
-import { formatMonthDay, formatWeekday } from "@/lib/calendar-format";
+import { formatMonthDay, formatTime, formatWeekday } from "@/lib/calendar-format";
 import { addDays, formatDateParam, isSameDay, parseDateParam } from "@/lib/calendar-time";
 import type { Account, Task, TaskBoard, TaskList } from "@/lib/types/api";
 
@@ -7,6 +7,10 @@ export type TaskRef = Pick<Task, "id" | "accountId" | "listId">;
 export type TaskListRef = Pick<TaskList, "id" | "accountId">;
 
 export type TaskGroupKey = "overdue" | "today" | "tomorrow" | "upcoming" | "undated" | "completed";
+
+export type TaskWhen = Pick<Task, "due" | "time">;
+
+export const TASK_MINUTES = 30;
 
 export interface TaskGroup {
   key: TaskGroupKey;
@@ -52,7 +56,7 @@ export function isPendingTask(task: Pick<Task, "id">): boolean {
 
 export function placeholderTask(
   list: TaskListRef,
-  fields: Pick<Task, "title" | "notes" | "due">,
+  fields: Pick<Task, "title" | "notes" | "due" | "time">,
 ): Task {
   return {
     id: `${pendingPrefix}${crypto.randomUUID()}`,
@@ -83,9 +87,28 @@ export function compareTasks(left: Task, right: Task): number {
   return (
     (left.completed ? compareText(right.completedAt, left.completedAt) : 0) ||
     compareText(left.due, right.due) ||
+    compareText(left.time, right.time) ||
     compareText(left.position, right.position) ||
     compareText(left.title, right.title)
   );
+}
+
+export function taskStart({ due, time }: TaskWhen): Date | null {
+  const day = parseDateParam(due);
+
+  if (day === null || !time) {
+    return null;
+  }
+
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
+}
+
+export function taskTimeLabel(when: TaskWhen): string {
+  const start = taskStart(when);
+
+  return start === null ? "" : formatTime(start);
 }
 
 export function tasksForDay(tasks: readonly Task[], day: Date): Task[] {

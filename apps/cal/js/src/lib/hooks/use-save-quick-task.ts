@@ -20,7 +20,7 @@ export function useSaveQuickTask() {
 
     await createTask.mutateAsync({
       params: { path: { accountId: list.accountId, listId: list.id } },
-      body: { title: form.summary.trim(), notes: form.description, due: task.due },
+      body: { title: form.summary.trim(), notes: form.description, due: task.due, time: task.time },
     });
   };
 

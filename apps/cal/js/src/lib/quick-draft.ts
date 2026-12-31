@@ -1,4 +1,5 @@
-import { HOUR_MS, formatDateParam } from "@/lib/calendar-time";
+import { HOUR_MS, MINUTE_MS } from "@/lib/calendar-time";
+import type { DateRange } from "@/lib/calendar-time";
 import {
   fromInputValue,
   newEventFormState,
@@ -6,10 +7,11 @@ import {
   withTimedRange,
 } from "@/lib/draft-fields";
 import type { DraftEventType, DraftFormState } from "@/lib/draft-fields";
+import { TASK_MINUTES, taskStart } from "@/lib/tasks";
+import type { TaskWhen } from "@/lib/tasks";
 import type { Event, Task } from "@/lib/types/api";
 
-export interface QuickTask {
-  due: string;
+export interface QuickTask extends TaskWhen {
   listKey: string;
 }
 
@@ -21,6 +23,7 @@ export interface QuickDraft {
   form: DraftFormState;
   task: QuickTask | null;
   source: QuickSource | null;
+  timed: boolean;
 }
 
 export type QuickCreateType = DraftEventType | "task";
@@ -46,25 +49,81 @@ function timedRange(form: DraftFormState, prev: QuickDraft): { start: Date; end:
   return end > start ? { start, end } : { start, end: new Date(start.getTime() + HOUR_MS) };
 }
 
-export function gridDraft(draft: QuickDraft | null): QuickDraft | null {
-  return draft === null || draft.task !== null || draft.form.allDay ? null : draft;
+export function gridDraft(draft: QuickDraft | null): DateRange | null {
+  if (draft === null) {
+    return null;
+  }
+
+  if (draft.task === null) {
+    return draft.form.allDay ? null : draft;
+  }
+
+  const start = taskStart(draft.task);
+
+  return start === null
+    ? null
+    : { start, end: new Date(start.getTime() + TASK_MINUTES * MINUTE_MS) };
+}
+
+function whenOf(form: DraftFormState, timed: boolean): TaskWhen {
+  return {
+    due: form.startValue.slice(0, 10),
+    time: timed && !form.allDay ? form.startValue.slice(11, 16) : "",
+  };
 }
 
 export function withForm(prev: QuickDraft, form: DraftFormState): QuickDraft {
-  return { ...prev, ...timedRange(form, prev), form };
+  const timed = prev.timed || form.startValue !== prev.form.startValue;
+
+  return { ...prev, ...timedRange(form, prev), form, timed };
 }
 
 export function withSlot(prev: QuickDraft | null, start: Date, end: Date): QuickDraft {
   if (prev === null) {
-    return { start, end, task: null, source: null, form: newEventFormState(start, end) };
+    return {
+      start,
+      end,
+      task: null,
+      source: null,
+      timed: false,
+      form: newEventFormState(start, end),
+    };
   }
 
+  const form = withTimedRange({ ...prev.form, allDay: false }, start, end);
+
   return {
+    ...prev,
     start,
     end,
-    source: prev.source,
-    task: prev.task === null ? null : { ...prev.task, due: formatDateParam(start) },
-    form: withTimedRange({ ...prev.form, allDay: false }, start, end),
+    form,
+    timed: true,
+    task: prev.task === null ? null : { ...prev.task, ...whenOf(form, true) },
+  };
+}
+
+function rangeFromTask(prev: QuickDraft): QuickDraft {
+  if (prev.task === null || prev.task.due === "") {
+    return prev;
+  }
+
+  const start = taskStart({
+    due: prev.task.due,
+    time: prev.task.time || prev.form.startValue.slice(11, 16) || "09:00",
+  });
+
+  if (start === null || prev.form.allDay) {
+    return prev;
+  }
+
+  const end = new Date(start.getTime() + prev.end.getTime() - prev.start.getTime());
+
+  return {
+    ...prev,
+    start,
+    end,
+    form: withTimedRange(prev.form, start, end),
+    timed: prev.task.time !== "",
   };
 }
 
@@ -73,18 +132,21 @@ export function withQuickType(
   type: QuickCreateType,
   defaults: QuickDefaults,
 ): QuickDraft {
-  if (type === "task") {
-    return {
-      ...prev,
-      task: { due: prev.form.startValue.slice(0, 10), listKey: defaults.listKey },
-    };
+  if (type === quickCreateType(prev)) {
+    return prev;
   }
 
+  if (type === "task") {
+    return { ...prev, task: { ...whenOf(prev.form, prev.timed), listKey: defaults.listKey } };
+  }
+
+  const next = rangeFromTask(prev);
+
   return {
-    ...prev,
+    ...next,
     task: null,
     form: withEventType(
-      { ...prev.form, calendarId: prev.form.calendarId || defaults.calendarId },
+      { ...next.form, calendarId: next.form.calendarId || defaults.calendarId },
       type,
       defaults.outOfOfficeCalendars,
     ),

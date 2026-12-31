@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 import { HOUR_MS } from "@/lib/calendar-time";
-import { withTimedRange } from "@/lib/draft-fields";
 import type { DraftFormState } from "@/lib/draft-fields";
 import { useNewEventCalendars } from "@/lib/hooks/use-new-event-calendars";
 import { useSaveQuickDraft } from "@/lib/hooks/use-save-quick-draft";
@@ -55,15 +54,21 @@ export function useQuickCreateState() {
     defaultListKey,
     calendarId: draft === null ? "" : draft.form.calendarId || defaultCalendarId,
     begin: (start: Date, end = new Date(start.getTime() + HOUR_MS)) => {
-      setDraft((prev) => withSlot(prev, start, end));
+      setDraft((prev) => ({ ...withSlot(prev, start, end), timed: true }));
     },
     beginOn: (date: Date, today: Date, type: QuickCreateType = "default") => {
       const start = newEventStart(date, today, Date.now());
       const slot = withSlot(null, start, new Date(start.getTime() + HOUR_MS));
 
-      setDraft((prev) =>
-        prev === null ? withQuickType(slot, type, defaults) : withSlot(prev, slot.start, slot.end),
-      );
+      setDraft((prev) => {
+        if (prev === null) {
+          return withQuickType(slot, type, defaults);
+        }
+
+        return prev.task === null
+          ? { ...withSlot(prev, slot.start, slot.end), timed: prev.timed }
+          : prev;
+      });
     },
     convert: (next: QuickDraft) => {
       setDraft(next);
@@ -75,7 +80,7 @@ export function useQuickCreateState() {
       update((prev) => ({ ...prev, task }));
     },
     setRange: (start: Date, end: Date) => {
-      update((prev) => ({ ...prev, start, end, form: withTimedRange(prev.form, start, end) }));
+      update((prev) => withSlot(prev, start, end));
     },
     setForm: (form: DraftFormState) => {
       update((prev) => withForm(prev, form));
