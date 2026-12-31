@@ -24,6 +24,7 @@ spot lives in the [forthepeople](../../README.md) monorepo with [cal](../cal), [
 - Search for songs, artists, albums and playlists
 - Library with Liked Songs, playlists, saved albums and followed artists, kept on the device so it opens without waiting
 - Playback with seek, volume, shuffle, repeat, the queue, and a device picker that moves the music between devices
+- Lyrics that follow the song, from [LRCLIB](https://lrclib.net)
 - Like songs, albums, playlists and artists, and add songs to a playlist or the queue
 - Keyboard shortcuts: Space plays and pauses, Shift with the arrow keys skips, and / opens search
 - A Mac and Windows app with the same Google sign-in and allow-list as the web app

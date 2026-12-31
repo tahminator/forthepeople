@@ -79,7 +79,9 @@ export function useDragSheet(dockTop: () => number | null = () => null): DragShe
     sheetRef,
     {
       axis: "y",
-      canStart: (target) => (sheetRef.current?.scrollTop ?? 0) <= 0 && !startsOnControl(target),
+      canStart: (target) =>
+        target.closest("header") !== null ||
+        ((sheetRef.current?.scrollTop ?? 0) <= 0 && !startsOnControl(target)),
       canLock: (delta) => delta > 0,
       onStart: sheet.grab,
       onMove: sheet.follow,
