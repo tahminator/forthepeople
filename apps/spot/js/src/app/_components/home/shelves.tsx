@@ -2,6 +2,7 @@ import { ErrorState } from "@forthepeople/ui/components/error-state";
 import { QueryContent } from "@forthepeople/ui/components/query-content";
 
 import { Shelf, ShelfItem, ShelfSkeleton } from "@/app/_components/music/shelf";
+import { ShelfSong } from "@/app/_components/music/shelf-song";
 import { useRecentlyPlayed } from "@/lib/hooks/use-recently-played";
 import { useTopArtists } from "@/lib/queries/catalog";
 import { usePlaylists } from "@/lib/queries/library";
@@ -26,16 +27,22 @@ export function RecentShelf() {
     >
       {(items) => (
         <Shelf header="Recently played">
-          {items.slice(0, shelfLimit).map(({ path, name, subtitle, artwork, kind }) => (
-            <ShelfItem
-              key={path}
-              to={path}
-              title={name}
-              subtitle={subtitle}
-              artwork={artwork}
-              kind={kind}
-            />
-          ))}
+          {items
+            .slice(0, shelfLimit)
+            .map((item) =>
+              item.kind === "track" ? (
+                <ShelfSong key={item.key} track={item.track} />
+              ) : (
+                <ShelfItem
+                  key={item.key}
+                  to={item.key}
+                  title={item.name}
+                  subtitle={item.subtitle}
+                  artwork={item.artwork}
+                  kind={item.kind}
+                />
+              ),
+            )}
         </Shelf>
       )}
     </QueryContent>
