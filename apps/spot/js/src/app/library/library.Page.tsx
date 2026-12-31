@@ -1,9 +1,7 @@
 import { useSearchParams } from "react-router";
 
-import { ListSection } from "@forthepeople/ui/components/list-section";
 import { Page } from "@forthepeople/ui/components/page";
 
-import { MediaRow } from "@/app/_components/music/media-row";
 import { Segments } from "@/app/_components/music/segments";
 import { AlbumList, ArtistList, PlaylistList } from "@/app/library/_components/library-lists";
 
@@ -22,15 +20,6 @@ export function LibraryPage() {
 
   return (
     <Page title="Library">
-      <ListSection label="Liked Songs">
-        <MediaRow
-          to="/library/songs"
-          title="Liked Songs"
-          subtitle="Every song you saved"
-          artwork={null}
-          kind="liked"
-        />
-      </ListSection>
       <Segments
         label="Show"
         options={kinds}

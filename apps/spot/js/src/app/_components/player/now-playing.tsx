@@ -12,7 +12,7 @@ import {
   ShuffleButton,
   SkipButton,
 } from "@/app/_components/player/transport";
-import { VolumeBar } from "@/app/_components/player/volume-bar";
+import { PlayerVolume } from "@/app/_components/player/volume-bar";
 import type { ArtistRef, Track } from "@/lib/spotify/models";
 
 const linkClass =
@@ -68,7 +68,7 @@ function SongTitle({ track }: { track: Track }) {
 
 export function NowPlaying({ track }: { track: Track }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex max-h-216 w-full max-w-md flex-1 flex-col justify-between gap-4">
       <SwipeArtwork track={track} />
       <SongTitle track={track} />
       <SeekBar />
@@ -79,7 +79,7 @@ export function NowPlaying({ track }: { track: Track }) {
         <SkipButton direction="next" className="size-14 [&_svg]:size-8" />
         <RepeatButton />
       </div>
-      <VolumeBar />
+      <PlayerVolume />
       <div className="flex justify-center">
         <DevicePicker />
       </div>

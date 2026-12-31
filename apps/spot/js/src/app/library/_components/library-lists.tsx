@@ -1,20 +1,50 @@
 import { Disc3Icon, ListMusicIcon, UserRoundIcon } from "lucide-react";
 
-import { AlbumRow, ArtistRow, PlaylistRow } from "@/app/_components/music/media-row";
+import { ListSection } from "@forthepeople/ui/components/list-section";
+
+import { AlbumRow, ArtistRow, MediaRow, PlaylistRow } from "@/app/_components/music/media-row";
 import { PagedContent } from "@/app/_components/music/paged-content";
 import { useFollowedArtists, usePlaylists, useSavedAlbums } from "@/lib/queries/library";
 
-export function PlaylistList() {
+function LikedSongsRow() {
   return (
-    <PagedContent
-      label="Playlists"
-      query={usePlaylists()}
-      icon={<ListMusicIcon />}
-      emptyTitle="No playlists yet"
-      emptyDescription="Playlists you make or follow in Spotify show up here."
-    >
-      {(playlist) => <PlaylistRow key={playlist.id} playlist={playlist} />}
-    </PagedContent>
+    <MediaRow
+      to="/library/songs"
+      title="Liked Songs"
+      subtitle="Every song you saved"
+      artwork={null}
+      kind="liked"
+    />
+  );
+}
+
+export function PlaylistList() {
+  const playlists = usePlaylists();
+  const alone = playlists.isError || (playlists.data?.items.length === 0 && !playlists.hasNextPage);
+
+  return (
+    <>
+      {alone ? (
+        <ListSection label="Liked Songs">
+          <LikedSongsRow />
+        </ListSection>
+      ) : null}
+      <PagedContent
+        label="Playlists"
+        query={playlists}
+        first={
+          <>
+            <LikedSongsRow />
+            <li aria-hidden="true" className="h-0.75 bg-border" />
+          </>
+        }
+        icon={<ListMusicIcon />}
+        emptyTitle="No playlists yet"
+        emptyDescription="Playlists you make or follow in Spotify show up here."
+      >
+        {(playlist) => <PlaylistRow key={playlist.id} playlist={playlist} />}
+      </PagedContent>
+    </>
   );
 }
 

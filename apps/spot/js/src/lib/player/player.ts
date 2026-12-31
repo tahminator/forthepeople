@@ -122,12 +122,16 @@ export class SpotPlayer extends PlayerConnection {
     await this.command(null, (device) => setPlaybackRepeat(device.id, repeat));
   }
 
-  async transferTo(deviceId: string): Promise<void> {
-    if (deviceId === this.snapshot.localDeviceId) {
+  async transferTo(target: PlayerDevice & { volume: number | null }): Promise<void> {
+    const { volume, ...device } = target;
+
+    if (device.local) {
       this.local?.activate();
+    } else {
+      this.update({ device, volume });
     }
 
-    await this.attempt(() => transferPlayback(deviceId, !this.snapshot.paused));
+    await this.attempt(() => transferPlayback(device.id, !this.snapshot.paused));
   }
 
   addToQueue(track: Track): Promise<boolean> {

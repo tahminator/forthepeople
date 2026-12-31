@@ -90,7 +90,7 @@ export async function getPlayback(localDeviceId: string | null): Promise<RemoteP
 export async function getDevices(signal: AbortSignal): Promise<Device[]> {
   const { devices } = await spotifyGet(devicesSchema, "/me/player/devices", { signal });
 
-  return devices;
+  return devices.toSorted((left, right) => left.name.localeCompare(right.name));
 }
 
 export async function getQueue(signal: AbortSignal): Promise<Track[]> {

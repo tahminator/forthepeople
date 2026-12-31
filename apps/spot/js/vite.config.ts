@@ -9,4 +9,5 @@ export default defineAppConfig({
   apiPort: 8083,
   serverPaths,
   devPort: 5176,
+  entries: ["spotify-player"],
 });

@@ -1,16 +1,11 @@
+import { thisDeviceName } from "@/lib/player/this-device";
 import { getAccessToken } from "@/lib/spotify/token";
 
 const sdkUrl = "https://sdk.scdn.co/spotify-player.js";
+const sdkFrameUrl = "https://sdk.scdn.co/embedded/index.html";
+const ownFrameUrl = "/spotify-player.html";
 const volumeKey = "spot-volume";
 const defaultVolume = 0.7;
-
-const deviceNames: [RegExp, string][] = [
-  [/iPhone/u, "spot on iPhone"],
-  [/iPad/u, "spot on iPad"],
-  [/Android/u, "spot on Android"],
-  [/Macintosh/u, "spot on Mac"],
-  [/Windows/u, "spot on Windows"],
-];
 
 const fatalErrors: [Spotify.ErrorTypes, string][] = [
   ["initialization_error", "This browser can’t play Spotify. Pick another device to play on."],
@@ -24,6 +19,12 @@ export interface LocalPlayerEvents {
   onState: (state: Spotify.PlaybackState | null) => void;
   onFatal: (message: string) => void;
   onError: (message: string) => void;
+}
+
+function swapSdkFrame(): void {
+  document
+    .querySelector<HTMLIFrameElement>(`iframe[src="${sdkFrameUrl}"]`)
+    ?.setAttribute("src", ownFrameUrl);
 }
 
 function loadSdk(onReady: () => void, onError: () => void): void {
@@ -42,15 +43,12 @@ function loadSdk(onReady: () => void, onError: () => void): void {
   const script = document.createElement("script");
 
   script.src = sdkUrl;
+  script.addEventListener("load", swapSdkFrame);
   script.addEventListener("error", () => {
     script.remove();
     onError();
   });
   document.head.append(script);
-}
-
-function deviceName(): string {
-  return deviceNames.find(([pattern]) => pattern.test(navigator.userAgent))?.[1] ?? "spot";
 }
 
 export function savedVolume(): number {
@@ -110,7 +108,7 @@ export class LocalPlayer {
 
   private connect(): void {
     const player = new Spotify.Player({
-      name: deviceName(),
+      name: thisDeviceName,
       volume: savedVolume(),
       enableMediaSession: true,
       getOAuthToken: (reply) => {
