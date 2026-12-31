@@ -1,6 +1,9 @@
+import { useRef } from "react";
+
 import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
 
 import { TrackRow } from "@/app/_components/music/track-row";
+import { useVisibleRows } from "@/lib/hooks/use-visible-rows";
 import type { PlayRequest } from "@/lib/player/api";
 import { player } from "@/lib/player/player";
 import type { TrackEntry } from "@/lib/spotify/models";
@@ -43,25 +46,32 @@ export function TrackList({
   loadingMore = false,
   onLoadMore = noMore,
 }: TrackListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const { first, last, before, after } = useVisibleRows(listRef, entries.length);
   return (
-    <PagedListSection
-      header={header}
-      label={label}
-      hasMore={hasMore}
-      loadingMore={loadingMore}
-      onLoadMore={onLoadMore}
-      autoLoad
-    >
-      {entries.map(({ position, track }, index) => (
-        <TrackRow
-          key={`${String(position)}-${track.uri}`}
-          track={track}
-          leading={numbered ? position + 1 : undefined}
-          onPlay={() => {
-            void player.play(playRequest(entries, index, contextUri), track);
-          }}
-        />
-      ))}
-    </PagedListSection>
+    <div ref={listRef}>
+      <PagedListSection
+        header={header}
+        label={label}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        onLoadMore={onLoadMore}
+        autoLoad
+        loadedCount={entries.length}
+      >
+        {before === 0 ? null : <li aria-hidden="true" style={{ height: before }} />}
+        {entries.slice(first, last).map(({ position, track }, offset) => (
+          <TrackRow
+            key={`${String(position)}-${track.uri}`}
+            track={track}
+            leading={numbered ? position + 1 : undefined}
+            onPlay={() => {
+              void player.play(playRequest(entries, first + offset, contextUri), track);
+            }}
+          />
+        ))}
+        {after === 0 ? null : <li aria-hidden="true" style={{ height: after }} />}
+      </PagedListSection>
+    </div>
   );
 }

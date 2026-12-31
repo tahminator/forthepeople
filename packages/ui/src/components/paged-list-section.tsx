@@ -13,6 +13,7 @@ interface PagedListSectionProps {
   loadingMore: boolean;
   onLoadMore: () => Promise<unknown>;
   autoLoad?: boolean;
+  loadedCount?: number;
   children: ReactNode;
 }
 
@@ -73,13 +74,19 @@ export function PagedListSection({
   loadingMore,
   onLoadMore,
   autoLoad = false,
+  loadedCount = 0,
   children,
 }: PagedListSectionProps) {
   return (
     <ListSection header={header} footer={footer} label={label}>
       {children}
       {hasMore ? (
-        <LoadMoreRow loading={loadingMore} autoLoad={autoLoad} onLoadMore={onLoadMore} />
+        <LoadMoreRow
+          key={loadedCount}
+          loading={loadingMore}
+          autoLoad={autoLoad}
+          onLoadMore={onLoadMore}
+        />
       ) : null}
     </ListSection>
   );

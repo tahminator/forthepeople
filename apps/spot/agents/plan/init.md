@@ -55,6 +55,9 @@ Spotify allows five people per Client ID while an app is in development mode. `s
 - Local changes come from the SDK. Other devices are polled every 5 seconds while spot is visible, and every 30 seconds when nothing is playing.
 - iOS starts audio only after a tap, so every play action activates the SDK's audio element first. iOS ignores the volume of this device, so on iPhone and iPad the volume of other devices is in the Play on menu. The player keeps the same layout for every device. Playing with the phone locked is up to iOS and is not guaranteed.
 - The SDK reports positions to the system's now playing controls in milliseconds instead of seconds. spot loads the SDK's frame from its own `spotify-player.html`, which corrects them. If Spotify renames its frame, spot falls back to it unchanged.
+- Opening spot asks for the account, the Spotify status and a Spotify token at the same time, and waits up to half a second for IndexedDB so saved music shows before anything is asked again.
+- Opening a playlist asks for its songs and its details together. The header shows right away when a list already has it.
+- Long song lists only keep the rows near the screen in the page (`use-visible-rows.ts`). Rendering all of a 1,000-song playlist made scrolling and going back slow.
 - Home, playlists, Liked Songs, saved albums and followed artists are kept in IndexedDB and shown before Spotify answers.
 
 - The player and Up next are sheets over the current page, not routes. They follow the finger (`src/lib/gestures`), and opening a page from them closes them.

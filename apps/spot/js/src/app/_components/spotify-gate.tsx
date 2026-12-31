@@ -17,7 +17,11 @@ export function SpotifyGate({ fallback, children }: SpotifyGateProps) {
   const userId = useMe().data?.id;
   const status = useSpotifyStatus();
 
-  useQueryCache(musicCache, userId);
+  const cacheReady = useQueryCache(musicCache, userId);
+
+  if (!cacheReady) {
+    return fallback;
+  }
 
   if (status.data?.account !== undefined) {
     return children;

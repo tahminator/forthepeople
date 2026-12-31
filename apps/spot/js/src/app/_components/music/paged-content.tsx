@@ -50,6 +50,7 @@ export function PagedContent<Item>({
           loadingMore={query.isFetchingNextPage}
           onLoadMore={query.fetchNextPage}
           autoLoad
+          loadedCount={items.length}
         >
           {first}
           {items.map((item) => children(item))}

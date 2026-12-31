@@ -22,8 +22,8 @@ import { nextRepeat, positionNow } from "@/lib/player/state";
 import type { PlayerDevice } from "@/lib/player/state";
 import type { Track } from "@/lib/spotify/models";
 
-const playAttempts = 4;
-const retryMs = 1000;
+const playAttempts = 5;
+const firstRetryMs = 250;
 
 export class SpotPlayer extends PlayerConnection {
   async play(request: PlayRequest, preview?: Track): Promise<void> {
@@ -179,7 +179,7 @@ export class SpotPlayer extends PlayerConnection {
         throw error;
       }
 
-      await delay(retryMs);
+      await delay(firstRetryMs * 2 ** (playAttempts - attempts));
       await this.start(deviceId, request, attempts - 1);
     }
   }
