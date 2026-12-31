@@ -14,6 +14,7 @@ interface DragSheetProps {
   closeLabel: string;
   trailing?: ReactNode;
   className?: string;
+  headerClassName?: string;
   children: ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function DragSheet({
   closeLabel,
   trailing,
   className,
+  headerClassName,
   children,
 }: DragSheetProps) {
   const { sheetRef, mounted, close } = sheet;
@@ -44,7 +46,12 @@ export function DragSheet({
         className,
       )}
     >
-      <header className="sticky top-0 z-10 shrink-0 pt-(--safe-area-top)">
+      <header
+        className={cn(
+          "sticky top-0 z-10 shrink-0 touch-none pt-(--safe-area-top)",
+          headerClassName,
+        )}
+      >
         <SheetGrabber className="top-[calc(var(--safe-area-top)+0.375rem)]" />
         <div className="mx-auto flex h-16 max-w-2xl items-end justify-between gap-3 px-4 pb-1">
           <Button
