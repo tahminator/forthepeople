@@ -43,7 +43,7 @@ Playing music needs Spotify Premium. A Spotify app in development mode allows fi
   - [Goto `infra/`](./infra/)
 - The Mac app is a [Wails](https://v3.wails.io/) window around the same frontend, with a small Go backend of its own.
   - [Goto `cmd/desktop/`](./cmd/desktop/)
-- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect spot build a staging image, `main` tags a `spot/<version>` release, and tags deploy to Kubernetes through a GitOps PR. Commenting `/try app=spot` on a PR deploys its image.
+- CI/CD runs on [GitHub Actions](https://github.com/features/actions) from the repository root, shared by every app. PRs that affect spot build a staging image, `main` tags a `spot/<version>` release, and tags deploy to Kubernetes through a GitOps PR. Each release also gets the Mac app, built next to the deployment. Commenting `/try app=spot` on a PR deploys its image.
   - [Goto `.github/`](../../.github/)
 - Design docs live in [`agents/plan/`](./agents/plan/), and agent conventions in [`AGENTS.md`](./AGENTS.md) and [`STYLEGUIDE.md`](./STYLEGUIDE.md), on top of the repository's [`AGENTS.md`](../../AGENTS.md) and [`STYLEGUIDE.md`](../../STYLEGUIDE.md).
 
@@ -112,13 +112,15 @@ Run every command from the repository root.
 
 ### The Mac app
 
-Needs a Mac with Xcode's command line tools, and no database or server.
+Every [`spot/<version>` release](https://github.com/tahminator/forthepeople/releases) has the app attached for Macs with Apple silicon. Unzip it and move spot to Applications. It isn't signed with an Apple Developer ID, so macOS blocks it the first time: try to open it once, then choose **Open Anyway** in System Settings > Privacy & Security.
+
+To build it yourself, you need a Mac with Xcode's command line tools, and no database or server.
 
 1. Add the redirect URI `http://127.0.0.1:43117/callback` to your Spotify app.
 2. Run `just install`, then `just spot desktop`.
 3. Click **Sign in with Spotify** and finish in your browser. If you run your own copy, choose **Use your own Client ID** instead and paste yours. spot remembers it after that.
 
-`just spot desktop-install` builds it and copies it to `/Applications`. The app is signed only for the Mac that built it.
+`just spot desktop-install` builds it and copies it to `/Applications`. A build without a version calls itself 0.0.0.
 
 ### Commands
 

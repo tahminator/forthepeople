@@ -17,10 +17,9 @@ import (
 	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 )
 
-const (
-	version   = "Mac app"
-	serverURL = "https://spot.tahmid.io"
-)
+const serverURL = "https://spot.tahmid.io"
+
+var version = "0.0.0"
 
 var errNoWebFiles = errors.New("the web files are missing: open spot with `just spot desktop`")
 

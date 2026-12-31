@@ -1,0 +1,16 @@
+name: Release Mac app
+description: Builds the app's Mac app and publishes a GitHub release with it attached
+
+inputs:
+  RELEASE_TAG:
+    description: "Release the app and version named by this tag, for example spot/1.2.3"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Release Mac app
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.RELEASE_TAG }}
+      run: bun run .github/scripts/src/release-mac --releaseTag "$RELEASE_TAG"

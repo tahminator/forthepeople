@@ -99,3 +99,33 @@ jobs:
         uses: ./.github/composite/deploy
         with:
           RELEASE_TAG: ${{ github.ref_name }}
+
+  # nothing waits for this job, so the Mac build never holds up a deployment
+  releaseMac:
+    name: Release ${{ needs.release.outputs.app }} for Mac
+    runs-on: macos-26
+    needs: [release]
+    if: needs.release.outputs.app == 'spot'
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Pipeline
+        uses: tahminator/pipeline/actions/setup@f2a98b06de1facbf5cb31e0d6588d683cdfb53fa # 1.1.0
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+          INSTALL_GO: true
+          GO_VERSION_FILE: go.mod
+          INSTALL_JUST: true
+          INSTALL_NPM: true
+          NODE_VERSION: "26.13.1"
+          INSTALL_PNPM: true
+          PNPM_VERSION: "12.21.0"
+
+      - name: Release Mac app
+        uses: ./.github/composite/release-mac
+        with:
+          RELEASE_TAG: ${{ github.ref_name }}

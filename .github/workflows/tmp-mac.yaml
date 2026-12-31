@@ -1,0 +1,43 @@
+name: Temporary Mac build check
+permissions:
+  contents: read
+on:
+  push:
+    branches: [claude/project-thread-6phne7]
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: tahminator/pipeline/actions/setup@f2a98b06de1facbf5cb31e0d6588d683cdfb53fa # 1.1.0
+        with:
+          SECRETS: ${{ toJSON(secrets) }}
+          LINT_CI: true
+          INSTALL_GO: true
+          GO_VERSION_FILE: go.mod
+          INSTALL_JUST: true
+          INSTALL_NPM: true
+          NODE_VERSION: "26.13.1"
+          INSTALL_PNPM: true
+          PNPM_VERSION: "12.21.0"
+      - name: Publish as a draft only
+        run: sed -i '' 's/--verify-tag/--draft --verify-tag/' .github/scripts/src/release-mac/index.ts
+      - uses: ./.github/composite/release-mac
+        with:
+          RELEASE_TAG: spot/2.0.1
+      - name: Open the zipped app
+        run: |
+          mkdir /tmp/out && ditto -x -k apps/spot/bin/spot-2.0.1-mac-arm64.zip /tmp/out
+          cd /tmp/out && du -sh spot.app && file spot.app/Contents/MacOS/spot
+          plutil -p spot.app/Contents/Info.plist
+          codesign --verify --deep --strict --verbose=2 spot.app
+          otool -l spot.app/Contents/MacOS/spot | grep -A3 LC_BUILD_VERSION
+          strings spot.app/Contents/MacOS/spot | grep -c '^2\.0\.1$' || true
+          open spot.app; sleep 15; pgrep -fl spot.app
+          screencapture -x /tmp/out/screen.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen
+          path: /tmp/out/screen.png
