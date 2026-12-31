@@ -5,6 +5,7 @@ declare global {
 }
 
 export const isDesktopApp = import.meta.env.VITE_DESKTOP === "true";
+export const isWindowsApp = isDesktopApp && navigator.userAgent.includes("Windows");
 
 export function markMacWindow(): void {
   document.documentElement.toggleAttribute(

@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/taskbar"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/update"
 	"github.com/tahminator/forthepeople/internal/secret"
 )
@@ -59,7 +60,16 @@ func (f *fakeUpdates) Install() {
 	f.state.Status = update.StatusInstalling
 }
 
+type fakePlayer struct {
+	playback taskbar.Playback
+}
+
+func (f *fakePlayer) ShowPlayback(playback taskbar.Playback) {
+	f.playback = playback
+}
+
 type fixture struct {
+	player   *fakePlayer
 	auth     *fakeAuth
 	updates  *fakeUpdates
 	handler  http.Handler
@@ -72,7 +82,7 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 
-	f := &fixture{auth: &fakeAuth{session: secret.New("session")}, updates: &fakeUpdates{state: update.State{Status: update.StatusIdle}}, status: http.StatusOK}
+	f := &fixture{player: &fakePlayer{}, auth: &fakeAuth{session: secret.New("session")}, updates: &fakeUpdates{state: update.State{Status: update.StatusIdle}}, status: http.StatusOK}
 	f.upstream = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		f.received = r
@@ -90,6 +100,7 @@ func newFixture(t *testing.T) *fixture {
 
 	f.handler = New(Options{
 		Auth:      f.auth,
+		Player:    f.player,
 		ServerURL: target,
 		Updates:   f.updates,
 		Web:       fstest.MapFS{},
@@ -210,5 +221,22 @@ func TestConnectSpotifyOpensTheServer(t *testing.T) {
 
 	if response := f.send(t, http.MethodPost, "/api/desktop/connect-spotify", ""); response.Code != http.StatusNoContent || f.opened != f.upstream.URL+"/spotify/start" {
 		t.Fatalf("answered %d and opened %q", response.Code, f.opened)
+	}
+}
+
+func TestShowPlayback(t *testing.T) {
+	f := newFixture(t)
+
+	response := f.send(t, http.MethodPut, "/api/desktop/playback", `{"playing":true,"canToggle":true,"canSkip":true}`)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("status = %d", response.Code)
+	}
+
+	if want := (taskbar.Playback{Playing: true, CanToggle: true, CanSkip: true}); f.player.playback != want {
+		t.Errorf("playback = %+v, want %+v", f.player.playback, want)
+	}
+
+	if response := f.send(t, http.MethodPut, "/api/desktop/playback", "nope"); response.Code != http.StatusBadRequest {
+		t.Errorf("status for a broken body = %d", response.Code)
 	}
 }
