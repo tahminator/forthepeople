@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/taskbar"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/update"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/secret"
@@ -37,8 +38,13 @@ type Updates interface {
 	Install()
 }
 
+type Player interface {
+	ShowPlayback(playback taskbar.Playback)
+}
+
 type Options struct {
 	Auth      Auth
+	Player    Player
 	Updates   Updates
 	ServerURL *url.URL
 	OpenURL   func(string) error
@@ -64,6 +70,12 @@ type updateResponse struct {
 	Version string        `json:"version,omitempty"`
 }
 
+type playbackRequest struct {
+	Playing   bool `json:"playing"`
+	CanToggle bool `json:"canToggle"`
+	CanSkip   bool `json:"canSkip"`
+}
+
 type problem struct {
 	Status int    `json:"status"`
 	Detail string `json:"detail"`
@@ -81,6 +93,7 @@ func New(options Options) http.Handler {
 	mux.HandleFunc("GET /api/desktop/update", s.updateStatus)
 	mux.HandleFunc("POST /api/desktop/update/check", s.checkForUpdate)
 	mux.HandleFunc("POST /api/desktop/update/install", s.installUpdate)
+	mux.HandleFunc("PUT /api/desktop/playback", s.showPlayback)
 	mux.HandleFunc("/api/desktop/", http.NotFound)
 	mux.HandleFunc("/api/", s.forward)
 	mux.Handle("/", httpkit.NewSPAFromFS(options.Web, httpkit.SPAOptions{}))
@@ -144,6 +157,18 @@ func (s server) checkForUpdate(w http.ResponseWriter, r *http.Request) {
 func (s server) installUpdate(w http.ResponseWriter, _ *http.Request) {
 	s.Updates.Install()
 	writeUpdate(w, s.Updates.State())
+}
+
+func (s server) showPlayback(w http.ResponseWriter, r *http.Request) {
+	var playback playbackRequest
+	if err := json.NewDecoder(r.Body).Decode(&playback); err != nil {
+		writeProblem(w, http.StatusBadRequest, "spot couldn’t read what is playing")
+
+		return
+	}
+
+	s.Player.ShowPlayback(taskbar.Playback(playback))
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s server) forward(w http.ResponseWriter, r *http.Request) {

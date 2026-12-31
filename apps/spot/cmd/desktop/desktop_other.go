@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/taskbar"
 )
 
 var errUnsupported = errors.New("the spot desktop app only runs on macOS and Windows")
@@ -23,6 +25,8 @@ func (*desktop) Run(http.Handler) error {
 func (*desktop) OpenURL(string) error {
 	return errUnsupported
 }
+
+func (*desktop) ShowPlayback(taskbar.Playback) {}
 
 func (*desktop) Check(context.Context) (string, error) {
 	return "", errUnsupported

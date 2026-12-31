@@ -6,6 +6,7 @@ import { PlayerSheet } from "@/app/_components/player/player-sheet";
 import { useDragSheet } from "@/lib/hooks/use-drag-sheet";
 import { usePlayerConnection } from "@/lib/hooks/use-player";
 import { usePlayerShortcuts } from "@/lib/hooks/use-player-shortcuts";
+import { useTaskbar } from "@/lib/hooks/use-taskbar";
 
 interface PlayerLayerProps {
   mini: "aboveTabs" | "atBottom" | "hidden";
@@ -18,6 +19,7 @@ export function PlayerLayer({ mini, children }: PlayerLayerProps) {
 
   usePlayerConnection();
   usePlayerShortcuts();
+  useTaskbar();
 
   return (
     <>

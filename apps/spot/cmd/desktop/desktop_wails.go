@@ -12,6 +12,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
+
+	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/taskbar"
 )
 
 const (
@@ -32,11 +34,16 @@ var (
 
 type desktop struct {
 	app     *application.App
+	window  *application.WebviewWindow
+	taskbar *taskbar.Bar
 	updates updateConfig
 }
 
 func newDesktop(updates updateConfig) *desktop {
-	return &desktop{updates: updates}
+	d := &desktop{updates: updates}
+	d.taskbar = taskbar.New(d.press)
+
+	return d
 }
 
 func (d *desktop) Run(handler http.Handler) error {
@@ -52,6 +59,7 @@ func (d *desktop) Run(handler http.Handler) error {
 		},
 		Windows: application.WindowsOptions{
 			AdditionalBrowserArgs: []string{"--autoplay-policy=no-user-gesture-required"},
+			WndProcInterceptor:    d.taskbar.HandleMessage,
 		},
 	})
 
@@ -61,7 +69,7 @@ func (d *desktop) Run(handler http.Handler) error {
 		}
 	}
 
-	d.app.Window.NewWithOptions(application.WebviewWindowOptions{
+	d.window = d.app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "spot",
 		Width:     1100,
 		Height:    780,
@@ -76,7 +84,6 @@ func (d *desktop) Run(handler http.Handler) error {
 			},
 		},
 		Windows: application.WindowsWindow{
-			DisableIcon: true,
 			CustomTheme: application.ThemeSettings{
 				LightModeActive:   lightTitleBar,
 				LightModeInactive: lightTitleBar,
@@ -91,6 +98,16 @@ func (d *desktop) Run(handler http.Handler) error {
 
 func (d *desktop) OpenURL(url string) error {
 	return d.app.Browser.OpenURL(url)
+}
+
+func (d *desktop) ShowPlayback(playback taskbar.Playback) {
+	application.InvokeAsync(func() {
+		d.taskbar.Show(playback)
+	})
+}
+
+func (d *desktop) press(action taskbar.Action) {
+	d.window.ExecJS(fmt.Sprintf(`window.dispatchEvent(new CustomEvent("spot:taskbar", { detail: %q }))`, action))
 }
 
 func (d *desktop) setUpUpdater() error {

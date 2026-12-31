@@ -38,7 +38,9 @@ Updating: **Check for updates** in Settings asks for `spot-update.json`, which e
 
 Both apps check `/api/me` every minute. Removing someone in Admin deletes their sessions, so the next check signs them out and stops the player.
 
-On a Mac the window has no title bar of its own. The app's background runs to the top and `--safe-area-top` keeps the first 32px free, the same way it keeps clear of the notch on a phone. The window buttons sit there and the strip drags the window, so nothing clickable may go in it. On Windows the title bar takes the app's background color.
+On a Mac the window has no title bar of its own. The app's background runs to the top and `--safe-area-top` keeps the first 32px free, the same way it keeps clear of the notch on a phone. The window buttons sit there and the strip drags the window, so nothing clickable may go in it. On Windows the title bar takes the app's background color and leaves out the icon. The window itself keeps its icon, because Windows shows it in the taskbar preview.
+
+Hovering over spot in the Windows taskbar shows previous, play/pause and next under the preview (`cmd/desktop/internal/taskbar`). The page tells the app what is playing with `PUT /api/desktop/playback`, and a press comes back to it as a `spot:taskbar` event, so the buttons also control other devices. They are off when there is nothing to play.
 
 ## 4. Spotify's five people
 
