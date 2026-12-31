@@ -111,6 +111,9 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the changelog needs the history and tags since the previous release
+          fetch-depth: 0
 
       # the pipeline's setup action only runs on Ubuntu; these are the actions and commits it uses
       - name: Setup Bun
