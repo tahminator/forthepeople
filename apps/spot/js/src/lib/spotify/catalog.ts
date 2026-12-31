@@ -14,8 +14,6 @@ const pageSize = 50;
 const smallPageSize = 10;
 const topLimit = 20;
 
-export type SearchType = "album" | "artist" | "playlist" | "track";
-
 interface PageRequest {
   offset: number;
   signal: AbortSignal;
@@ -167,7 +165,7 @@ const searchSchema = z.object({
   playlists: playlistPage.optional(),
 });
 
-function search(type: SearchType, { text, offset, signal }: SearchRequest) {
+function search(type: string, { text, offset, signal }: SearchRequest) {
   return spotifyGet(searchSchema, "/search", {
     query: { q: text, type, limit: smallPageSize, offset },
     signal,
@@ -175,6 +173,24 @@ function search(type: SearchType, { text, offset, signal }: SearchRequest) {
 }
 
 const emptyPage = { items: [], total: 0, nextOffset: null };
+
+export interface SearchResults {
+  tracks: Track[];
+  artists: Artist[];
+  albums: Album[];
+  playlists: Playlist[];
+}
+
+export async function searchAll(text: string, signal: AbortSignal): Promise<SearchResults> {
+  const found = await search("track,artist,album,playlist", { text, offset: 0, signal });
+
+  return {
+    tracks: plain(found.tracks ?? emptyPage).items,
+    artists: plain(found.artists ?? emptyPage).items,
+    albums: plain(found.albums ?? emptyPage).items,
+    playlists: plain(found.playlists ?? emptyPage).items,
+  };
+}
 
 export async function searchTracks(request: SearchRequest): Promise<Page<Track>> {
   const { tracks } = await search("track", request);

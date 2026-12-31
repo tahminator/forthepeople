@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { ListLinkRow } from "@forthepeople/ui/components/list-section";
@@ -11,19 +12,20 @@ import type { Album, Artist, Playlist } from "@/lib/spotify/models";
 interface MediaRowProps {
   to: string;
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   artwork: string | null;
   kind: "album" | "artist" | "liked" | "playlist";
+  backLabel?: string;
 }
 
-export function MediaRow({ to, title, subtitle, artwork, kind }: MediaRowProps) {
+export function MediaRow({ to, title, subtitle, artwork, kind, backLabel }: MediaRowProps) {
   const { titleFor } = useShell();
   const location = useLocation();
 
   return (
     <ListLinkRow
       to={to}
-      state={{ backLabel: titleFor(location.pathname), title }}
+      state={{ backLabel: backLabel ?? titleFor(location.pathname), title }}
       preventScrollReset
       leading={<Artwork src={artwork} kind={kind} className="size-12" />}
       title={title}

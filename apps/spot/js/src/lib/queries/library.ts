@@ -14,6 +14,8 @@ import {
   isSaved,
   setSaved,
 } from "@/lib/spotify/catalog";
+import { getLikedSongs } from "@/lib/spotify/liked-songs";
+import type { LikedSongs } from "@/lib/spotify/liked-songs";
 import type { Playlist, Track } from "@/lib/spotify/models";
 
 const savedKinds: Partial<Record<string, readonly unknown[]>> = {
@@ -29,6 +31,19 @@ export function usePlaylists() {
 
 export function useSavedTracks() {
   return usePaged({ queryKey: spotifyKeys.savedTracks, load: getSavedTracks });
+}
+
+export function useLikedSongs<Data = LikedSongs>(select?: (songs: LikedSongs) => Data) {
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: spotifyKeys.likedSongs,
+    queryFn: ({ signal }) =>
+      getLikedSongs(queryClient.getQueryData<LikedSongs>(spotifyKeys.likedSongs), signal),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    ...(select === undefined ? {} : { select }),
+  });
 }
 
 export function useSavedAlbums() {
@@ -55,6 +70,12 @@ export function useSaved(uri: string) {
   });
 }
 
+function withoutSong(songs: LikedSongs, uri: string): LikedSongs {
+  const tracks = songs.tracks.filter((track) => track.uri !== uri);
+
+  return { total: songs.total - (songs.tracks.length - tracks.length), tracks };
+}
+
 interface SavedChange {
   uri: string;
   saved: boolean;
@@ -75,10 +96,23 @@ export function useSetSaved() {
       queryClient.setQueryData(spotifyKeys.saved(uri), !saved);
       toast.error("Couldn’t update your library", { description: errorMessage(error) });
     },
-    onSuccess: (_result, { uri }) => {
-      const queryKey = savedKinds[uri.split(":")[1] ?? ""];
+    onSuccess: async (_result, { uri, saved }) => {
+      const kind = uri.split(":")[1] ?? "";
+      const queryKey = savedKinds[kind];
 
-      return queryKey === undefined ? undefined : queryClient.invalidateQueries({ queryKey });
+      if (kind === "track") {
+        await queryClient.cancelQueries({ queryKey: spotifyKeys.likedSongs });
+
+        if (!saved) {
+          queryClient.setQueryData<LikedSongs>(spotifyKeys.likedSongs, (songs) =>
+            songs === undefined ? undefined : withoutSong(songs, uri),
+          );
+        }
+
+        void queryClient.invalidateQueries({ queryKey: spotifyKeys.likedSongs });
+      }
+
+      await (queryKey === undefined ? undefined : queryClient.invalidateQueries({ queryKey }));
     },
   });
 }

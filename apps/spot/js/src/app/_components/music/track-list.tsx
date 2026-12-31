@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import type { ReactNode } from "react";
 
 import { PagedListSection } from "@forthepeople/ui/components/paged-list-section";
 
@@ -13,7 +14,7 @@ const longestQueue = 200;
 interface TrackListProps {
   entries: TrackEntry[];
   label: string;
-  header?: string;
+  header?: ReactNode;
   contextUri?: string;
   numbered?: boolean;
   hasMore?: boolean;

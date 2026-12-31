@@ -5,63 +5,33 @@ import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { Page } from "@forthepeople/ui/components/page";
 import { SearchField } from "@forthepeople/ui/components/search-field";
 
-import { Segments } from "@/app/_components/music/segments";
-import {
-  AlbumResults,
-  ArtistResults,
-  PlaylistResults,
-  SongResults,
-} from "@/app/search/_components/results";
-
-const kinds = [
-  { value: "songs", label: "Songs" },
-  { value: "artists", label: "Artists" },
-  { value: "albums", label: "Albums" },
-  { value: "playlists", label: "Playlists" },
-] as const;
-
-const results = {
-  songs: SongResults,
-  artists: ArtistResults,
-  albums: AlbumResults,
-  playlists: PlaylistResults,
-};
+import { AllResults } from "@/app/search/_components/all-results";
+import { useLikedSongs, usePlaylists } from "@/lib/queries/library";
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const text = (searchParams.get("q") ?? "").trim();
-  const kind = (kinds.find(({ value }) => value === searchParams.get("in")) ?? kinds[0]).value;
-  const Results = results[kind];
-  const show = (q: string, next: string) => {
-    setSearchParams({ q, in: next }, { replace: true, preventScrollReset: true });
-  };
+  const liked = useLikedSongs().data;
+  const playlists = usePlaylists().data?.items;
 
   return (
     <Page title="Search">
       <SearchField
         committed={text}
-        onCommit={(value) => {
-          show(value, kind);
+        onCommit={(q) => {
+          setSearchParams(q === "" ? {} : { q }, { replace: true, preventScrollReset: true });
         }}
         label="Search Spotify"
         placeholder="Songs, artists, albums, playlists"
-      />
-      <Segments
-        label="Search in"
-        options={kinds}
-        value={kind}
-        onChange={(value) => {
-          show(text, value);
-        }}
       />
       {text === "" ? (
         <EmptyState
           icon={<SearchIcon />}
           title="Find something to play"
-          description="Search all of Spotify by name."
+          description="Search all of Spotify and your own music at once."
         />
       ) : (
-        <Results key={text} text={text} />
+        <AllResults key={text} text={text} liked={liked} playlists={playlists} />
       )}
     </Page>
   );
