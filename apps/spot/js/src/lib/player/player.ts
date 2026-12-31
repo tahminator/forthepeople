@@ -18,6 +18,7 @@ import {
 import type { PlayRequest } from "@/lib/player/api";
 import { PlayerConnection } from "@/lib/player/connection";
 import type { LocalPlayer } from "@/lib/player/local-player";
+import { logPlay } from "@/lib/player/play-log";
 import { nextRepeat, positionNow } from "@/lib/player/state";
 import type { PlayerDevice } from "@/lib/player/state";
 import type { Track } from "@/lib/spotify/models";
@@ -42,7 +43,7 @@ export class SpotPlayer extends PlayerConnection {
     await this.attempt(async () => {
       const deviceId = await this.targetDevice();
 
-      await this.start(deviceId, request, playAttempts);
+      await this.startNew(deviceId, request);
     });
   }
 
@@ -56,7 +57,7 @@ export class SpotPlayer extends PlayerConnection {
       }
 
       await setPlaybackShuffle(deviceId, true);
-      await this.start(deviceId, { contextUri }, playAttempts);
+      await this.startNew(deviceId, { contextUri });
     });
   }
 
@@ -169,6 +170,13 @@ export class SpotPlayer extends PlayerConnection {
 
       return false;
     }
+  }
+
+  private async startNew(deviceId: string, request: PlayRequest): Promise<void> {
+    const startedAt = Date.now();
+
+    await this.start(deviceId, request, playAttempts);
+    logPlay({ startedAt, likedUris: request.fromLikedSongs === true ? (request.uris ?? []) : [] });
   }
 
   private async start(deviceId: string, request: PlayRequest, attempts: number): Promise<void> {

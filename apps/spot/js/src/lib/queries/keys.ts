@@ -12,7 +12,7 @@ export const spotifyKeys = {
   albumTracks: (id: string) => [root, "/spotify/album-tracks", { id }],
   artist: (id: string) => [root, "/spotify/artist", { id }],
   artistAlbums: (id: string) => [root, "/spotify/artist-albums", { id }],
-  recent: [root, "/spotify/recent", {}],
+  recent: [root, "/spotify/recent-plays", {}],
   topTracks: [root, "/spotify/top-tracks", {}],
   topArtists: [root, "/spotify/top-artists", {}],
   search: (type: string, text: string) => [root, "/spotify/search", { type, text }],

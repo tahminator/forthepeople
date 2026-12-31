@@ -11,7 +11,7 @@ export const musicCache = createQueryCache({
     likedSongs: { path: "/spotify/liked-songs", limit: 1, label: "Every liked song" },
     savedAlbums: { path: "/spotify/saved-albums", limit: 1, label: "Saved album lists" },
     followedArtists: { path: "/spotify/followed-artists", limit: 1, label: "Artist lists" },
-    recent: { path: "/spotify/recent", limit: 1, label: "Recently played" },
+    recent: { path: "/spotify/recent-plays", limit: 1, label: "Recently played" },
     topTracks: { path: "/spotify/top-tracks", limit: 1, label: "Top songs" },
     topArtists: { path: "/spotify/top-artists", limit: 1, label: "Top artists" },
   },

@@ -34,7 +34,7 @@ interface ShelfItemProps {
   title: string;
   subtitle?: string;
   artwork: string | null;
-  kind: "album" | "artist" | "playlist";
+  kind: "album" | "artist" | "liked" | "playlist";
 }
 
 export function ShelfItem({ to, title, subtitle, artwork, kind }: ShelfItemProps) {
