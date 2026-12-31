@@ -56,6 +56,7 @@ Spotify allows five people per Client ID while an app is in development mode. `s
 `src/lib/player` keeps one snapshot: song, position, device, shuffle, repeat, volume. Commands show their result right away and are corrected by what Spotify reports next.
 
 - Music plays on the active Spotify device if there is one, otherwise here.
+- In Spotify's device lists the desktop app is "spot on" and the computer's hostname, which the page asks for at `GET /api/desktop/device`. A browser can't read the hostname, so the web app names the kind of device, such as "spot on iPhone".
 - Local changes come from the SDK. Other devices are polled every 5 seconds while spot is visible, and every 30 seconds when nothing is playing.
 - iOS starts audio only after a tap, so every play action activates the SDK's audio element first. iOS ignores the volume of this device, so on iPhone and iPad the volume of other devices is in the Play on menu. The player keeps the same layout for every device. Playing with the phone locked is up to iOS and is not guaranteed.
 - The SDK reports positions to the system's now playing controls in milliseconds instead of seconds. spot loads the SDK's frame from its own `spotify-player.html`, which corrects them. If Spotify renames its frame, spot falls back to it unchanged.
