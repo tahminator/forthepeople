@@ -27,8 +27,7 @@ const NOTES = `spot isn't signed by Apple or Microsoft, so both systems warn you
 
 ### Windows (64-bit)
 
-1. Right-click the \`windows\` download, choose **Extract All** and move \`spot.exe\` somewhere it can stay.
-2. Open \`spot.exe\`. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+Download \`spot.exe\` and open it. There is nothing to install, so keep it wherever you like. If Windows says it protected your PC, click **More info**, then **Run anyway**.
 
 If Smart App Control is on, Windows blocks spot without a way to allow it.
 
@@ -48,8 +47,8 @@ async function main() {
   const { app, version } = parseReleaseTag(releaseTag);
   const { dir } = appConfig(app);
   const bin = `${dir}/bin`;
-  const mac = `${app}-${version}-mac-arm64.zip`;
-  const windows = `${app}-${version}-windows-x64.zip`;
+  const mac = `${app}-mac-arm64.zip`;
+  const windows = `${app}.exe`;
   const manifest = `${app}-update.json`;
 
   await $`pnpm install --frozen-lockfile --filter ${`{${dir}/js}...`}`;
@@ -58,7 +57,6 @@ async function main() {
   await $`ditto -c -k --keepParent ${app}.app ${mac}`.cwd(bin);
 
   await $`just ${app} desktop-build-windows ${version}`.env(buildEnv);
-  await $`zip -q ../${windows} ${app}.exe`.cwd(`${bin}/windows`);
 
   const wails = (
     await $`go list -m -f ${"{{.Version}}"} github.com/wailsapp/wails/v3`.text()
