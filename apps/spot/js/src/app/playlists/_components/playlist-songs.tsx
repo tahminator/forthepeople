@@ -4,9 +4,9 @@ import { EmptyState } from "@forthepeople/ui/components/empty-state";
 import { Button } from "@forthepeople/ui/components/ui/button";
 import { problemStatus } from "@forthepeople/ui/lib/errors";
 
+import type { PagedQuery } from "@/app/_components/music/paged-content";
 import { PagedTracks } from "@/app/_components/music/paged-tracks";
-import { usePlaylistTracks } from "@/lib/queries/catalog";
-import type { Playlist } from "@/lib/spotify/models";
+import type { Playlist, TrackEntry } from "@/lib/spotify/models";
 
 function HiddenSongs({ playlist }: { playlist: Playlist }) {
   return (
@@ -30,8 +30,12 @@ function HiddenSongs({ playlist }: { playlist: Playlist }) {
   );
 }
 
-export function PlaylistSongs({ playlist }: { playlist: Playlist }) {
-  const songs = usePlaylistTracks(playlist.id);
+interface PlaylistSongsProps {
+  playlist: Playlist;
+  songs: PagedQuery<TrackEntry>;
+}
+
+export function PlaylistSongs({ playlist, songs }: PlaylistSongsProps) {
   const status = problemStatus(songs.error);
 
   if (status === 403 || status === 404) {

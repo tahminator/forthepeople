@@ -12,10 +12,12 @@ import { PlaylistSongs } from "@/app/playlists/_components/playlist-songs";
 import { countLabel } from "@/lib/format";
 import { useRouteId } from "@/lib/hooks/use-route-id";
 import { player } from "@/lib/player/player";
-import { usePlaylist } from "@/lib/queries/catalog";
+import { usePlaylist, usePlaylistTracks } from "@/lib/queries/catalog";
 
 export function PlaylistPage() {
-  const query = usePlaylist(useRouteId());
+  const id = useRouteId();
+  const query = usePlaylist(id);
+  const songs = usePlaylistTracks(id);
 
   return (
     <PanelPage
@@ -44,7 +46,7 @@ export function PlaylistPage() {
               }}
             />
           </CollectionHeader>
-          <PlaylistSongs playlist={playlist} />
+          <PlaylistSongs playlist={playlist} songs={songs} />
           <MiniPlayerSpace />
         </>
       )}

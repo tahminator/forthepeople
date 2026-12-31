@@ -3,10 +3,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { $api } from "@forthepeople/platform/lib/api/client";
+import { meQueryOptions } from "@forthepeople/platform/lib/queries/me";
 import { errorMessage } from "@forthepeople/ui/lib/errors";
 
 import { keepMusicInMemory, musicCache } from "@/lib/music-cache";
-import { forgetAccessToken, onSpotifyDisconnected } from "@/lib/spotify/token";
+import { forgetAccessToken, getAccessToken, onSpotifyDisconnected } from "@/lib/spotify/token";
 
 const waitMs = 2000;
 
@@ -48,6 +49,12 @@ export function useDisconnectSpotify() {
       toast.error("Couldn’t disconnect Spotify", { description: errorMessage(error) });
     },
   });
+}
+
+export function warmUp(queryClient: QueryClient): void {
+  queryClient.query(meQueryOptions()).catch(() => null);
+  queryClient.query(spotifyStatusOptions()).catch(() => null);
+  getAccessToken().catch(() => null);
 }
 
 export function watchSpotify(queryClient: QueryClient): void {

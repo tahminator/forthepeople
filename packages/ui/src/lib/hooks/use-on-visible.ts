@@ -12,7 +12,7 @@ export function useOnVisible<Element extends HTMLElement>(onVisible: () => void,
           handle();
         }
       },
-      { rootMargin: "480px 0px" },
+      { root: element?.closest("[data-scroll-lock]") ?? null, rootMargin: "480px 0px" },
     );
 
     if (enabled && element !== null) {

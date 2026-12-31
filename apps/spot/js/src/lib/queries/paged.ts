@@ -13,6 +13,7 @@ interface PagedOptions<Item> {
   load: (request: PageRequest) => Promise<Page<Item>>;
   enabled?: boolean;
   staleTime?: number;
+  gcTime?: number;
 }
 
 export interface PagedList<Item> {
@@ -32,6 +33,7 @@ export function usePaged<Item>({
   load,
   enabled = true,
   staleTime = 5 * 60_000,
+  gcTime = 5 * 60_000,
 }: PagedOptions<Item>) {
   return useInfiniteQuery({
     queryKey,
@@ -41,6 +43,7 @@ export function usePaged<Item>({
     select: flatten<Item>,
     enabled,
     staleTime,
+    gcTime,
     refetchOnWindowFocus: false,
   });
 }

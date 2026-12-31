@@ -19,7 +19,7 @@ import { AuthenticatedLayout } from "@/app/_components/authenticated-layout";
 import { RootLayout } from "@/app/_components/root-layout";
 import { musicRoutes } from "@/app/music-routes";
 import { RouteError } from "@/components/route-error";
-import { watchSpotify } from "@/lib/queries/spotify";
+import { warmUp, watchSpotify } from "@/lib/queries/spotify";
 
 export const queryClient = createQueryClient({ router: () => router, config: appConfig });
 
@@ -77,5 +77,9 @@ export const router = createMemoryRouter(
   ],
   { initialEntries: [initialEntry()] },
 );
+
+if (router.state.location.pathname !== "/consent") {
+  warmUp(queryClient);
+}
 
 syncAddressBar(router, []);
