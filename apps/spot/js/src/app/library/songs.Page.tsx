@@ -13,11 +13,11 @@ export function LikedSongsPage() {
   const songs = useSavedTracks();
 
   return (
-    <DetailPanel title="Liked Songs" backLabel={useBackLabel("Library")} backTo="/library">
+    <DetailPanel backLabel={useBackLabel("Library")} backTo="/library">
       <LikedSongsHeader songs={songs} />
       <PagedTracks
         query={songs}
-        label="Liked Songs"
+        label="Songs"
         empty={
           <EmptyState
             icon={<HeartIcon />}

@@ -63,7 +63,7 @@ Spotify allows five people per Client ID while an app is in development mode. `s
 - Opening a playlist asks for its songs and its details together. The header shows right away when a list already has it.
 - Long song lists only keep the rows near the screen in the page (`use-visible-rows.ts`). Rendering all of a 1,000-song playlist made scrolling and going back slow.
 - An artist page counts the songs by them you liked and opens them as a list. Spotify has no request for that, so spot reads the whole of Liked Songs once, four pages at a time, keeps it in IndexedDB and afterwards asks only for the first page to pick up changes.
-- Liked Songs has Play and Shuffle like a playlist. Spotify has no documented way to play Liked Songs as a whole, so spot sends up to 200 songs at a time: the newest ones, or a random pick from all of them. Shuffle waits until every liked song is known, which takes a moment only the first time.
+- Liked Songs is laid out like a playlist, with a heart as its cover, and has Play and Shuffle. Spotify has no documented way to play Liked Songs as a whole, so spot sends up to 200 songs at a time: the newest ones, or a random pick from all of them. Shuffle waits until every liked song is known, which takes a moment only the first time.
 - Search shows one page: a top result, songs, your own liked songs, artists, albums and playlists, with yours first. One request fetches them all, and See all opens the full list of one kind.
 - Home, playlists, Liked Songs, saved albums and followed artists are kept in IndexedDB and shown before Spotify answers.
 
