@@ -4,20 +4,14 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
-	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"time"
-
-	"golang.org/x/oauth2"
-
-	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 )
 
 type attempt struct {
 	auth     *Auth
-	clientID string
-	oauth    *spotify.OAuth
 	state    string
 	verifier string
 	cancel   context.CancelFunc
@@ -37,13 +31,14 @@ func (c *attempt) receive(ctx context.Context, listener net.Listener) {
 	})
 	defer stop()
 
-	err := server.Serve(listener)
+	_ = server.Serve(listener)
 
+	reason := ErrorFailed
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		err = errSignInExpired
+		reason = ErrorExpired
 	}
 
-	c.auth.fail(c, err)
+	c.auth.fail(c, reason)
 }
 
 func (c *attempt) callback(w http.ResponseWriter, r *http.Request) {
@@ -55,35 +50,38 @@ func (c *attempt) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := c.complete(query.Get("code"), query.Get("error"))
-
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 
-	if err != nil {
-		c.auth.fail(c, err)
-		w.WriteHeader(http.StatusBadGateway)
-		_, _ = w.Write([]byte("Couldn't connect Spotify. Go back to spot to see why."))
+	if reason := c.complete(r.Context(), query.Get("code"), query.Get("error")); reason != "" {
+		c.auth.fail(c, reason)
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("Couldn't sign you in. Go back to spot to see why."))
 
 		return
 	}
 
-	_, _ = w.Write([]byte("Spotify is connected. You can close this tab and go back to spot."))
+	_, _ = w.Write([]byte("You're signed in. You can close this tab and go back to spot."))
 }
 
-func (c *attempt) complete(code, denied string) error {
-	if denied != "" {
-		return fmt.Errorf("%w: %s", errRefused, denied)
+func (c *attempt) complete(ctx context.Context, code, refused string) Error {
+	if refused == string(ErrorNotAllowed) {
+		return ErrorNotAllowed
 	}
 
-	tokens, err := c.oauth.Exchange(c.auth.ctx, code, oauth2.VerifierOption(c.verifier))
+	if refused != "" || code == "" {
+		return ErrorFailed
+	}
+
+	session, err := c.auth.exchange(ctx, code, c.verifier)
 	if err != nil {
-		return fmt.Errorf("finish signing in: %w", err)
+		slog.WarnContext(ctx, "finish signing in", "err", err)
+
+		return ErrorFailed
 	}
 
-	profile, err := c.auth.api.Profile(c.auth.ctx, tokens.Access)
-	if err != nil {
-		return err
+	if !c.auth.succeed(c, session) {
+		return ErrorExpired
 	}
 
-	return c.auth.succeed(c, tokens, profile)
+	return ""
 }

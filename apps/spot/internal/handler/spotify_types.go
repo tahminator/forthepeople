@@ -21,16 +21,12 @@ type SpotifyToken struct {
 	ExpiresAt   time.Time `json:"expiresAt"`
 }
 
-type SpotifyClient struct {
-	ClientID string `json:"clientId" doc:"Public Client ID, never the secret"`
-}
-
-type SpotifyClientOutput struct {
-	Body SpotifyClient
-}
-
 type SpotifyStatusOutput struct {
 	Body SpotifyStatus
+}
+
+type SpotifyTokenInput struct {
+	App string `header:"X-Spot-App" maxLength:"32" doc:"desktop when the desktop app asks"`
 }
 
 type SpotifyTokenOutput struct {

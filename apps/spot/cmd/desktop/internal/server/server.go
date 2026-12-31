@@ -1,70 +1,53 @@
 package server
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"strings"
-	"time"
-	"uuid"
 
-	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/settings"
 	"github.com/tahminator/forthepeople/apps/spot/cmd/desktop/internal/signin"
-	"github.com/tahminator/forthepeople/apps/spot/internal/spotify"
 	"github.com/tahminator/forthepeople/internal/httpkit"
+	"github.com/tahminator/forthepeople/internal/secret"
 )
 
-const maxBodySize = 64 << 10
+const (
+	sessionCookie = "spot_session"
+	connectPath   = "/spotify/start"
+	logoutPath    = "/api/auth/logout"
+	appHeader     = "X-Spot-App"
+	appName       = "desktop"
+)
 
 type Auth interface {
-	Session() signin.Session
-	SignIn(clientID string) error
-	SignOut() error
-	AccessToken(ctx context.Context) (spotify.Tokens, error)
+	State() signin.State
+	Session() secret.String
+	SignIn() error
+	Cancel()
+	Forget(used secret.String)
 }
 
 type Options struct {
-	Auth    Auth
-	WebDir  string
-	Version string
+	Auth      Auth
+	ServerURL *url.URL
+	OpenURL   func(string) error
+	WebDir    string
+	Version   string
 }
 
 type server struct {
 	Options
 }
 
-type me struct {
-	ID            uuid.UUID `json:"id"`
-	Email         string    `json:"email"`
-	Name          *string   `json:"name"`
-	IsAdmin       bool      `json:"isAdmin"`
-	TermsAccepted bool      `json:"termsAccepted"`
-}
-
 type versionResponse struct {
 	Version string `json:"version"`
 }
 
-type spotifyStatus struct {
-	Account *settings.Account `json:"account,omitempty"`
-}
-
-type tokenResponse struct {
-	AccessToken string    `json:"accessToken"`
-	ExpiresAt   time.Time `json:"expiresAt"`
-}
-
 type signInResponse struct {
-	Status      signin.Status `json:"status"`
-	Error       string        `json:"error,omitempty"`
-	ClientID    string        `json:"clientId"`
-	RedirectURI string        `json:"redirectUri"`
-}
-
-type signInRequest struct {
-	ClientID string `json:"clientId"`
+	Status signin.Status `json:"status"`
+	Error  signin.Error  `json:"error,omitempty"`
 }
 
 type problem struct {
@@ -77,14 +60,12 @@ func New(options Options) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /version", s.version)
-	mux.HandleFunc("GET /api/me", s.me)
-	mux.HandleFunc("GET /api/spotify", s.spotify)
-	mux.HandleFunc("DELETE /api/spotify", s.signOut)
-	mux.HandleFunc("POST /api/spotify/token", s.token)
 	mux.HandleFunc("GET /api/desktop/sign-in", s.signInStatus)
 	mux.HandleFunc("POST /api/desktop/sign-in", s.signIn)
-	mux.HandleFunc("DELETE /api/desktop/sign-in", s.signOut)
-	mux.HandleFunc("/api/", http.NotFound)
+	mux.HandleFunc("DELETE /api/desktop/sign-in", s.cancelSignIn)
+	mux.HandleFunc("POST /api/desktop/connect-spotify", s.connectSpotify)
+	mux.HandleFunc("/api/desktop/", http.NotFound)
+	mux.HandleFunc("/api/", s.forward)
 	mux.Handle("/", httpkit.NewSPA(options.WebDir, httpkit.SPAOptions{}))
 
 	return mux
@@ -94,40 +75,16 @@ func (s server) version(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, versionResponse{Version: s.Version})
 }
 
-func (server) me(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, me{TermsAccepted: true})
-}
-
-func (s server) spotify(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, spotifyStatus{Account: s.Auth.Session().Account})
-}
-
 func (s server) signInStatus(w http.ResponseWriter, _ *http.Request) {
-	session := s.Auth.Session()
-	response := signInResponse{
-		Status:      session.Status,
-		ClientID:    session.ClientID,
-		RedirectURI: signin.RedirectURI,
-	}
+	state := s.Auth.State()
 
-	if session.Err != nil {
-		response.Error = session.Err.Error()
-	}
-
-	writeJSON(w, http.StatusOK, response)
+	writeJSON(w, http.StatusOK, signInResponse{Status: state.Status, Error: state.Error})
 }
 
 func (s server) signIn(w http.ResponseWriter, r *http.Request) {
-	var request signInRequest
-
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodySize)).Decode(&request); err != nil {
-		writeJSON(w, http.StatusBadRequest, problem{Status: http.StatusBadRequest, Detail: "spot couldn't read its own request"})
-
-		return
-	}
-
-	if err := s.Auth.SignIn(strings.TrimSpace(request.ClientID)); err != nil {
-		writeError(w, r, err)
+	if err := s.Auth.SignIn(); err != nil {
+		slog.WarnContext(r.Context(), "start signing in", "err", err)
+		writeProblem(w, http.StatusBadGateway, "spot couldn’t open your browser")
 
 		return
 	}
@@ -135,9 +92,15 @@ func (s server) signIn(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s server) signOut(w http.ResponseWriter, r *http.Request) {
-	if err := s.Auth.SignOut(); err != nil {
-		writeError(w, r, err)
+func (s server) cancelSignIn(w http.ResponseWriter, _ *http.Request) {
+	s.Auth.Cancel()
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s server) connectSpotify(w http.ResponseWriter, r *http.Request) {
+	if err := s.OpenURL(s.ServerURL.JoinPath(connectPath).String()); err != nil {
+		slog.WarnContext(r.Context(), "open Spotify sign-in", "err", err)
+		writeProblem(w, http.StatusBadGateway, "spot couldn’t open your browser")
 
 		return
 	}
@@ -145,33 +108,53 @@ func (s server) signOut(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s server) token(w http.ResponseWriter, r *http.Request) {
-	tokens, err := s.Auth.AccessToken(r.Context())
-	if err != nil {
-		writeError(w, r, err)
+func (s server) forward(w http.ResponseWriter, r *http.Request) {
+	session := s.Auth.Session()
+	if session.IsEmpty() {
+		writeProblem(w, http.StatusUnauthorized, "sign in to spot first")
 
 		return
 	}
 
-	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, tokenResponse{AccessToken: tokens.Access.Reveal(), ExpiresAt: tokens.ExpiresAt})
-}
+	proxy := httputil.ReverseProxy{
+		Rewrite: func(request *httputil.ProxyRequest) {
+			request.SetURL(s.ServerURL)
+			dropBrowserHeaders(request.Out.Header)
+			request.Out.Header.Set(appHeader, appName)
+			request.Out.AddCookie(&http.Cookie{Name: sessionCookie, Value: session.Reveal(), Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		},
+		ModifyResponse: func(response *http.Response) error {
+			response.Header.Del("Set-Cookie")
 
-func writeError(w http.ResponseWriter, r *http.Request, err error) {
-	status := http.StatusBadGateway
+			if response.StatusCode == http.StatusUnauthorized {
+				s.Auth.Forget(session)
+			}
 
-	switch {
-	case errors.Is(err, signin.ErrInvalidClientID):
-		status = http.StatusUnprocessableEntity
-	case errors.Is(err, signin.ErrNoClientID):
-		status = http.StatusServiceUnavailable
-	case errors.Is(err, signin.ErrSignedOut):
-		status = http.StatusNotFound
-	default:
-		slog.WarnContext(r.Context(), "request failed", "err", err)
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			slog.WarnContext(r.Context(), "reach spot's server", "err", err)
+			writeProblem(w, http.StatusBadGateway, "spot’s server didn’t answer")
+		},
 	}
 
-	writeJSON(w, status, problem{Status: status, Detail: err.Error()})
+	proxy.ServeHTTP(w, r)
+
+	if r.URL.Path == logoutPath {
+		s.Auth.Forget(session)
+	}
+}
+
+func dropBrowserHeaders(header http.Header) {
+	for name := range header {
+		if name == "Cookie" || name == "Origin" || name == "Referer" || strings.HasPrefix(name, "Sec-") {
+			header.Del(name)
+		}
+	}
+}
+
+func writeProblem(w http.ResponseWriter, status int, detail string) {
+	writeJSON(w, status, problem{Status: status, Detail: detail})
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

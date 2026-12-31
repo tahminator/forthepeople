@@ -2,7 +2,6 @@ package handler
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -83,6 +82,13 @@ type fixture struct {
 	api         humatest.TestAPI
 	connections *oneConnection
 	profile     int
+	onDesktop   int
+}
+
+func (f *fixture) SeenOnDesktop(context.Context, uuid.UUID) error {
+	f.onDesktop++
+
+	return nil
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -124,7 +130,7 @@ func newFixture(t *testing.T) *fixture {
 		),
 		fakeResolver{user: user},
 		session.CookieConfig{App: domain.App, Secure: true},
-		"id",
+		f,
 	)
 
 	_, f.api = humatest.New(t)
@@ -132,7 +138,6 @@ func newFixture(t *testing.T) *fixture {
 	group.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
 		next(users.WithCurrent(ctx, user))
 	})
-	f.handler.RegisterPublic(f.api)
 	f.handler.Register(group)
 
 	return f
@@ -261,17 +266,16 @@ func TestConnectCallbackStaysOnTheSite(t *testing.T) {
 	}
 }
 
-func TestClientIsPublicAndHasNoSecret(t *testing.T) {
-	var body map[string]any
+func TestOnlyTheDesktopAppCountsAsDesktop(t *testing.T) {
+	f := newFixture(t)
+	state, cookies := start(t, f)
+	visit(t, f.handler.ConnectFinish, "/spotify/finish?code=c&state="+state, cookies...)
 
-	response := newFixture(t).api.Get("/api/spotify/client")
-	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
-		t.Fatal(err)
+	if f.api.Post("/api/spotify/token"); f.onDesktop != 0 {
+		t.Fatal("the web app was counted as the desktop app")
 	}
 
-	delete(body, "$schema")
-
-	if len(body) != 1 || body["clientId"] != "id" {
-		t.Fatalf("client = %v, want only the Client ID", body)
+	if f.api.Post("/api/spotify/token", "X-Spot-App: desktop"); f.onDesktop != 1 {
+		t.Fatalf("counted the desktop app %d times, want 1", f.onDesktop)
 	}
 }

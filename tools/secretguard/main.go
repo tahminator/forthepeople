@@ -35,7 +35,6 @@ var (
 		"apps/spot/internal/service/",
 		"apps/spot/internal/spotify/",
 		"apps/spot/internal/handler/",
-		"apps/spot/cmd/desktop/internal/hosted/",
 		"apps/spot/cmd/desktop/internal/keychain/",
 		"apps/spot/cmd/desktop/internal/server/",
 	}

@@ -1,21 +1,29 @@
 import type { AppConfig } from "@forthepeople/platform/lib/app-config";
 
+import { DesktopSignIn } from "@/components/desktop-sign-in";
 import { SpotifyPeople } from "@/components/spotify-people";
 import { TermsText } from "@/components/terms-text";
+import { isDesktopApp } from "@/lib/desktop";
 import { musicCache } from "@/lib/music-cache";
+import { forgetAccessToken } from "@/lib/spotify/token";
 import { serverPaths } from "@/server-paths";
 
 export const appConfig: AppConfig = {
   name: "spot",
-  tagline: "Your Spotify, on your phone and your Mac.",
+  tagline: "Your Spotify, on your phone and computer.",
   serverPaths,
   terms: <TermsText />,
+  ...(isDesktopApp ? { signIn: <DesktopSignIn /> } : {}),
   account: {
     erasedOnDelete: [
       "Your Spotify connection (your Spotify library isn’t touched)",
       "Apps connected through MCP and their access",
     ],
-    clearLocalData: musicCache.clearAll,
+    clearLocalData: () => {
+      forgetAccessToken();
+
+      return musicCache.clearAll();
+    },
   },
   apps: { mcpReads: "what you’re playing" },
   consent: {

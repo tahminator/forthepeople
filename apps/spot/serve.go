@@ -108,7 +108,7 @@ func serve() error {
 	userService := users.NewService(userRepo)
 	spotifyClient := &http.Client{Timeout: spotifyTimeout}
 	spotifyAPI := spotify.NewAPI(spotify.APIURL, spotifyClient)
-	peopleService := service.NewPeopleService(postgres.NewPeopleRepository(pool), spotifyAPI, pushService, rateLimiter)
+	peopleService := service.NewPeopleService(postgres.NewPeopleRepository(pool), pushService)
 	spotifyService := service.NewSpotifyService(
 		connections,
 		sealer,
@@ -136,14 +136,17 @@ func serve() error {
 	mux := http.NewServeMux()
 	api := server.NewAPI(mux)
 
+	webLogin := session.NewAuthHandler(authService, cookies)
+	desktopService := service.NewDesktopService(authService, sessions, userRepo, sealer, time.Now)
 	handlers := server.Handlers{
-		Auth:           session.NewAuthHandler(authService, cookies),
+		Auth:           webLogin,
+		Desktop:        handler.NewDesktopHandler(desktopService, webLogin, cookies),
 		Push:           pushsub.NewHandler(pushService),
 		Version:        httpkit.NewVersionHandler(cfg.Version),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
 		AdminUsers:     users.NewAdminUserHandler(userRepo, userService, domain.TermsUpdatedAt),
 		Deletion:       users.NewAccountDeletionHandler(userService, cookies.Cleared),
-		Spotify:        handler.NewSpotifyHandler(spotifyService, authService, cookies, cfg.Spotify.ClientID),
+		Spotify:        handler.NewSpotifyHandler(spotifyService, authService, cookies, peopleService),
 		People:         handler.NewPeopleHandler(peopleService),
 		OAuthConsent:   oauthserver.NewConsentHandler(oauthService),
 		RequireSession: session.RequireSession(api, domain.App, authService),

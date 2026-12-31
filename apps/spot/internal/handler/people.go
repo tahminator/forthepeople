@@ -10,7 +10,6 @@ import (
 	"github.com/tahminator/forthepeople/apps/spot/internal/domain"
 	"github.com/tahminator/forthepeople/apps/spot/internal/service"
 	"github.com/tahminator/forthepeople/internal/httpkit"
-	"github.com/tahminator/forthepeople/internal/secret"
 )
 
 type PeopleHandler struct {
@@ -20,9 +19,9 @@ type PeopleHandler struct {
 type SpotifyPerson struct {
 	ID          string     `json:"id" doc:"Spotify user ID"`
 	DisplayName string     `json:"displayName"`
-	Email       *string    `json:"email,omitempty" doc:"Their spot account, missing when they only use the desktop app"`
+	Email       *string    `json:"email,omitempty" doc:"Their spot account, missing for people counted before the desktop app needed one"`
 	WebSeenAt   *time.Time `json:"webSeenAt,omitempty" doc:"Last Spotify sign-in on the web app"`
-	MacSeenAt   *time.Time `json:"macSeenAt,omitempty" doc:"Last time the desktop app opened"`
+	MacSeenAt   *time.Time `json:"macSeenAt,omitempty" doc:"Last time the desktop app was used"`
 }
 
 type SpotifyPeople struct {
@@ -38,25 +37,8 @@ type SpotifyPersonInput struct {
 	SpotifyUserID string `path:"spotifyUserId" maxLength:"256"`
 }
 
-type MacSignInInput struct {
-	Body struct {
-		AccessToken string `json:"accessToken" minLength:"1" maxLength:"2048" doc:"Checked with Spotify once and not kept"`
-	}
-}
-
 func NewPeopleHandler(people *service.PeopleService) *PeopleHandler {
 	return &PeopleHandler{people: people}
-}
-
-func (h *PeopleHandler) RegisterPublic(api huma.API) {
-	huma.Register(api, huma.Operation{
-		OperationID:   "report-mac-sign-in",
-		Method:        http.MethodPost,
-		Path:          "/api/spotify/mac-sign-ins",
-		Summary:       "Count a person who uses the desktop app",
-		Tags:          []string{"spotify"},
-		DefaultStatus: http.StatusNoContent,
-	}, h.macSignIn)
 }
 
 func (h *PeopleHandler) RegisterAdmin(api huma.API) {
@@ -78,14 +60,6 @@ func (h *PeopleHandler) RegisterAdmin(api huma.API) {
 		Security:      httpkit.CookieAuth,
 		DefaultStatus: http.StatusNoContent,
 	}, h.remove)
-}
-
-func (h *PeopleHandler) macSignIn(ctx context.Context, input *MacSignInInput) (*struct{}, error) {
-	if err := h.people.SignedInOnMac(ctx, secret.New(input.Body.AccessToken)); err != nil {
-		return nil, problem(ctx, err)
-	}
-
-	return nil, nil
 }
 
 func (h *PeopleHandler) list(ctx context.Context, _ *struct{}) (*SpotifyPeopleOutput, error) {

@@ -26,7 +26,7 @@ spot lives in the [forthepeople](../../README.md) monorepo with [cal](../cal), [
 - Playback with seek, volume, shuffle, repeat, the queue, and a device picker that moves the music between devices
 - Like songs, albums, playlists and artists, and add songs to a playlist or the queue
 - Keyboard shortcuts: Space plays and pauses, Shift with the arrow keys skips, and / opens search
-- A Mac and Windows app that talks to Spotify directly, with the sign-in kept in the Keychain or Credential Manager and no server needed
+- A Mac and Windows app with the same Google sign-in and allow-list as the web app
 - An [MCP](https://modelcontextprotocol.io/) server at `/mcp` (OAuth protected) with one tool, `get_now_playing`
 
 Playing music needs Spotify Premium. A Spotify app in development mode allows five users, and each one has to be added in the developer dashboard.
@@ -60,7 +60,7 @@ apps/spot
 │   ├── domain                      # core types, scope, terms date
 │   ├── mcpserver                   # the get_now_playing MCP tool
 │   └── config, server, metrics     # env config, routes and OAuth resources, Prometheus metrics
-├── cmd/desktop                     # the Mac and Windows app: window, sign-in, Keychain, local API
+├── cmd/desktop                     # the Mac and Windows app: window, sign-in, Keychain, proxy to the server
 ├── db                              # numbered up/down migrations
 │   └── seed                        # optional local sample data
 ├── js                              # React PWA
@@ -114,11 +114,11 @@ Run every command from the repository root.
 
 Every [`spot/<version>` release](https://github.com/tahminator/forthepeople/releases) has both attached, for Macs with Apple silicon and for 64-bit Windows. They aren't signed by Apple or Microsoft, so both systems warn you the first time. The release says how to open them.
 
-To build the Mac app yourself, you need a Mac with Xcode's command line tools, and no database or server.
+To build the Mac app yourself, you need a Mac with Xcode's command line tools, and a running spot server to sign in to. It uses `https://spot.tahmid.io` unless you set `SPOT_SERVER_URL` in `apps/spot/.env`.
 
-1. Add the redirect URI `http://127.0.0.1:43117/callback` to your Spotify app.
-2. Run `just install`, then `just spot desktop`.
-3. Click **Sign in with Spotify** and finish in your browser. If you run your own copy, choose **Use your own Client ID** instead and paste yours. spot remembers it after that.
+1. Run `just install`, then `just spot desktop`.
+2. Click **Sign in with Google** and finish in your browser. Only people allowed in **Settings → Admin** get in, and removing someone there signs their app out within about a minute.
+3. Connect Spotify if you haven't on the web app.
 
 `just spot desktop-install` builds it and copies it to `/Applications`. `just spot desktop-build-windows` builds the Windows app into `apps/spot/bin/windows` from any computer. A build without a version calls itself 0.0.0.
 

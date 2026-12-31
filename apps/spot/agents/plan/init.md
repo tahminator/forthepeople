@@ -6,7 +6,7 @@ spot is a Spotify client that runs as a PWA at `spot.tahmid.io` and as a Mac and
 
 - A playback test (the first version of this app) proved that Spotify's Web Playback SDK plays full songs in the Mac's system webview, through FairPlay. That is why the desktop app is a Wails window and not Electron with Widevine. On Windows the same window is WebView2, which has its own Widevine.
 - The browser calls Spotify's Web API directly. It allows cross-origin calls, so a proxy would only add delay and load.
-- The desktop app plays without a server. It signs in with PKCE through the browser and a loopback redirect. It asks spot.tahmid.io for the Client ID when someone signs in, remembers it, and keeps working if the server is down. People running their own copy can enter their own Client ID.
+- The desktop app needs the same Google sign-in as the web app and gets its Spotify tokens from the server, so only people on the allow-list can use it. The cost is that it stops when the server is down for longer than a Spotify token lasts, about an hour.
 
 ## 2. Spotify connection (hosted)
 
@@ -23,14 +23,18 @@ One connection per user, in `spotify_connections`. When Spotify says the refresh
 
 ## 3. Desktop app
 
-`cmd/desktop` serves the built frontend and answers `/api/me`, `/api/spotify`, `/api/spotify/token` and `/version` with the hosted shapes, plus `/api/desktop/sign-in` (`GET` status, `POST` to start, with a Client ID only when someone brings their own, `DELETE` to cancel). The callback listens on `127.0.0.1:43117` only while a sign-in is waiting. The refresh token is in the Keychain, or Credential Manager on Windows. Settings hides Account, Admin and MCP.
+`cmd/desktop` serves the built frontend and forwards every other `/api/` request to the server with its own spot session, which never reaches the page. The session is in the Keychain, or Credential Manager on Windows. A 401 from the server deletes it. Settings hides MCP and Notifications.
+
+Signing in: `POST /api/desktop/sign-in` listens on a free `127.0.0.1` port and opens `/auth/google/login?desktop_port=&desktop_challenge=&desktop_state=` in the browser. After Google, the server checks the allow-list and redirects to that port with a sealed code that lasts two minutes. The app swaps the code and its PKCE verifier for a session at `POST /api/auth/desktop-session`. `POST /api/desktop/connect-spotify` opens `/spotify/start` in the same browser, which is signed in by then.
+
+Both apps check `/api/me` every minute. Removing someone in Admin deletes their sessions, so the next check signs them out and stops the player.
 
 ## 4. Spotify's five people
 
 Spotify allows five people per Client ID while an app is in development mode. `spotify_people` has one row per Spotify account, so someone on both apps counts once.
 
 - The web app adds a row when Spotify is connected. Disconnecting keeps it, because the person still holds a place in Spotify's dashboard.
-- The desktop app calls `POST /api/spotify/mac-sign-ins` after signing in and each time it opens, unless it uses another Client ID. It sends a short-lived access token, which the server uses once to read the Spotify name and ID and does not store. The endpoint has no session, so it is limited to 60 calls an hour.
+- The desktop app sends `X-Spot-App: desktop` with its requests, and asking for a Spotify token with it marks the person as using that app.
 - Admin lists the people and can stop counting one. Every new person sends a push to admins who turned notifications on, which needs the `VAPID_*` variables.
 - The count can differ from Spotify's own list, which has no API.
 

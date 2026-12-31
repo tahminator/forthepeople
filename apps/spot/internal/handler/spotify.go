@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -24,6 +25,7 @@ const (
 	connectCookiePath = "/spotify/"
 	finishPath        = "/spotify/finish"
 	connectPath       = "/connect"
+	desktopApp        = "desktop"
 )
 
 type SessionResolver interface {
@@ -34,11 +36,15 @@ type SpotifyHandler struct {
 	spotify  *service.SpotifyService
 	sessions SessionResolver
 	cookies  session.CookieConfig
-	clientID string
+	people   DesktopRecorder
 }
 
-func NewSpotifyHandler(spotify *service.SpotifyService, sessions SessionResolver, cookies session.CookieConfig, clientID string) *SpotifyHandler {
-	return &SpotifyHandler{spotify: spotify, sessions: sessions, cookies: cookies, clientID: clientID}
+type DesktopRecorder interface {
+	SeenOnDesktop(ctx context.Context, userID uuid.UUID) error
+}
+
+func NewSpotifyHandler(spotify *service.SpotifyService, sessions SessionResolver, cookies session.CookieConfig, people DesktopRecorder) *SpotifyHandler {
+	return &SpotifyHandler{spotify: spotify, sessions: sessions, cookies: cookies, people: people}
 }
 
 func (h *SpotifyHandler) Register(api huma.API) {
@@ -73,20 +79,6 @@ func (h *SpotifyHandler) Register(api huma.API) {
 	}, h.token)
 }
 
-func (h *SpotifyHandler) RegisterPublic(api huma.API) {
-	huma.Register(api, huma.Operation{
-		OperationID: "get-spotify-client",
-		Method:      http.MethodGet,
-		Path:        "/api/spotify/client",
-		Summary:     "The Spotify app that the desktop app signs in with",
-		Tags:        []string{"spotify"},
-	}, h.client)
-}
-
-func (h *SpotifyHandler) client(context.Context, *struct{}) (*SpotifyClientOutput, error) {
-	return &SpotifyClientOutput{Body: SpotifyClient{ClientID: h.clientID}}, nil
-}
-
 func (h *SpotifyHandler) status(ctx context.Context, _ *struct{}) (*SpotifyStatusOutput, error) {
 	connection, err := h.spotify.Connection(ctx, users.Current(ctx).ID)
 	if errors.Is(err, domain.ErrNotConnected) {
@@ -108,10 +100,16 @@ func (h *SpotifyHandler) disconnect(ctx context.Context, _ *struct{}) (*struct{}
 	return nil, nil
 }
 
-func (h *SpotifyHandler) token(ctx context.Context, _ *struct{}) (*SpotifyTokenOutput, error) {
+func (h *SpotifyHandler) token(ctx context.Context, input *SpotifyTokenInput) (*SpotifyTokenOutput, error) {
 	token, err := h.spotify.AccessToken(ctx, users.Current(ctx).ID)
 	if err != nil {
 		return nil, problem(ctx, err)
+	}
+
+	if input.App == desktopApp {
+		if err := h.people.SeenOnDesktop(ctx, users.Current(ctx).ID); err != nil {
+			slog.WarnContext(ctx, "desktop app not counted", "err", err)
+		}
 	}
 
 	return &SpotifyTokenOutput{
@@ -128,8 +126,8 @@ func (h *SpotifyHandler) ConnectStart(w http.ResponseWriter, r *http.Request) {
 
 	start := h.spotify.StartConnect()
 
-	http.SetCookie(w, h.cookie(stateCookie, connectCookiePath, start.State, session.OAuthCookieMaxAge))
-	http.SetCookie(w, h.cookie(handoffCookie, finishPath, sessionToken, session.OAuthCookieMaxAge))
+	http.SetCookie(w, laxCookie(h.cookies, stateCookie, connectCookiePath, start.State, session.OAuthCookieMaxAge))
+	http.SetCookie(w, laxCookie(h.cookies, handoffCookie, finishPath, sessionToken, session.OAuthCookieMaxAge))
 	http.Redirect(w, r, start.URL, http.StatusFound)
 }
 
@@ -138,8 +136,8 @@ func (h *SpotifyHandler) ConnectCallback(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *SpotifyHandler) ConnectFinish(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, h.cookie(stateCookie, connectCookiePath, "", -1))
-	http.SetCookie(w, h.cookie(handoffCookie, finishPath, "", -1))
+	http.SetCookie(w, laxCookie(h.cookies, stateCookie, connectCookiePath, "", -1))
+	http.SetCookie(w, laxCookie(h.cookies, handoffCookie, finishPath, "", -1))
 
 	user, _, ok := h.browserUser(w, r, h.cookies.SessionName(), handoffCookie)
 	if !ok {
@@ -221,14 +219,14 @@ func (h *SpotifyHandler) browserUser(w http.ResponseWriter, r *http.Request, coo
 	return user, token, true
 }
 
-func (h *SpotifyHandler) cookie(name, path, value string, maxAge int) *http.Cookie {
+func laxCookie(cookies session.CookieConfig, name, path, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     name,
 		Value:    value,
 		Path:     path,
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   h.cookies.Secure,
+		Secure:   cookies.Secure,
 		SameSite: http.SameSiteLaxMode,
 	}
 }

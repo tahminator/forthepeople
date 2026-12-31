@@ -18,6 +18,7 @@ import (
 	"github.com/tahminator/forthepeople/apps/spot/internal/handler"
 	"github.com/tahminator/forthepeople/apps/spot/internal/metrics"
 	"github.com/tahminator/forthepeople/apps/spot/internal/server"
+	"github.com/tahminator/forthepeople/apps/spot/internal/service"
 	"github.com/tahminator/forthepeople/internal/httpkit"
 	"github.com/tahminator/forthepeople/internal/identity"
 	"github.com/tahminator/forthepeople/internal/session"
@@ -63,12 +64,14 @@ func newRouter(t *testing.T, resolver fakeResolver) http.Handler {
 	api := server.NewAPI(mux)
 
 	auth := session.NewAuthService(fakeUsers{}, fakeSessions{}, fakeIdentity{}, metrics.Noop{}, time.Hour)
+	webLogin := session.NewAuthHandler(auth, session.CookieConfig{App: domain.App})
 	userService := users.NewService(fakeUsers{}, noRevoker{})
 
 	server.RegisterRoutes(mux, api, server.Handlers{
-		Auth:           session.NewAuthHandler(auth, session.CookieConfig{App: domain.App}),
+		Auth:           webLogin,
 		Version:        httpkit.NewVersionHandler("1.2.3"),
-		Spotify:        handler.NewSpotifyHandler(nil, resolver, session.CookieConfig{App: domain.App}, "id"),
+		Spotify:        handler.NewSpotifyHandler(nil, resolver, session.CookieConfig{App: domain.App}, nil),
+		Desktop:        handler.NewDesktopHandler(service.NewDesktopService(auth, fakeSessions{}, fakeUsers{}, nil, time.Now), webLogin, session.CookieConfig{App: domain.App}),
 		People:         handler.NewPeopleHandler(nil),
 		AdminUsers:     users.NewAdminUserHandler(fakeUsers{}, userService, domain.TermsUpdatedAt),
 		Terms:          users.NewMeHandler(userService, domain.TermsUpdatedAt),
@@ -212,8 +215,8 @@ func TestRoutesNonAPIPaths(t *testing.T) {
 		{name: "google login redirects to identity provider", method: http.MethodGet, path: "/auth/google/login", status: http.StatusFound, wantIndex: false},
 		{name: "connecting Spotify needs a session", method: http.MethodGet, path: "/spotify/start", status: http.StatusSeeOther, wantIndex: false},
 		{name: "Spotify callback forwards inside the site", method: http.MethodGet, path: "/spotify/callback", status: http.StatusOK, wantIndex: false},
-		{name: "Spotify client is served without a session", method: http.MethodGet, path: "/api/spotify/client", status: http.StatusOK, wantIndex: false},
-		{name: "Mac sign-in without a token is refused", method: http.MethodPost, path: "/api/spotify/mac-sign-ins", status: http.StatusBadRequest, wantIndex: false},
+		{name: "Client ID is not given out", method: http.MethodGet, path: "/api/spotify/client", status: http.StatusNotFound, wantIndex: false},
+		{name: "desktop session without a code is refused", method: http.MethodPost, path: "/api/auth/desktop-session", status: http.StatusBadRequest, wantIndex: false},
 		{name: "version is served without a session", method: http.MethodGet, path: "/version", status: http.StatusOK, wantIndex: false},
 		{name: "non-get client route is not allowed", method: http.MethodPost, path: "/settings", status: http.StatusMethodNotAllowed, wantIndex: false},
 	}
@@ -256,7 +259,7 @@ func TestRoutesOpenAPIDocumentListsAPIPaths(t *testing.T) {
 		"/api/admin/users",
 		"/api/spotify",
 		"/api/spotify/token",
-		"/api/spotify/client",
+		"/api/auth/desktop-session",
 		"/api/admin/spotify-people",
 		"/api/push/config",
 		"/api/oauth/grants",
